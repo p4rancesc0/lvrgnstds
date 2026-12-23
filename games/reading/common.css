@@ -115,6 +115,10 @@ body:is([data-scr="game"],[data-scr="countdown"]) .retro-sun { opacity:.14; }
 @media (max-width:560px) { .g-hud { grid-template-columns:auto 1fr; } .hud-cat { grid-area:2 / 1 / auto / -1; justify-self:center; } }
 .phase-lbl { height:auto; min-height:24px; line-height:1.6; font-size:clamp(12px,2.2vw,16px); }
 .cd-label  { opacity:1; font-size:clamp(14px,2.4vw,18px); }
+/* the two buttons of every word: big, and far enough from each other */
+.confirm-row { width:100%; max-width:480px; gap:20px; align-items:stretch; --tall:clamp(62px,10vh,84px); }
+#btn-back    { flex:none; width:clamp(80px,12vw,100px); min-height:var(--tall); padding:0; font-family:var(--body); font-size:36px; line-height:1; }
+#btn-confirm { flex:1; min-height:var(--tall); padding:0 12px; font-size:clamp(17px,2.6vw,22px); }
 .enter-hint { font-family:var(--body); font-weight:800; font-size:14px; }
 .mic-status { font-family:var(--body); font-weight:800; font-size:17px; line-height:1.45; white-space:pre-line; min-height:51px; }
 .mic-status.on { font-size:28px; font-weight:900; line-height:1.2; }

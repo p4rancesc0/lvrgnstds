@@ -316,6 +316,15 @@ async function gameLayout(browser, t) {
     check(m.top >= 0 && m.end >= 0, `${name}: the game does not fit: ${JSON.stringify(m)}`);
   });
   await page.screenshot({ path: path.join(SHOTS, `${t}_listening_phone.png`) });
+  // CONFERMA and the red button are easy to touch, with the microphone and with the keyboard
+  const buttons = name => page.evaluate(() => { const r = x => document.querySelector(x).getBoundingClientRect(), ok = r('#btn-confirm'), red = r('#btn-back'), c = document.getElementById('btn-confirm');
+    const text = document.createRange(); text.selectNodeContents(c); const w = text.getBoundingClientRect();
+    return { ok: [ok.width, ok.height], red: [red.width, red.height], gap: ok.left - red.right, cut: w.width > ok.width - 16 || w.height > ok.height - 8, end: innerHeight - ok.bottom, top: r('.g-hud').top, left: red.left, right: innerWidth - ok.right }; })
+    .then(b => check(b.ok[0] >= 240 && b.ok[1] >= 60 && b.red[0] >= 72 && b.red[1] >= 60 && b.gap >= 16 && !b.cut && b.end >= 0 && b.top >= 0 && b.left >= 0 && b.right >= 0, `${name}: CONFERMA or the red button is too small or does not fit: ${JSON.stringify(b)}`));
+  await everySize('microphone buttons', buttons);
+  await page.tap('#mode-switch'); await page.waitForFunction(() => G.im !== 'mic');
+  await everySize('keyboard buttons', async name => { await buttons(name); check(await page.evaluate(() => innerHeight - document.getElementById('mode-switch').getBoundingClientRect().bottom) >= 0, `${name}: the switch to the microphone is outside the screen`); });
+  await page.setViewportSize({ width: 1133, height: 670 }); await page.waitForTimeout(90); await page.screenshot({ path: path.join(SHOTS, `${t}_keyboard_mini.png`) });
   await page.evaluate(() => { micLight(''); G.readyMs = 3000; G.idx = 1; G.words.length = 3; getReady(); });
   await everySize('countdown', async name => {
     await header(name);
