@@ -7,6 +7,10 @@
 .home-link { position:fixed; z-index:270; top:calc(14px + env(safe-area-inset-top)); left:calc(14px + env(safe-area-inset-left)); width:48px; height:48px; display:grid; place-items:center; font-size:24px; line-height:1; text-decoration:none; background:var(--surf); border:2px solid var(--gold); border-radius:12px; }
 body[data-scr="countdown"] .home-link, body[data-scr="game"] .home-link { display:none; }
 
+/* ── version number, hidden while playing ── */
+.app-version { position:fixed; z-index:270; top:calc(14px + env(safe-area-inset-top)); right:calc(14px + env(safe-area-inset-right)); height:48px; display:grid; place-items:center; font-family:var(--body); font-weight:800; font-size:13px; color:var(--soft-ink); pointer-events:none; }
+body[data-scr="countdown"] .app-version, body[data-scr="game"] .app-version { display:none; }
+
 /* ── settings: cards scroll, the start button is always visible below them ── */
 #screen-settings { justify-content:flex-start; padding:16px 16px calc(14px + env(safe-area-inset-bottom)); }
 .set-title { flex:none; min-height:48px; display:grid; place-items:center; padding:0 56px; font-size:clamp(14px,2.4vw,20px); }

@@ -2,7 +2,7 @@
      1 = easy:   two plain syllables (CA-NE)
      2 = medium: two syllables with a double, cluster, digraph or diphthong (GAT-TO, PON-TE, PE-SCE, FIO-RE)
      3 = hard:   three syllables (FA-RI-NA)
-   The spelling of the words was checked against https://github.com/napolux/paroleitaliane (MIT licence). */
+   The words were chosen by hand; their spelling was checked with https://github.com/napolux/paroleitaliane */
 'use strict';
 
 const WORDS = {

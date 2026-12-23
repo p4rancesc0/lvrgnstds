@@ -1,0 +1,38 @@
+# Changelog
+
+Each part has its own version. The git tag is `<part>-v<version>`.
+
+## landing 1.1.1 (2026-12-23)
+- Show the version number at the bottom of the page.
+
+## landing 1.1.0 (2026-12-23)
+- The player picks a cheer: GRANDE, BRAVO or BRAVA.
+
+## landing 1.0.0 (2026-12-23)
+- First version: asks the player's name and opens the games.
+
+## reading 1.2.1 (2026-12-23)
+- Show the version number on the start and settings screens.
+- A new version always loads its own files, never old ones kept by the browser.
+
+## reading 1.2.0 (2026-12-23)
+- 613 words instead of 171, with two new categories: AVVENTURA and VIAGGI.
+- The easy level only has words made of two plain syllables.
+
+## reading 1.1.0 (2026-12-23)
+- Work around the iPadOS 27 bug that makes the microphone hear only the first word.
+- Add a microphone test in the settings and a keyboard button when the microphone fails.
+- Cheer with the word the player picked.
+- Fix word lists that mixed levels, Enter restarting the game, the hidden start button, small text and weak contrast.
+
+## reading 1.0.0 (2026-12-23)
+- First version: four themes that greet the player by name.
+
+## times-tables 1.1.1 (2026-12-23)
+- Show the version number on the title screen.
+
+## times-tables 1.1.0 (2026-12-23)
+- Cheer with the word the player picked.
+
+## times-tables 1.0.0 (2026-12-23)
+- First version: one or two players, greeting the player by name.

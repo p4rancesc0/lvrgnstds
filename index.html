@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
-<script src="shared/player.js"></script>
+<script src="shared/player.js?v=1.1.1"></script>
 <style>
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 [hidden] { display:none !important; }
@@ -75,6 +75,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline:4px solid v
 .cheers input:focus-visible + span { outline:4px solid var(--ink); outline-offset:3px; }
 
 #ask .btn { width:100%; margin-top:20px; font-size:20px; }
+.app-version { margin-top:24px; text-align:center; font-size:14px; color:var(--soft); }
 .note { margin-top:20px; font-size:16px; color:var(--soft); }
 
 /* ── STEP 2: PICK A GAME ── */
@@ -159,6 +160,8 @@ header p { margin-top:8px; font-size:20px; color:var(--soft); }
 
     <button class="rename" id="rename" type="button">✏️ Cambia nome o tifo</button>
   </div>
+
+  <p class="app-version">v1.1.1</p>
 
 </main>
 <script>

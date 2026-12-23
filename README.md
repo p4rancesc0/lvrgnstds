@@ -33,6 +33,28 @@ Plain static files, no build step. All links are relative, so the site works fro
 - **Netlify:** connect the repo. `netlify.toml` already sets the publish folder.
 - **GitHub Pages:** Settings, Pages, Deploy from a branch, `main`, `/ (root)`.
 
+## Versions and releases
+
+The landing page and each game have their own `x.y.z` version, shown on their pages:
+`x` is a big change in how it plays, `y` is something new, `z` is a fix.
+`CHANGELOG.md` lists what changed. Each version has a git tag such as `reading-v1.2.0`.
+
+```bash
+python3 tools/release.py bump reading 1.3.0   # then describe it in CHANGELOG.md and commit
+python3 tools/release.py                      # check that everything matches
+python3 tools/release.py publish              # tag, create the GitHub release, then push main
+```
+
+A file in `shared/` belongs to every part that uses it, so changing it means a new version for each of them.
+
+To go back to an older version of a game:
+
+```bash
+git checkout reading-v1.2.0 -- games/reading shared
+```
+
+Then give it a new version and publish it.
+
 ## Tests
 
 ```bash
