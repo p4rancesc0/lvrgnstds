@@ -5,8 +5,8 @@ Usage:  python3 tests/static_review.py [themes_folder]   (default: games/reading
 
 Prints: integrity (JS syntax, balanced CSS, duplicate ids), a matrix of key
 features, the feedback overlay background, the word bank table, likely
-difficulty-rule violations, settings where buildList() ignores the chosen
-difficulty or category, and font sizes computed at 390/820/1180 px.
+difficulty-rule violations, how many words each category has per level, and
+font sizes computed at 390/820/1180 px.
 
 Exit code 1 on a blocking error (invalid JS, unbalanced CSS, duplicate ids,
 word bank different between themes). Everything else is a warning.
@@ -52,9 +52,8 @@ for s in SKINS:
         'music_warmup+await': '_mac.resume().catch' in h and 'getMusicAC().resume().then' in h,
         'accent_tolerant': 'stripAccents(G.typed' in h,
         'word_stage_collapse': '.word-stage.collapsed' in h and "classList.add('collapsed')" in h,
-        'wc_pill_styled': '.wc-pill {' in h and '.wc-pill.active' in h,
         'bg_clip_text_titles': h.count('background-clip:text'),
-        'speech_or_drawn_kbd': bool(re.search(r'SpeechRecognition|webkitSpeech|vkbd|drawn-key', h)),
+        'speech_or_drawn_kbd': 'answer-modes.js' in h and 'shared/mic.js' in h,
         'shared_player_name': 'shared/player.js' in h and 'Player.upper()' in h,
         'confetti_parent': m_conf.group(1) if m_conf else '?',
     }
@@ -117,20 +116,11 @@ for w, c, d in bank:
 for k, v in issues.items():
     print(f"- {k} [{len(v)}]: {', '.join(v)}")
 
-# ── 4. buildList: silent fallback ──────────────────────────────────
-print("\n=== 4. buildList(): settings that ignore difficulty/category ===")
-def build(diff, cat, wc):
-    pool = [b for b in bank if (int(b[2]) == 1 if diff == 1 else int(b[2]) <= 2 if diff == 2 else True)
-            and (cat == 'all' or b[1] == cat)]
-    if len(pool) >= wc: return 'ok'
-    pool = [b for b in bank if cat == 'all' or b[1] == cat]
-    if len(pool) >= wc: return 'IGNORES difficulty'
-    return 'IGNORES difficulty AND category'
-bad = [(c, d, n, build(d, c, n)) for c in ['all'] + cats for d in (1, 2, 3) for n in (10, 15, 20) if build(d, c, n) != 'ok']
-print(f"Combinations: {(len(cats) + 1) * 9}, with fallback: {len(bad)}")
-for c, d, n, st in bad:
-    print(f"  {c:11} diff{d} {n:>2} words: {st}")
-print("Note: this simulation mirrors the CURRENT buildList() logic. If you change it, update build() above.")
+# ── 4. short word lists ────────────────────────────────────────────────
+print("\n=== 4. Settings with fewer words than asked (the game is shorter) ===")
+for c in cats:
+    have = [sum(1 for b in bank if b[1] == c and int(b[2]) <= d) for d in (1, 2, 3)]
+    print(f"  {c:11} easy {have[0]:>3}  medium {have[1]:>3}  hard {have[2]:>3}")
 
 # ── 5. font sizes ─────────────────────────────────────────────────
 print("\n=== 5. FONTS (px at 390 phone / 820 iPad / 1180 iPad landscape) ===")
@@ -142,10 +132,12 @@ def clamp_eval(expr, vw):
     return float(m.group(1)) if m else None
 SELS = ['.set-lbl', '.diff-pill', '.cat-pill', '.slider-ends', '.enter-hint', '.fin-recap',
         '.fb-era-lbl', '.hud-prog', '.hud-cat', '.phase-lbl', '.coin-prompt']
+common = open(os.path.join(D, 'common.css'), encoding='utf-8').read()
 for s in SKINS:
     h = read(s); out = []
     for sel in SELS:
-        m = re.search(re.escape(sel) + r'\s*\{[^}]*?font-size:([^;]+);', h)
+        rule = re.escape(sel) + r'(?:\s*,[^{}]*)?\s*\{[^}]*?font-size:([^;]+);'
+        m = re.search(rule, common) or re.search(rule, h)      # common.css wins over the theme
         if m:
             vals = [clamp_eval(m.group(1).strip(), w) for w in (390, 820, 1180)]
             if None not in vals:

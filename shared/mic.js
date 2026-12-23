@@ -1,0 +1,125 @@
+/* Speech recognition, shared by every game that listens.
+
+   Two problems on iPhone and iPad shape this file:
+
+   1. WebKit bug 321436 (iOS/iPadOS 27): only the first listening session works, the next ones hear nothing.
+      https://bugs.webkit.org/show_bug.cgi?id=321436
+      The workaround reported there needs both of these:
+        - a short spoken phrase right before each session, then start() when the phrase ends;
+        - a session is never cut with stop() or abort(): it ends by itself.
+   2. The browser app itself (Chrome, for example) needs the microphone and speech recognition permissions
+      of the iPad, on top of the permission for this site. explain() tells the two cases apart. */
+(() => {
+  'use strict';
+
+  const API = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  const ua = navigator.userAgent;
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const app = /CriOS/.test(ua) ? 'Chrome' : /FxiOS/.test(ua) ? 'Firefox' : /EdgiOS/.test(ua) ? 'Edge' : 'Safari';
+  const LISTEN_MS = isIOS ? 15000 : 9000;
+
+  const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+  let current = null;                   // the session the game is waiting for
+  let lastEnded = Promise.resolve();    // resolves when the last recognizer has really stopped
+
+  function say(text) {
+    return new Promise(ok => {
+      const synth = window.speechSynthesis;
+      if (!synth || !window.SpeechSynthesisUtterance) return ok();
+      synth.cancel();                   // a phrase that never ended would block the queue
+      const u = say.keep = new SpeechSynthesisUtterance(text);   // keep a reference, or 'end' may never fire
+      u.lang = 'it-IT';
+      const timer = setTimeout(() => { synth.cancel(); ok(); }, 3500);
+      u.onend = u.onerror = () => { clearTimeout(timer); ok(); };
+      synth.speak(u);
+    });
+  }
+
+  /* Listen once. Call it from a tap. Exactly one of onHeard / onFail is called, unless cancel() comes first.
+       onReady()             the microphone is open: speak now
+       onHeard(guesses)      list of possible transcripts, best first
+       onFail(code, detail)  see explain() */
+  async function listen({ prompt, onReady, onHeard, onFail }) {
+    cancel();
+    const me = current = {};
+    const active = () => current === me;
+    const finish = (fn, ...args) => {
+      if (!active()) return;
+      clearTimeout(me.timer);
+      current = null;
+      fn(...args);
+    };
+
+    if (isIOS) {
+      await Promise.all([say(prompt), Promise.race([lastEnded, sleep(3000)])]);
+      if (!active()) return;
+    }
+
+    const rec = me.rec = new API();
+    rec.lang = 'it-IT'; rec.continuous = false; rec.interimResults = false; rec.maxAlternatives = 5;
+    lastEnded = new Promise(ok => {
+      rec.onend = () => { ok(); finish(onFail, 'no-speech', ''); };   // after a result this does nothing
+    });
+    rec.onresult = e => {
+      const last = e.results[e.results.length - 1];
+      finish(onHeard, Array.from(last, r => String(r.transcript || '')));
+    };
+    // On iOS a deaf session ends with 'aborted' although nobody aborted it
+    rec.onerror = e => finish(onFail, e.error === 'aborted' ? 'no-speech' : e.error || 'unknown', e.message || '');
+    try { rec.start(); } catch (err) { finish(onFail, 'start-failed', String(err && err.message || err)); return; }
+    onReady();
+    me.timer = setTimeout(() => {
+      if (isIOS) finish(onFail, 'deaf', '');
+      else try { rec.stop(); } catch { /* already stopped */ }
+    }, LISTEN_MS);
+  }
+
+  // Forget the current session. On iOS the recognizer is left to end by itself (see problem 1).
+  function cancel() {
+    const s = current;
+    current = null;
+    if (!s) return;
+    clearTimeout(s.timer);
+    if (s.rec && !isIOS) try { s.rec.abort(); } catch { /* already stopped */ }
+  }
+
+  /* Ask for the microphone directly. This shows the permission prompts of the app and of the site.
+     Call it from a tap. Returns 'granted', 'denied' or 'missing'. */
+  async function askPermission() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return 'missing';
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach(t => t.stop());
+      return 'granted';
+    } catch (err) {
+      return err && err.name === 'NotFoundError' ? 'missing' : 'denied';
+    }
+  }
+
+  const needsPermission = code => code === 'not-allowed' || code === 'service-not-allowed';
+
+  // What went wrong, in Italian: `kid` for the player, `adult` for whoever holds the iPad.
+  function explain(code) {
+    switch (code) {
+      case 'no-speech': return { kid: 'Non ho sentito. Tocca il microfono e riprova!', adult: '' };
+      case 'deaf': return {
+        kid: 'Il microfono si è addormentato!',
+        adult: `Chiudi del tutto ${app}, riaprilo e riprova. Può succedere con iPadOS 27.` };
+      case 'audio-capture': return { kid: 'Non trovo il microfono.', adult: 'Controlla che il microfono sia collegato e acceso.' };
+      case 'network': return { kid: 'Serve internet per ascoltarti.', adult: '' };
+      case 'language-not-supported': return { kid: "Qui non capisco l'italiano.", adult: 'Il riconoscimento vocale in italiano non è disponibile su questo dispositivo.' };
+      case 'not-allowed': return {
+        kid: 'Il microfono è chiuso a chiave!',
+        adult: isIOS ? `Apri Impostazioni › App › ${app} e attiva Microfono. Poi ricarica questa pagina e tocca Consenti.`
+                     : "Tocca l'icona accanto all'indirizzo della pagina e consenti il microfono." };
+      case 'service-not-allowed': return {
+        kid: 'Non riesco ancora ad ascoltarti.',
+        adult: !isIOS ? 'Questo browser non permette il riconoscimento vocale.'
+          : app === 'Safari' ? 'Apri Impostazioni › Generali › Tastiera e attiva Dettatura. Poi ricarica questa pagina.'
+          : `Apri Impostazioni › App › ${app} e attiva Microfono e Riconoscimento vocale. Se non li vedi, apri google.it in ${app}, tocca il microfono e consenti. Poi torna qui.` };
+      default: return { kid: 'Qualcosa non va con il microfono.', adult: 'Riprova tra poco.' };
+    }
+  }
+
+  window.Mic = { supported: !!API, isIOS, listen, cancel, listening: () => !!current, askPermission, needsPermission, explain };
+})();

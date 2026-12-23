@@ -12,8 +12,11 @@ The games are in Italian. They target iPad, Android Chrome and Windows Chrome.
 | Reading (4 visual themes) | `games/reading/` | A word appears, disappears, and the player writes or says it |
 | Il Giro delle Tabelline | `games/times-tables/` | Times tables on a dice-and-castle board, 1 or 2 players |
 
-The landing page asks for the player's name and the games greet the player with it.
-The name is stored only in the browser (`shared/player.js`). There are no accounts and no tracking.
+The landing page asks for the player's name and favourite cheer, and the games use both.
+They are stored only in the browser (`shared/player.js`). There are no accounts and no tracking.
+
+The microphone mode uses the browser's own speech recognition (`shared/mic.js`).
+Depending on the device, the browser may send the voice to Apple or Google to recognise it.
 
 ## Run it locally
 

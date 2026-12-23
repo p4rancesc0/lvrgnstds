@@ -7,7 +7,8 @@
     "test:static": "python3 static_review.py",
     "test:live": "node live_review.js",
     "test:landing": "node landing_review.js",
-    "test": "npm run test:static && npm run test:landing && npm run test:live"
+    "test:reading": "node reading_review.js",
+    "test": "npm run test:static && npm run test:landing && npm run test:reading && npm run test:live"
   },
   "devDependencies": {
     "playwright": "^1.50.0"

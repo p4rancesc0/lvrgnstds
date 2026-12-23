@@ -8,7 +8,7 @@
 //  - iPad landscape 1180x820 and phone 390x844: settings + 2 words
 //  - iPad simulation (iOS user agent): no automatic focus, tapping the yellow box must focus the field
 // Checks: JS errors, word panel collapse, typing, opaque overlay ON TOP of the boxes,
-// ending music started, WCAG contrast of the main texts, reachable settings.
+// ending music started, WCAG contrast of the main texts (all of these can fail the run), reachable settings.
 // Output: <out>/live_results.json, screenshots in <out>/shots/, summary on stdout.
 // Exit code 1 if a functional check fails.
 //
@@ -176,6 +176,8 @@ async function iosTap(skin) {
   console.log('\n=== CONTRAST < 4.5:1 (≥3:1 is enough for text ≥24px) ===');
   for (const r of full) {
     const seen = new Set(); const low = r.contrast.filter(c => !c.missing && c.ratio < (c.px >= 24 ? 3 : 4.5) && !seen.has(c.label) && seen.add(c.label));
+    // The Neon title is painted with background-clip:text, which cannot be measured
+    for (const c of low) check(r.skin === 'neon-arcade' && c.label === 'start title', `${r.skin}: low contrast, ${c.label} ${c.ratio}:1`);
     console.log(`[${r.skin}] ` + (low.map(c => `${c.label} ${c.ratio}:1 (${c.px}px)`).join('; ') || 'all ok'));
   }
   console.log(`\nScreenshots: ${SHOTS}`);

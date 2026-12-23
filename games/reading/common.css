@@ -1,0 +1,96 @@
+/* Layout, text sizes and contrast shared by the four themes.
+   Loaded after the theme's own styles, so these rules win. */
+
+[hidden] { display:none !important; }
+
+/* ── home link (back to the landing page, hidden while playing) ── */
+.home-link { position:fixed; z-index:270; top:calc(14px + env(safe-area-inset-top)); left:calc(14px + env(safe-area-inset-left)); width:48px; height:48px; display:grid; place-items:center; font-size:24px; line-height:1; text-decoration:none; background:var(--surf); border:2px solid var(--gold); border-radius:12px; }
+body[data-scr="countdown"] .home-link, body[data-scr="game"] .home-link { display:none; }
+
+/* ── settings: cards scroll, the start button is always visible below them ── */
+#screen-settings { justify-content:flex-start; padding:16px 16px calc(14px + env(safe-area-inset-bottom)); }
+.set-title { flex:none; min-height:48px; display:grid; place-items:center; padding:0 56px; font-size:clamp(14px,2.4vw,20px); }
+.settings-inner { flex:0 1 auto; min-height:0; margin:auto 0; padding:8px 6px; gap:14px; max-width:640px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+.settings-foot { flex:none; width:100%; max-width:640px; padding:12px 6px 6px; }
+.settings-foot .btn { width:100%; min-height:60px; font-size:clamp(14px,2.4vw,18px); padding:16px 12px; }
+.set-card { flex:none; padding:16px 18px; }
+.set-lbl  { font-size:12px; line-height:1.6; letter-spacing:1px; }
+
+/* wide screens (iPad in landscape): two columns, no scrolling */
+@media (min-width:1000px) {
+  .settings-inner { display:grid; grid-template-columns:1fr 1fr; max-width:1080px; align-items:stretch; }
+  .settings-foot  { max-width:640px; }
+  .set-card { justify-content:center; }
+  .set-card:last-child { grid-column:1 / -1; }
+}
+
+.diff-row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+[data-theme="snes"] .diff-pill { border-radius:24px; }
+
+/* the body font is easier to read than the pixel font at these sizes */
+.diff-pill { font-family:var(--body); font-weight:900; font-size:clamp(14px,1.9vw,17px); line-height:1.35; padding:10px 6px; display:grid; align-content:center; min-height:64px; }
+.diff-pill span { display:block; font-size:13px !important; opacity:1 !important; font-weight:800; }
+.diff-pill br { display:none; }
+.diff-pill .ico { display:block; }
+.cat-pill  { font-family:var(--body); font-weight:900; font-size:15px; min-height:44px; padding:9px 14px; display:inline-flex; align-items:center; }
+.cat-pill.empty, .im-pill.unavailable { opacity:.4; cursor:not-allowed; text-decoration:line-through; }
+.time-big    { font-size:clamp(34px,6vw,48px); }
+.time-unit   { font-size:14px; color:inherit; }
+.slider-ends { font-family:var(--body); font-weight:800; font-size:14px; }
+.speed-hint, .im-note, .pool-note { font-size:15px; font-weight:800; text-align:center; }
+.pool-note   { color:var(--soft-ink); min-height:1.4em; }
+
+/* ── microphone test ── */
+.mic-check { display:flex; flex-direction:column; align-items:center; gap:10px; }
+.mic-check button, .mic-fallback { font-family:var(--body); font-weight:900; font-size:16px; min-height:48px; padding:10px 20px; border-radius:12px; border:3px solid var(--ink); background:transparent; color:var(--ink); cursor:pointer; }
+.mic-check button:disabled { opacity:.5; }
+.mic-check-out  { font-size:16px; font-weight:800; line-height:1.45; text-align:center; white-space:pre-line; color:var(--ink); }
+.mic-check-out.ok { color:var(--ok-ink); }
+.mic-check-tech { font-size:13px; text-align:center; color:var(--soft-ink); overflow-wrap:anywhere; }
+
+/* ── game ── */
+.hud-prog, .hud-score { font-size:clamp(12px,1.6vw,15px); }
+.hud-cat   { font-family:var(--body); font-weight:900; font-size:15px; }
+.phase-lbl { height:auto; min-height:24px; line-height:1.6; font-size:clamp(12px,2.2vw,16px); }
+.cd-label  { opacity:1; font-size:clamp(14px,2.4vw,18px); }
+.enter-hint { font-family:var(--body); font-weight:800; font-size:14px; }
+.mic-status { font-family:var(--body); font-weight:800; font-size:17px; line-height:1.45; white-space:pre-line; min-height:3em; }
+.fb-era-lbl { font-size:14px; }
+.fin-recap  { font-family:var(--body); font-weight:800; font-size:17px; line-height:1.6; }
+.coin-prompt { font-size:clamp(12px,1.6vw,14px); line-height:1.7; }
+/* long words stay on one line: the boxes shrink */
+.boxes-row { flex-wrap:nowrap; width:100%; }
+.l-box     { flex:0 1 auto; min-width:0; }
+
+/* ── ink colours: at least 4.5:1 on each theme's background ── */
+:root { --ink:var(--white); --soft-ink:rgba(240,240,255,.78); --ok-ink:#55efc4; }
+:root[data-theme="gameboy"] { --ink:#0f380f; --soft-ink:#0f380f; --ok-ink:#0f380f; }
+:root[data-theme="snes"]    { --ink:#5a3060; --soft-ink:#6b4470; --ok-ink:#136146; }
+
+.cat-pill:not(.active), .slider-ends, .speed-hint, .im-note, .hud-cat, .enter-hint, .fin-recap, .fb-era-lbl, .mic-status { color:var(--soft-ink); }
+.mic-status.err { color:var(--ink); }
+
+[data-theme="original"] .wc-pill { background:rgba(255,255,255,.05); border-color:rgba(240,240,255,.28); color:var(--soft-ink); }
+[data-theme="original"] .wc-pill.active { background:rgba(255,215,0,.14); border-color:var(--gold); color:var(--gold); }
+[data-theme="original"] .btn-coral, [data-theme="neon-arcade"] .btn-coral { color:#fff; background:#b3203a; }
+
+[data-theme="neon-arcade"] .wc-pill:not(.active) { color:var(--soft-ink); }
+[data-theme="neon-arcade"] .set-title { color:#fff; text-shadow:0 0 6px #0d0518,0 0 12px #0d0518,2px 2px 0 #0d0518; }
+
+[data-theme="gameboy"] :is(.set-lbl,.diff-pill:not(.active),.cat-pill:not(.active),.coin-prompt,.phase-lbl,.hud-prog,.hud-score,.cd-label,#cd-num,.fin-msg) { color:#0f380f !important; }
+[data-theme="gameboy"] .diff-pill, [data-theme="gameboy"] .cat-pill { background:#9bbc0f; border-color:#0f380f; }
+[data-theme="gameboy"] .diff-pill.active, [data-theme="gameboy"] .cat-pill.active { background:#0f380f; color:#c4e03a !important; }
+[data-theme="gameboy"] .btn-coral { background:#0f380f; color:#c4e03a; }
+
+[data-theme="snes"] :is(.set-lbl,.fin-msg,.coin-prompt,.phase-lbl,.hud-prog,.cd-label) { color:#0f6157 !important; }
+[data-theme="snes"] #cd-num { color:#7a3b6b !important; }
+[data-theme="snes"] .diff-pill[data-diff="1"] { color:#136146; }
+[data-theme="snes"] .diff-pill[data-diff="2"] { color:#7d4300; }
+[data-theme="snes"] .diff-pill[data-diff="3"] { color:#a01f42; }
+[data-theme="snes"] .cat-pill.active { color:#4a1235; }
+[data-theme="snes"] .btn { text-shadow:none; }
+[data-theme="snes"] .btn-gold  { color:#4a1235; }
+[data-theme="snes"] .btn-teal  { color:#06382a; }
+[data-theme="snes"] .btn-coral { color:#fff; background:#b02a4c; }
+
+@media (prefers-reduced-motion:reduce) { .mic-btn.listening::after { animation:none; opacity:.6; } }

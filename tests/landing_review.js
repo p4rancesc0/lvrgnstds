@@ -12,7 +12,7 @@ const fs = require('fs'), http = require('http'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const SHOTS = path.join(path.resolve(process.argv[2] || path.join(__dirname, 'out')), 'landing');
 fs.mkdirSync(SHOTS, { recursive: true });
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const THEMES = ['original', 'neon-arcade', 'gameboy', 'snes'];
 const VIEWS = { ipadP: [820, 1180], ipadL: [1180, 745], phone: [390, 664] };
 const WIDEST = 'WWWWWWWWWWWW';      // 12 of the widest letter
@@ -43,6 +43,7 @@ const overflow = (page, sel) => page.evaluate(sel => {
 async function siteCheck(browser, base) {
   const { server, url } = await serve(base);
   const ctx = await browser.newContext({ viewport: { width: 820, height: 1180 } });
+  ctx.setDefaultTimeout(8000);
   const page = await ctx.newPage();
   page.on('pageerror', e => fails.push(`${base}: JS error ${e.message}`));
   page.on('response', r => { if (r.url().startsWith('http://127.0.0.1') && r.status() >= 400) fails.push(`${base}: ${r.status()} ${r.url()}`); });
@@ -59,6 +60,7 @@ async function siteCheck(browser, base) {
 
   for (const t of THEMES) {
     await page.click(`a[href$="${t}.html"]`);
+    await page.waitForLoadState();     // the name is written by a script at the end of the page
     check((await page.innerText('#coin-hello')).includes('CIAO ANNA!'), `${base} ${t}: start screen has no name`);
     check((await page.innerText('.coin-title')).replace(/\s+/g, ' ') === 'ANNA LEGGE!', `${base} ${t}: title has no name`);
     check((await page.title()) === 'Anna legge!', `${base} ${t}: page title has no name`);

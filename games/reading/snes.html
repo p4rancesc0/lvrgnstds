@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" data-theme="snes">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -88,10 +88,6 @@ body::after { content:''; position:absolute; inset:0; background:repeating-linea
   color:var(--gold); text-shadow:3px 3px 0 var(--pink), 6px 6px 0 rgba(122,59,107,.2); }
 .coin-hr     { width:75%; height:3px; border-radius:2px; background:linear-gradient(90deg,transparent,var(--pink),var(--purple),transparent); margin:18px 0; }
 .coin-prompt { font-family:var(--arc); font-size:clamp(7px,1.5vw,10px); color:var(--teal); animation:blink 1.2s step-end infinite; letter-spacing:2px; }
-
-/* ── HOME LINK (back to the landing page, hidden while playing) ── */
-.home-link { position:fixed; z-index:270; top:calc(14px + env(safe-area-inset-top)); left:calc(14px + env(safe-area-inset-left)); width:48px; height:48px; display:grid; place-items:center; font-size:24px; line-height:1; text-decoration:none; background:var(--surf); border:2px solid var(--gold); border-radius:12px; }
-body[data-scr="countdown"] .home-link, body[data-scr="game"] .home-link { display:none; }
 
 /* ── SETTINGS ─────────────────────────────── */
 #screen-settings { gap:0; }
@@ -261,6 +257,7 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
 .mic-status.err { color:var(--coral); }
 @media (prefers-reduced-motion: reduce) { .mic-btn.listening::after { animation:none; opacity:.6; } }
 </style>
+<link rel="stylesheet" href="common.css">
 </head>
 <body>
 
@@ -276,14 +273,28 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
     <div class="coin-hello" id="coin-hello">CIAO! 👾</div>
     <div class="coin-title"><span id="coin-name"></span><br>LEGGE!</div>
     <div class="coin-hr"></div>
-    <div class="coin-prompt">▸ PREMI INVIO PER INIZIARE ◂</div>
+    <div class="coin-prompt">▸ TOCCA PER INIZIARE ◂</div>
   </div>
 </div>
 
 <!-- ══ SETTINGS ══════════════════════════════ -->
 <div id="screen-settings" class="screen">
-  <div class="settings-inner">
   <div class="set-title">⚙️ IMPOSTAZIONI</div>
+  <div class="settings-inner">
+  <div class="set-card">
+    <div class="set-lbl">🎛 COME RISPONDERE</div>
+    <div class="diff-row">
+      <div class="diff-pill wc-pill im-pill active" data-im="native"><i class="ico" style="font-style:normal">⌨️</i>TASTIERA<br><span style="opacity:.6;font-size:.8em">del dispositivo</span></div>
+      <div class="diff-pill wc-pill im-pill"        data-im="drawn"><i class="ico" style="font-style:normal">🔤</i>TASTIERA<br><span style="opacity:.6;font-size:.8em">disegnata</span></div>
+      <div class="diff-pill wc-pill im-pill"        data-im="mic" id="im-mic"><i class="ico" style="font-style:normal">🎤</i>MICROFONO<br><span style="opacity:.6;font-size:.8em">solo voce</span></div>
+    </div>
+    <div class="im-note" id="im-note" style="display:none"></div>
+    <div class="mic-check" id="mic-check" hidden>
+      <button type="button" id="mic-check-btn">🎤 PROVA IL MICROFONO</button>
+      <div class="mic-check-out" id="mic-check-out" role="status" aria-live="polite"></div>
+      <div class="mic-check-tech" id="mic-check-tech"></div>
+    </div>
+  </div>
 
   <div class="set-card">
     <div class="set-lbl">🔢 NUMERO DI PAROLE</div>
@@ -297,9 +308,9 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
   <div class="set-card">
     <div class="set-lbl">📚 DIFFICOLTÀ</div>
     <div class="diff-row">
-      <div class="diff-pill active" data-diff="1">🌱<br>FACILE<br><span style="opacity:.6;font-size:.8em">bisillabe piane</span></div>
-      <div class="diff-pill"        data-diff="2">⚡<br>MEDIO<br><span style="opacity:.6;font-size:.8em">+ doppie e ponti</span></div>
-      <div class="diff-pill"        data-diff="3">🔥<br>DIFFICILE<br><span style="opacity:.6;font-size:.8em">+ trisillabe</span></div>
+      <div class="diff-pill active" data-diff="1"><i class="ico" style="font-style:normal">🌱</i>FACILE<br><span style="opacity:.6;font-size:.8em">bisillabe piane</span></div>
+      <div class="diff-pill"        data-diff="2"><i class="ico" style="font-style:normal">⚡</i>MEDIO<br><span style="opacity:.6;font-size:.8em">+ doppie e ponti</span></div>
+      <div class="diff-pill"        data-diff="3"><i class="ico" style="font-style:normal">🔥</i>DIFFICILE<br><span style="opacity:.6;font-size:.8em">+ trisillabe</span></div>
     </div>
   </div>
 
@@ -329,17 +340,10 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
     <div class="speed-hint" id="speed-hint">🎯 Velocità normale</div>
   </div>
 
-  <div class="set-card">
-    <div class="set-lbl">🎛 COME RISPONDERE</div>
-    <div class="diff-row">
-      <div class="diff-pill wc-pill im-pill active" data-im="native">⌨️<br>TASTIERA<br><span style="opacity:.6;font-size:.8em">del dispositivo</span></div>
-      <div class="diff-pill wc-pill im-pill"        data-im="drawn">🔤<br>TASTIERA<br><span style="opacity:.6;font-size:.8em">disegnata</span></div>
-      <div class="diff-pill wc-pill im-pill"        data-im="mic" id="im-mic">🎤<br>MICROFONO<br><span style="opacity:.6;font-size:.8em">solo voce</span></div>
-    </div>
-    <div class="im-note" id="im-note" style="display:none"></div>
   </div>
-
-  <button class="btn btn-gold" id="btn-start">▶ INIZIA IL GIOCO!</button>
+  <div class="settings-foot">
+    <div class="pool-note" id="pool-note" role="status"></div>
+    <button class="btn btn-gold" id="btn-start">▶ INIZIA IL GIOCO!</button>
   </div>
 </div>
 
@@ -391,6 +395,7 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zM6 11a1 1 0 1 0-2 0 8 8 0 0 0 7 7.93V21H8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-2.07A8 8 0 0 0 20 11a1 1 0 1 0-2 0 6 6 0 0 1-12 0z"/></svg>
       </button>
       <div class="mic-status" id="mic-status" role="status" aria-live="polite"></div>
+      <button type="button" class="mic-fallback" id="mic-fallback" hidden>🔤 SCRIVI CON LA TASTIERA</button>
     </div>
     <div class="confirm-row">
       <button class="btn btn-coral" id="btn-back">⌫</button>
@@ -699,6 +704,7 @@ document.querySelectorAll('.wc-pill[data-wc]').forEach(p => {
     document.querySelectorAll('.wc-pill[data-wc]').forEach(x=>x.classList.remove('active'));
     p.classList.add('active');
     G.wc = parseInt(p.dataset.wc);
+    updatePool();
   });
 });
 
@@ -708,15 +714,16 @@ document.querySelectorAll('.diff-pill:not(.wc-pill)').forEach(p => {
     document.querySelectorAll('.diff-pill:not(.wc-pill)').forEach(x=>x.classList.remove('active'));
     p.classList.add('active');
     G.diff = parseInt(p.dataset.diff);
+    updatePool();
   });
 });
 
 /* ════ CATEGORY ════ */
 document.querySelectorAll('.cat-pill').forEach(p => {
   p.addEventListener('click', () => {
-    document.querySelectorAll('.cat-pill').forEach(x=>x.classList.remove('active'));
-    p.classList.add('active');
+    if(p.classList.contains('empty')) return;
     G.cat = p.dataset.cat;
+    updatePool();
   });
 });
 
@@ -736,20 +743,28 @@ el('btn-back').addEventListener('click', ()=>{
 });
 
 /* ════ BUILD WORD LIST ════ */
-function buildList(){
-  let pool = BANK.filter(w => {
-    const diffOk = G.diff===1 ? w.diff===1 : G.diff===2 ? w.diff<=2 : true;
-    const catOk  = G.cat==='all' || w.cat===G.cat;
-    return diffOk && catOk;
+// Only words of the chosen level and category. With too few of them the game is shorter, never harder.
+const poolFor = cat => BANK.filter(w => w.diff <= G.diff && (cat==='all' || w.cat===cat));
+const buildList = () => shuffle(poolFor(G.cat)).slice(0, G.wc);
+
+// Settings: switch off empty categories and say when the game will be shorter
+function updatePool(){
+  document.querySelectorAll('.cat-pill').forEach(p => {
+    const empty = poolFor(p.dataset.cat).length === 0;
+    p.classList.toggle('empty', empty);
+    p.setAttribute('aria-disabled', empty);
+    if(empty && G.cat === p.dataset.cat) G.cat = 'all';
   });
-  if(pool.length < G.wc) pool = BANK.filter(w => G.cat==='all' || w.cat===G.cat);
-  if(pool.length < G.wc) pool = [...BANK];
-  shuffle(pool);
-  return pool.slice(0, G.wc);
+  document.querySelectorAll('.cat-pill').forEach(p => p.classList.toggle('active', p.dataset.cat === G.cat));
+  const n = poolFor(G.cat).length;
+  el('pool-note').textContent = n < G.wc ? `Qui ci sono solo ${n} parole: partita corta!` : '';
 }
+updatePool();
 
 /* ════ START GAME ════ */
 function startGame(){
+  if(G.scr !== 'settings') return;                               // a hidden button can still be pressed
+  if(document.activeElement) document.activeElement.blur();      // or Enter would press it again
   G.words   = buildList();
   G.idx     = 0;
   G.score   = 0;
@@ -1013,12 +1028,12 @@ function showFB(ok, word){
     layer.className='show fb-ok';
     el('fb-icon').textContent='⭐';
     el('fb-text').textContent=`${Player.cheer().word.toUpperCase()} ${Player.upper()}!`;
-    el('fb-text').style.color='#3ec98f';
+    el('fb-text').style.color='#136146';
   } else {
     layer.className='show fb-err';
     el('fb-icon').textContent='💪';
     el('fb-text').textContent='CI RIESCI!';
-    el('fb-text').style.color='#d94f6e';
+    el('fb-text').style.color='#a01f42';
 
     const lbl=document.createElement('div'); lbl.className='fb-era-lbl'; lbl.textContent='ERA:';
     const big=document.createElement('div'); big.className='fb-word-big'; big.textContent=word;
@@ -1157,7 +1172,7 @@ function showFinal(){
 
 /* ════ GLOBAL KEYS ════ */
 document.addEventListener('keydown',e=>{
-  if(e.key==='Enter'&&G.scr==='coin'){ SFX.coin(); show('settings'); }
+  if(e.key==='Enter'&&G.scr==='coin'){ e.preventDefault(); SFX.coin(); show('settings'); }
 });
 el('screen-coin').addEventListener('click',()=>{ SFX.coin(); show('settings'); });
 el('btn-again').addEventListener('click',()=>{ stopMusic(); }, true); // stop music on replay
@@ -1472,183 +1487,8 @@ function musicClose(){
   mn(130.81,endStart+1.1,1.5,'triangle',0.1);
 }
 
-/* ══════════════════════════════════════════════════════════════
-   ANSWER MODES — chosen in the settings
-     'native' = device keyboard (default)
-     'drawn'  = full QWERTY keyboard drawn in the game
-     'mic'    = microphone only (Italian speech recognition)
-══════════════════════════════════════════════════════════════ */
-const SR_API = window.SpeechRecognition || window.webkitSpeechRecognition || null;
-
-function setInputMode(m){ G.im = m; document.body.setAttribute('data-im', m); }
-setInputMode('native');
-
-/* ── switch in settings ── */
-document.querySelectorAll('.im-pill').forEach(p => {
-  p.addEventListener('click', () => {
-    if(p.classList.contains('unavailable')) return;
-    document.querySelectorAll('.im-pill').forEach(x => x.classList.remove('active'));
-    p.classList.add('active');
-    setInputMode(p.dataset.im);
-  });
-});
-if(!SR_API){
-  el('im-mic').classList.add('unavailable');
-  const n = el('im-note');
-  n.textContent = '🎤 Il microfono non è supportato da questo browser';
-  n.style.display = '';
-}
-
-/* ── drawn keyboard (full QWERTY) ── */
-(function buildKeyboard(){
-  const kb = el('kb');
-  ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].forEach(r => {
-    const row = document.createElement('div'); row.className = 'kb-row';
-    [...r].forEach(ch => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'kb-key'; b.textContent = ch; b.dataset.k = ch;
-      b.setAttribute('aria-label', ch);
-      row.appendChild(b);
-    });
-    kb.appendChild(row);
-  });
-  kb.addEventListener('pointerdown', e => {
-    const b = e.target.closest('.kb-key'); if(!b) return;
-    e.preventDefault();
-    b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 110);
-    typeLetter(b.dataset.k);
-  });
-  // click with detail===0 = activated from a physical keyboard (Enter/Space on a focused key)
-  kb.addEventListener('click', e => {
-    const b = e.target.closest('.kb-key');
-    if(b && e.detail === 0) typeLetter(b.dataset.k);
-  });
-  kb.addEventListener('contextmenu', e => e.preventDefault());
-})();
-
-function typeLetter(ch){
-  if(G.phase !== 'input' || G.im !== 'drawn') return;
-  const maxLen = stripAccents(G.cword).length;
-  if(G.typed.length >= maxLen) return;
-  G.typed += ch;
-  SFX.key();
-  updateBoxes(G.typed);
-}
-
-// physical keyboard while using the drawn keyboard (desktop test / Bluetooth keyboard)
-document.addEventListener('keydown', e => {
-  if(G.phase !== 'input' || G.im !== 'drawn' || e.ctrlKey || e.metaKey || e.altKey) return;
-  const onButton = document.activeElement && document.activeElement.tagName === 'BUTTON';
-  if(e.key === 'Enter'){ if(onButton) return; e.preventDefault(); checkAnswer(); }
-  else if(e.key === 'Backspace'){ e.preventDefault(); el('btn-back').click(); }
-  else if(e.key.length === 1){
-    const c = stripAccents(e.key).toUpperCase();
-    if(/^[A-Z]$/.test(c)) typeLetter(c);
-  }
-});
-
-/* ── microphone only ── */
-let _rec = null, _micTimer = null, _micErr = false;
-const MIC_PROMPT = "Tocca il microfono e di' la parola";
-
-function micStatus(msg, kind){
-  const s = el('mic-status');
-  s.textContent = msg || '';
-  s.className = 'mic-status' + (kind ? ' ' + kind : '');
-}
-function micListening(on){
-  const b = el('mic-btn');
-  b.classList.toggle('listening', !!on);
-  b.setAttribute('aria-pressed', on ? 'true' : 'false');
-}
-function micAbort(){
-  clearTimeout(_micTimer);
-  if(_rec){
-    const r = _rec; _rec = null;
-    r.onstart = r.onresult = r.onerror = r.onend = null;
-    try{ r.abort(); }catch(e){}
-  }
-  micListening(false);
-}
-// called every time the input phase of a word begins
-function imPrepareInput(){
-  micAbort();
-  if(G.im === 'mic') micStatus(SR_API ? MIC_PROMPT : 'Microfono non supportato: scegli un\'altra modalità', SR_API ? '' : 'err');
-}
-
-function micError(code){
-  _micErr = true;
-  if(code === 'aborted'){ _micErr = false; return; }
-  const standalone = window.navigator.standalone === true ||
-                     (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-  let msg;
-  switch(code){
-    case 'no-speech':              msg = "Non ho sentito nulla. Tocca il microfono e riprova!"; break;
-    case 'audio-capture':          msg = "Non trovo il microfono."; break;
-    case 'network':                msg = "Serve internet per il riconoscimento vocale."; break;
-    case 'language-not-supported': msg = "Il riconoscimento in italiano non è disponibile su questo dispositivo."; break;
-    case 'not-allowed':
-    case 'service-not-allowed':
-      msg = standalone
-        ? "Il microfono non parte dall'icona Home. Apri il gioco da Safari, oppure scegli un'altra modalità."
-        : "Microfono non consentito. Consenti il microfono (su iPad attiva anche Impostazioni › Tastiera › Dettatura).";
-      break;
-    default:                       msg = "Errore del microfono (" + code + "). Riprova.";
-  }
-  micStatus(msg, 'err');
-}
-
-function micHandle(e){
-  if(G.phase !== 'input' || G.im !== 'mic') return;
-  const target = stripAccents(G.cword.toUpperCase()).replace(/[^A-Z]/g, '');
-  const list = e.results[e.results.length - 1];
-  const cand = [];
-  for(let i = 0; i < list.length; i++){
-    const t = stripAccents(String(list[i].transcript || '').toUpperCase()).replace(/[^A-Z\s]/g, ' ').trim();
-    if(t) cand.push(t.split(/\s+/));
-  }
-  if(!cand.length){ micStatus("Non ho capito. Tocca il microfono e riprova!", 'err'); return; }
-  // the recognizer offers several guesses: if any of them is the target word, that's what the player said
-  const hit   = cand.some(ts => ts.includes(target) || ts.join('') === target);
-  const heard = hit ? target : cand[0].reduce((a, b) => b.length > a.length ? b : a);
-  G.typed = heard;
-  updateBoxes(heard);
-  SFX.key();
-  micStatus("Ho sentito: " + heard + " — tocca CONFERMA ✓ oppure riprova 🎤");
-}
-
-function micToggle(){
-  if(G.phase !== 'input' || G.im !== 'mic') return;
-  if(_rec){ try{ _rec.stop(); }catch(e){} return; }          // tap while listening = stop
-  if(!SR_API){ micStatus("Microfono non supportato: scegli un'altra modalità", 'err'); return; }
-  G.typed = ''; updateBoxes('');
-  const rec = new SR_API();
-  rec.lang = 'it-IT'; rec.continuous = false; rec.interimResults = false; rec.maxAlternatives = 5;
-  let got = false; _micErr = false;
-  rec.onresult = e => { got = true; micHandle(e); };
-  rec.onerror  = e => micError(e.error || 'unknown');
-  rec.onend    = () => {
-    clearTimeout(_micTimer); micListening(false);
-    if(_rec === rec){
-      _rec = null;
-      if(!got && !_micErr) micStatus("Non ho sentito. Tocca il microfono e riprova!", 'err');
-    }
-  };
-  _rec = rec;
-  try{
-    rec.start();
-    micListening(true);
-    micStatus("Sto ascoltando… di' la parola!");
-  }catch(err){
-    _rec = null; micListening(false); micError('start-failed');
-    return;
-  }
-  _micTimer = setTimeout(() => { try{ rec.stop(); }catch(e){} }, 9000);   // safety net
-}
-el('mic-btn').addEventListener('click', micToggle);
-el('btn-confirm').addEventListener('click', () => {
-  if(G.im === 'mic' && G.phase === 'input' && !G.typed) micStatus(MIC_PROMPT, 'err');
-});
 </script>
+<script src="../../shared/mic.js"></script>
+<script src="answer-modes.js"></script>
 </body>
 </html>
