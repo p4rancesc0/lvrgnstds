@@ -120,7 +120,7 @@ async function run(skin, view, fullGame) {
     }
     await sleep(1600);
     R.final = await page.evaluate(() => ({ reached: G.scr === 'final', score: G.score + '/' + G.words.length,
-      musicContext: Sound.state(), musicNodes: typeof _mnodes !== 'undefined' ? _mnodes.length : 0,
+      musicContext: Sound.state(), musicNodes: _mnodes.length || (Music.now() ? 1 : 0),
       recap: document.getElementById('fin-recap').innerText.replace(/\n/g, ' | ') }));
     await C('#fin-recap', 'mistakes recap'); await C('.fin-msg', 'final message');
     await shot('5final');

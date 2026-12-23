@@ -11,6 +11,11 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 ## landing 1.0.0 (2026-12-23)
 - First version: asks the player's name and opens the games.
 
+## reading 1.5.0 (2026-12-23)
+- Ten new songs for the final screen, played live by a small synthesizer in the style of the old consoles. The three old songs are still there.
+- 10 out of 10: metal, trance, hardcore and speedcore, 80s rock. From 7 to 9: space synth, punk, 90s dance. From 1 to 6: two sad songs with some hope at the end. 0: a funny disaster.
+- Every song of a group plays once before one comes back.
+
 ## reading 1.4.0 (2026-12-23)
 - Drawn icons in place of the big emoji: coin, star, strong arm, cup, medals and difficulty. Each theme has its own look, and the Game Boy theme uses only four greens.
 - The category no longer gives the word away: for CASA, CIBO, CORPO, SCUOLA, ANIMALE and VIAGGIO the label shows "???".

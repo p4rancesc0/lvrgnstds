@@ -74,7 +74,7 @@ const FAKE_SOUND = kind => {
       o.stop = () => {}; return o; }
     createBuffer(n, len) { return { getChannelData: () => new Float32Array(8) }; }
   }
-  for (const k of ['createGain', 'createBiquadFilter', 'createWaveShaper', 'createBufferSource', 'createDynamicsCompressor']) Ctx.prototype[k] = node;
+  for (const k of ['createGain', 'createBiquadFilter', 'createWaveShaper', 'createBufferSource', 'createDynamicsCompressor', 'createDelay', 'createPeriodicWave']) Ctx.prototype[k] = node;
   window.AudioContext = window.webkitAudioContext = Ctx;
   const take = () => s.all.forEach(c => c.take());
   const start = SpeechRecognition.prototype.start; SpeechRecognition.prototype.start = function () { take(); start.call(this); };
@@ -393,6 +393,39 @@ async function soundAfterMic(browser, t, kind) {
   await page.context().close();
 }
 
+// The song of the final screen fits the result, changes every time, and stops when a new game starts
+async function endings(browser, t) {
+  const page = await open(browser, t, { viewport: { width: 1180, height: 746 } }, true, 'interrupted'); await toSettings(page);
+  const last = () => page.evaluate(() => JSON.parse(localStorage.getItem('lvrgnstds.reading.songs') || '[]').at(-1));
+  for (const [score, mood] of [[10, 'perfect'], [9, 'good'], [7, 'good'], [6, 'sad'], [4, 'sad'], [1, 'sad'], [0, 'disaster'], [10, 'perfect'], [0, 'disaster']]) {
+    await page.evaluate(s => { G.score = s; G.words = BANK.slice(0, 10); G.results = []; fakeSound.played.length = 0; show('final'); showFinal(); }, score); await page.waitForTimeout(250);
+    const song = await last(), r = await page.evaluate(() => ({ all: Music.MOODS, now: Music.now(), old: _mnodes.length, sounds: fakeSound.played.length }));
+    check(r.all[mood].includes(song), `${t}: ${score}/10 plays "${song}"`);
+    check(r.sounds > 0 && (r.now === song || (r.now === null && r.old > 10 && song === mood)), `${t}: ${score}/10, "${song}" does not play: ${JSON.stringify(r)}`);
+  }
+  const order = await page.evaluate(() => { localStorage.setItem('lvrgnstds.reading.songs', '[]'); return Object.fromEntries(Object.keys(Music.MOODS).map(m => [m, Array.from({ length: 24 }, () => Music.choose(m))])); });
+  for (const [m, list] of Object.entries(order)) { const n = new Set(list).size;
+    check(new Set(list.slice(0, n)).size === n && (n === 1 || list.every((s, i) => s !== list[i - 1])), `${t}: ${m} songs repeat too soon: ${list}`); }
+  await page.evaluate(() => { Music.play('boss', Sound.context()); }); await page.waitForTimeout(300);
+  await page.evaluate(() => { document.getElementById('btn-again').click(); fakeSound.played.length = 0; }); await page.waitForTimeout(500);
+  check(await page.evaluate(() => Music.now() === null && fakeSound.played.length === 0), `${t}: the song goes on after GIOCA ANCORA`);
+  await page.context().close();
+}
+
+// Each song as real sound: long enough for a gift, never distorted, never silent for long, and quiet at the end
+async function songs(browser, name) {
+  const page = await open(browser, 'original', {});
+  const r = await page.evaluate(async name => {
+    const R = 22050, song = Music.songs()[name], { list, length } = Music.score(song), ctx = new OfflineAudioContext(1, Math.ceil(R * length), R), s = Music.synth(ctx, song.gain);
+    list.forEach(e => e.play(s)); const d = (await ctx.startRendering()).getChannelData(0), step = R / 10, level = [];
+    for (let i = 0; i + step <= d.length; i += step) { let q = 0; for (let k = i; k < i + step; k++) q += d[k] * d[k]; level.push(Math.sqrt(q / step)); }
+    let hole = 0, now = 0; for (const v of level.slice(0, -15)) { now = v < .002 ? now + .1 : 0; hole = Math.max(hole, now); }
+    return { length, peak: d.reduce((a, v) => Math.max(a, Math.abs(v)), 0), rms: Math.sqrt(d.reduce((a, v) => a + v * v, 0) / d.length), hole, end: level.at(-1) };
+  }, name);
+  check(r.length > 12 && r.length < 26 && r.peak > .2 && r.peak < .95 && r.rms > .03 && r.rms < .2 && r.hole < 1.5 && r.end < .02, `song "${name}": ${JSON.stringify(r)}`);
+  await page.context().close();
+}
+
 async function longWords(browser, t) {
   const page = await open(browser, t, { viewport: { width: 390, height: 664 } }); await toSettings(page);
   const word = await page.evaluate(() => { const w = BANK.reduce((a, b) => b.w.length > a.w.length ? b : a).w; show('game'); G.cword = w; showInput(w); updateBoxes(w); return w; });
@@ -407,7 +440,8 @@ async function longWords(browser, t) {
 (async () => {
   const part = (process.env.PART || '1/1').split('/').map(Number);
   const browser = process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
-  const jobs = [micOnIpad, countdown, smooth, gameLayout, icons].flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
+  const jobs = [micOnIpad, countdown, smooth, gameLayout, icons, endings].flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
+  jobs.push(...['boss', 'trance', 'turbo', 'arena', 'station', 'punk', 'dance', 'rain', 'waltz', 'disaster'].map(n => () => songs(browser, n)));
   jobs.unshift(...THEMES.map(t => () => soundAfterMic(browser, t, 'interrupted')), ...['stuck', 'dead'].map(k => () => soundAfterMic(browser, 'original', k)));
   jobs.push(...THEMES.flatMap(t => [
     () => wordLists(browser, t), () => longWords(browser, t),
