@@ -13,7 +13,7 @@ function getReady(){
   const next = G.words[G.idx];
   if(!next){ nextWord(); return; }               // no words left: final screen
   G.phase = 'ready';
-  document.querySelectorAll('.cpiece, .star-piece').forEach(p => p.remove());   // nothing else moves now
+  fx.clear();                                    // nothing else moves now
   el('word-num').textContent = G.idx + 1;
   el('hud-cat').textContent  = next.cat.toUpperCase();
   el('boxes-area').style.display = 'none';

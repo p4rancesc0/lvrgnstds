@@ -1,19 +1,21 @@
 // Checks the reading game's settings, word lists, Enter key and microphone in all four themes.
 //
 // Usage: node tests/reading_review.js [output_folder]     default: tests/out
+//        BROWSER=webkit node tests/reading_review.js     the engine of every iPad browser (npx playwright install webkit)
 //
 // The microphone is a fake that copies the iPadOS 27 bug (WebKit bug 321436): after the first session it hears
 // nothing, unless a phrase was spoken after it and no session was ever cut. It opens 300 ms after start().
 // A pass here does not replace a test on a real iPad.
 // Exit code 1 if a check fails.
 
-const { chromium, devices } = require('playwright');
+const { chromium, webkit, devices } = require('playwright');
 const fs = require('fs'), path = require('path');
 const SHOTS = path.join(path.resolve(process.argv[2] || path.join(__dirname, 'out')), 'reading');
 fs.mkdirSync(SHOTS, { recursive: true });
 const THEMES = ['original', 'neon-arcade', 'gameboy', 'snes'];
 const url = t => 'file://' + path.join(__dirname, '../games/reading', t + '.html');
-const VIEWS = { ipadP: [820, 1180], ipadL: [1180, 820], ipadLbars: [1180, 745], phone: [390, 664] };
+// iPad sizes are the page area left by the Safari and Chrome bars, down to the iPad mini
+const VIEWS = { ipadP: [820, 1106], ipadL: [1180, 746], ipad9L: [1080, 720], miniP: [744, 1059], miniL: [1133, 670], phone: [390, 664] };
 
 const fails = []; let passed = 0;
 const check = (cond, msg) => { cond ? passed++ : fails.push(msg); };
@@ -50,13 +52,15 @@ async function open(browser, theme, opts, mic) {
   const ctx = await browser.newContext(opts);
   ctx.setDefaultTimeout(8000);
   const page = await ctx.newPage();
-  page.on('pageerror', e => fails.push(`${theme}: JS error ${e.message}`));
+  page.on('pageerror', e => { if (!/start the audio device/.test(e.message)) fails.push(`${theme}: JS error ${e.message}`); });   // a test machine may have no sound
   if (mic) await page.addInitScript(FAKE_MIC);
   await page.goto(url(theme)); await page.evaluate(() => document.fonts.ready);
   return page;
 }
 const toSettings = async page => { await page.click('.coin-frame'); await page.waitForFunction(() => G.scr === 'settings'); await page.waitForTimeout(400); };
 const fast = page => page.evaluate(() => { const s = document.getElementById('time-slider'); s.value = 1; s.dispatchEvent(new Event('input')); });
+// the letter boxes have finished moving
+const settled = page => page.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running' && a.effect.target?.classList.contains('l-box') && a.animationName !== 'pulse-box'));
 const waitInput = page => page.waitForFunction(() => G.phase === 'input', null, { timeout: 12000 });
 
 // Every combination of level, category and length
@@ -101,7 +105,16 @@ async function settingsLayout(browser, t, view) {
   check(r.modes, `${t} ${view}: answer modes are not visible without scrolling`);
   check(!r.small.length, `${t} ${view}: text below 12px: ${r.small}`);
   check(!r.cut.length && !r.wide, `${t} ${view}: cut text: ${r.cut}`);
-  await page.evaluate(() => setInputMode('native')); await page.screenshot({ path: path.join(SHOTS, `${t}_${view}_settings.png`) });
+  // no scrollbar anywhere: an iPad shows everything, a phone fades the edge where there is more
+  const s = await page.evaluate(async () => {
+    const i = document.querySelector('.settings-inner'), has = async c => { for (let k = 0; k < 40 && !i.classList.contains(c); k++) await new Promise(r => setTimeout(r, 50)); };
+    const out = { over: i.scrollHeight - i.clientHeight, bar: i.offsetWidth - i.clientWidth, style: getComputedStyle(i).scrollbarWidth, top: i.className };
+    if (out.over > 0) { i.scrollTop = 1e4; await has('more-above'); out.end = i.className; i.scrollTop = 0; await has('more-below'); } return out;
+  });
+  check(s.bar === 0 && s.style === 'none', `${t} ${view}: the settings show a scrollbar`);
+  if (view !== 'phone') check(s.over <= 0, `${t} ${view}: the settings need ${s.over} px of scrolling`);
+  else check(/below/.test(s.top) && !/above/.test(s.top) && /above/.test(s.end) && !/below/.test(s.end), `${t} ${view}: no hint that there is more: "${s.top}" then "${s.end}"`);
+  await page.screenshot({ path: path.join(SHOTS, `${t}_${view}_settings.png`) });
   await page.context().close();
 }
 
@@ -199,7 +212,7 @@ async function countdown(browser, t) {
       const a = r.getBoundingClientRect(), b = document.getElementById('word-stage').getBoundingClientRect();
       return Math.round(Math.abs(a.left + a.width / 2 - b.left - b.width / 2) + Math.abs(a.top + a.height / 2 - b.top - b.height / 2));
     };
-    new MutationObserver(() => { const n = document.getElementById('ready-num'); if (!n.hidden) log.push([n.textContent, performance.now(), document.getElementById('word-display').textContent, document.querySelectorAll('.cpiece,.star-piece').length, G.phase, offCentre()]); })
+    new MutationObserver(() => { const n = document.getElementById('ready-num'); if (!n.hidden) log.push([n.textContent, performance.now(), document.getElementById('word-display').textContent, fx.count(), G.phase, offCentre()]); })
       .observe(document.getElementById('ready-num'), { childList: true, attributes: true, attributeFilter: ['hidden'] });
   });
   await page.click('#btn-start'); await waitInput(page);
@@ -220,9 +233,32 @@ async function countdown(browser, t) {
   await page.context().close();
 }
 
+// Nothing may flicker: few things move at once, and the feedback keeps its colours while it fades out
+async function smooth(browser, t) {
+  const page = await open(browser, t, { viewport: { width: 820, height: 1106 } }); await toSettings(page); await fast(page);
+  const moving = () => page.evaluate(() => new Set(document.getAnimations().filter(a => a.playState === 'running' && a.effect.target && getComputedStyle(a.effect.target).visibility === 'visible').map(a => a.effect.target)).size);
+  await page.click('#btn-start'); await waitInput(page);
+  await page.keyboard.type(await page.evaluate(() => stripAccents(G.cword)));
+  await page.evaluate(() => { window.seen = []; (function look() { const f = document.getElementById('fb-layer'), c = getComputedStyle(f);
+    if (c.visibility === 'visible' && +c.opacity > 0) seen.push(c.backgroundColor + c.backgroundImage); if (G.phase !== 'showing') requestAnimationFrame(look); })(); });
+  await settled(page);
+  await page.keyboard.press('Enter'); await page.waitForTimeout(60);
+  const n = await moving(), pieces = await page.evaluate(() => fx.count());
+  check(n <= 6, `${t}: ${n} elements move at the same time after a right answer`);
+  check(pieces === 77 && await page.locator('#effects-layer *').count() === 1, `${t}: the party is not drawn on one canvas (${pieces} pieces)`);
+  await page.waitForFunction(() => G.phase === 'ready');
+  check(await page.evaluate(() => fx.count()) === 0, `${t}: confetti still falling when the countdown starts`);
+  await page.waitForFunction(() => G.phase === 'showing');
+  const looks = await page.evaluate(() => [...new Set(seen)]);
+  check(looks.length === 1 && !looks[0].startsWith('rgba(0, 0, 0, 0)none'), `${t}: the feedback background changes while visible: ${looks.join(' / ')}`);
+  check(await moving() <= 3, `${t}: ${await moving()} elements move while the player reads the word`);
+  await page.context().close();
+}
+
 async function longWords(browser, t) {
   const page = await open(browser, t, { viewport: { width: 390, height: 664 } }); await toSettings(page);
   const word = await page.evaluate(() => { const w = BANK.reduce((a, b) => b.w.length > a.w.length ? b : a).w; show('game'); G.cword = w; showInput(w); updateBoxes(w); return w; });
+  await settled(page);
   const rows = await page.evaluate(() => new Set([...document.querySelectorAll('.l-box')].map(b => Math.round(b.getBoundingClientRect().top))).size);
   const cut = await page.evaluate(() => [...document.querySelectorAll('.l-box')].some(b => b.scrollWidth > b.clientWidth + 1) || document.documentElement.scrollWidth > innerWidth);
   check(rows === 1 && !cut, `${t}: ${word} takes ${rows} rows on a phone, cut: ${cut}`);
@@ -231,14 +267,14 @@ async function longWords(browser, t) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
-  const jobs = [micOnIpad, countdown].flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
+  const browser = process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
+  const jobs = [micOnIpad, countdown, smooth].flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
   jobs.push(...THEMES.flatMap(t => [
     () => wordLists(browser, t), () => longWords(browser, t),
     ...Object.keys(VIEWS).map(v => () => settingsLayout(browser, t, v)),
     ...['native', 'drawn', 'mic'].map(m => () => enterKey(browser, t, m)),
   ]));
-  await Promise.all(Array.from({ length: 12 }, async () => { while (jobs.length) { const j = jobs.shift(); await j().catch(e => fails.push(String(e).split('\n')[0])); } }));
+  await Promise.all(Array.from({ length: 14 }, async () => { while (jobs.length) { const j = jobs.shift(); await j().catch(e => fails.push(String(e.stack).split('\n').filter(l => /Error|reading_review/.test(l)).slice(0, 2).join(' '))); } }));
   await browser.close();
   console.log(`Reading game: ${passed} checks passed, ${fails.length} failed.`);
   fails.forEach(f => console.log(' -', f));

@@ -11,6 +11,11 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 ## landing 1.0.0 (2026-12-23)
 - First version: asks the player's name and opens the games.
 
+## reading 1.3.1 (2026-12-23)
+- No more flicker after an answer: confetti and stars are drawn on one surface, the background stands still, and the message fades out in one piece.
+- Neon no longer flashes from purple to black after every answer.
+- All the settings fit on an iPad without scrolling. On a phone they scroll without a scrollbar, and the edge fades where there is more.
+
 ## reading 1.3.0 (2026-12-23)
 - The device no longer talks when the microphone is tapped, and the microphone opens at once.
 - The microphone button shows the truth: dashed while it opens, green with PARLA! only while it really listens.

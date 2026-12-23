@@ -63,3 +63,10 @@ npm install
 npx playwright install chromium
 npm test
 ```
+
+iPad browsers all use WebKit. To run the reading checks in that engine too:
+
+```bash
+npx playwright install webkit
+BROWSER=webkit npm run test:reading
+```

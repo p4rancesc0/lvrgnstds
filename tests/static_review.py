@@ -40,7 +40,6 @@ for s in SKINS:
     ids = re.findall(r'id="([^"]+)"', h)
     dup = [k for k, v in Counter(ids).items() if v > 1]
     ac = re.search(r'id="real-input"[\s\S]*?autocomplete="([^"]+)"', h)
-    m_conf = re.search(r"function spawnConfetti[\s\S]*?(\w+(?:\('[\w-]+'\))?)\.appendChild\(c\)", h)
     rows[s] = {
         'js_syntax_ok': r.returncode == 0,
         'css_balanced': css.count('{') == css.count('}'),
@@ -54,7 +53,7 @@ for s in SKINS:
         'bg_clip_text_titles': h.count('background-clip:text'),
         'speech_or_drawn_kbd': 'answer-modes.js' in h and 'shared/mic.js' in h,
         'shared_player_name': 'shared/player.js' in h and 'Player.upper()' in h,
-        'confetti_parent': m_conf.group(1) if m_conf else '?',
+        'effects_on_one_canvas': 'effects.js' in h and 'fx.party(' in h and '.appendChild(c)' not in h,
     }
     if r.returncode != 0:
         blocking.append(f"{s}: invalid JS: {r.stderr.strip()[:200]}")
@@ -72,7 +71,7 @@ print("\n=== 2. FEEDBACK OVERLAY (#fb-layer), must be opaque ===")
 for s in SKINS:
     h = read(s)
     for kind in ('ok', 'err'):
-        m = re.search(r'#fb-layer\.show\.fb-' + kind + r'\s*\{([^}]*)\}', h)
+        m = re.search(r'#fb-layer\.fb-' + kind + r'\s*\{([^}]*)\}', h)
         bg = re.search(r'background:([^;]+)', m.group(1)).group(1) if m else '?'
         low_alpha = bool(re.search(r'rgba\([^)]*,\s*0?\.\d+\s*\)', bg))
         print(f"{s:12} {kind:3} {bg:50} {'⚠ TRANSPARENT' if low_alpha else 'ok'}")
