@@ -335,6 +335,33 @@ async function gameLayout(browser, t) {
   await page.context().close();
 }
 
+// The drawn icons replace the big emoji everywhere, and the emoji comes back if a picture is missing
+async function icons(browser, t) {
+  const page = await open(browser, t, { viewport: { width: 1180, height: 746 } });
+  const at = where => page.evaluate(q => [...document.querySelectorAll(q)].map(e => ({ alt: [...e.querySelectorAll('img.icon')].map(i => i.alt).join(''), drawn: [...e.querySelectorAll('img.icon')].every(i => i.complete && i.naturalWidth > 100 && i.getBoundingClientRect().width > 12),
+    size: Math.round(e.querySelector('img.icon')?.getBoundingClientRect().height || 0), text: e.textContent.trim() })), where);
+  const is = async (where, alt, text = '') => { const l = await at(where); check(l.map(x => x.alt).join('') === alt && l.every(x => x.drawn && x.text === text), `${t}: icons in ${where}: ${JSON.stringify(l)}`); };
+  await page.waitForLoadState('load'); await is('.coin-spin', '🪙');
+  await toSettings(page); await is('.diff-pill[data-diff] .ico', '🌱⚡🔥'); await fast(page);
+  await page.click('#btn-start'); await page.evaluate(() => { G.words.length = 2; });
+  const words = await page.evaluate(() => ({ given: BANK.filter(x => categoryLabel(x) === '???').map(x => x.w).sort().join(' '), shown: categoryLabel(BANK.find(x => x.w === 'GATTO')), leaks: BANK.filter(x => categoryLabel(x).includes(x.w.slice(0, 4))).length }));
+  check(words.given === 'ANIMALE CASA CIBO CORPO SCUOLA VIAGGIO' && words.shown === 'ANIMALI' && words.leaks === 0, `${t}: categories that give the word away: ${JSON.stringify(words)}`);
+  await page.evaluate(() => { G.words[1] = BANK.find(x => x.w === 'CASA'); });
+  await waitInput(page); await page.keyboard.type(await page.evaluate(() => stripAccents(G.cword))); await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.getElementById('fb-layer').classList.contains('show')); await is('#fb-icon', '⭐'); await is('#hud-score', '⭐', '1');
+  await waitInput(page); check(await page.textContent('#hud-cat') === '???', `${t}: the category CASA shows for the word CASA`);
+  await page.keyboard.type('X'); await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.getElementById('fb-layer').classList.contains('show')); await is('#fb-icon', '💪');
+  await page.waitForFunction(() => G.scr === 'final'); await page.waitForTimeout(100);
+  for (const [score, badge, stars] of [[10, '🏆', 5], [8, '🥇', 4], [6, '🥈', 3], [0, '💪', 1]]) {
+    await page.evaluate(s => { G.score = s; G.words = BANK.slice(0, 10); showFinal(); }, score); await is('#fin-badge', badge); await is('#fin-stars', '⭐'.repeat(stars));
+    if (score === 8) await page.screenshot({ path: path.join(SHOTS, `${t}_final_icons.png`) });
+  }
+  await page.context().close();
+  const ctx = await browser.newContext(), bare = await ctx.newPage(); await bare.route(/\/icons\//, r => r.abort()); await bare.goto(url(t)); await bare.waitForTimeout(400);
+  check(await bare.textContent('.coin-spin') === '🪙', `${t}: no emoji when the pictures cannot be loaded`); await ctx.close();
+}
+
 // Every sound of a game played with the microphone must be heard, whatever iOS does to the sound
 async function soundAfterMic(browser, t, kind) {
   const page = await open(browser, t, { ...devices['iPad Pro 11'] }, true, kind);
@@ -380,7 +407,7 @@ async function longWords(browser, t) {
 (async () => {
   const part = (process.env.PART || '1/1').split('/').map(Number);
   const browser = process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
-  const jobs = [micOnIpad, countdown, smooth, gameLayout].flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
+  const jobs = [micOnIpad, countdown, smooth, gameLayout, icons].flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
   jobs.unshift(...THEMES.map(t => () => soundAfterMic(browser, t, 'interrupted')), ...['stuck', 'dead'].map(k => () => soundAfterMic(browser, 'original', k)));
   jobs.push(...THEMES.flatMap(t => [
     () => wordLists(browser, t), () => longWords(browser, t),

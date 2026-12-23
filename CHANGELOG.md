@@ -11,6 +11,10 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 ## landing 1.0.0 (2026-12-23)
 - First version: asks the player's name and opens the games.
 
+## reading 1.4.0 (2026-12-23)
+- Drawn icons in place of the big emoji: coin, star, strong arm, cup, medals and difficulty. Each theme has its own look, and the Game Boy theme uses only four greens.
+- The category no longer gives the word away: for CASA, CIBO, CORPO, SCUOLA, ANIMALE and VIAGGIO the label shows "???".
+
 ## reading 1.3.4 (2026-12-23)
 - CONFERMA and the red delete button are much bigger and easy to touch, with more space between them.
 

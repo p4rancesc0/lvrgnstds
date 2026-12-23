@@ -85,6 +85,12 @@ const WORDS = {
 const BANK = Object.entries(WORDS).flatMap(([cat, levels]) =>
   Object.entries(levels).flatMap(([diff, list]) => list.split(/\s+/).map(w => ({ w, cat, diff: Number(diff) }))));
 
+// The category is on the screen while the player answers: it must not give the word away (CASA in the category CASA)
+function categoryLabel({ w, cat }){
+  const start = s => stripAccents(s).toUpperCase().slice(0, 4);
+  return start(w) === start(cat) ? '???' : cat.toUpperCase();
+}
+
 // One button per category in the settings
 Object.keys(WORDS).forEach(cat => {
   const pill = document.createElement('div');

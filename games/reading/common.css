@@ -102,6 +102,10 @@ body[data-scr="countdown"] .app-version, body[data-scr="game"] .app-version { di
 @media (max-height:540px) { #ready-num { bottom:auto; top:4px; width:56px; height:40px; margin-left:-28px; font-size:24px; } }
 @keyframes ready-in { from { opacity:.4; } to { opacity:1; } }
 
+/* ── drawn icons (icons.js) ── */
+.icon { width:1.15em; height:1.15em; vertical-align:-.2em; display:inline-block; }
+:is(.coin-spin,#fb-icon,#fin-badge) .icon { vertical-align:middle; }
+
 /* ── game ── */
 .hud-prog, .hud-score { font-size:clamp(12px,1.6vw,15px); }
 /* the bright sun of the neon theme is behind the texts: dim it while playing */

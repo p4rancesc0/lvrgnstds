@@ -16,7 +16,7 @@ function getReady(){
   G.phase = 'ready';
   fx.clear();                                    // nothing else moves now
   el('word-num').textContent = G.idx + 1;
-  el('hud-cat').textContent  = next.cat.toUpperCase();
+  el('hud-cat').textContent  = categoryLabel(next);
   el('boxes-area').style.display = 'none';
   // the box opens at once, not sliding: the player must find it in its final place
   const stage = el('word-stage');

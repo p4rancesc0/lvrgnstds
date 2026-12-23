@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
-<script src="../../shared/player.js?v=1.3.4"></script>
+<script src="../../shared/player.js?v=1.4.0"></script>
 <style>
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 
@@ -241,7 +241,7 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
 .mic-status { font-family:var(--arc); font-size:clamp(9px,1.8vw,12px); line-height:1.9; text-align:center; color:var(--dim); min-height:3.8em; max-width:540px; }
 .mic-status.err { color:var(--coral); }
 </style>
-<link rel="stylesheet" href="common.css?v=1.3.4">
+<link rel="stylesheet" href="common.css?v=1.4.0">
 </head>
 <body>
 
@@ -249,7 +249,7 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
 <div id="effects-layer"></div>
 
 <a class="home-link" href="../../index.html" aria-label="Torna alla sala giochi">🏠</a>
-<div class="app-version">v1.3.4</div>
+<div class="app-version">v1.4.0</div>
 
 <!-- ══ COIN ══════════════════════════════════ -->
 <div id="screen-coin" class="screen active">
@@ -403,8 +403,9 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
   </div>
 </div>
 
-<script src="words.js?v=1.3.4"></script>
-<script src="sound.js?v=1.3.4"></script>
+<script src="words.js?v=1.4.0"></script>
+<script src="sound.js?v=1.4.0"></script>
+<script src="icons.js?v=1.4.0"></script>
 <script>
 'use strict';
 
@@ -594,7 +595,7 @@ function nextWord(){
   G.phase  = 'showing';
 
   el('word-num').textContent = G.idx+1;
-  el('hud-cat').textContent  = wd.cat.toUpperCase();
+  el('hud-cat').textContent  = categoryLabel(wd);
 
   el('boxes-area').style.display = 'none';
   el('word-stage').classList.remove('warning');
@@ -1200,10 +1201,10 @@ function musicClose(){
 }
 
 </script>
-<script src="../../shared/mic.js?v=1.3.4"></script>
-<script src="effects.js?v=1.3.4"></script>
-<script src="settings.js?v=1.3.4"></script>
-<script src="ready.js?v=1.3.4"></script>
-<script src="answer-modes.js?v=1.3.4"></script>
+<script src="../../shared/mic.js?v=1.4.0"></script>
+<script src="effects.js?v=1.4.0"></script>
+<script src="settings.js?v=1.4.0"></script>
+<script src="ready.js?v=1.4.0"></script>
+<script src="answer-modes.js?v=1.4.0"></script>
 </body>
 </html>
