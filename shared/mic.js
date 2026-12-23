@@ -7,8 +7,10 @@
       The workaround reported there needs both of these:
         - the device speaks a short phrase between one session and the next;
         - a session is never cut with stop() or abort(): it ends by itself.
-      Here the phrase has volume 0 and is spoken early, as soon as a session ends and when prepare() is called.
+      Here the phrase has volume 0 and is spoken early, when prepare() is called or when a session fails.
       Nobody hears it, and the microphone opens as soon as the player taps.
+      The phrase also stops the other sounds of the page for a moment, so there is only one for each session,
+      and never right after a good answer, when the game plays its jingle.
    2. The browser app itself (Chrome, for example) needs the microphone and speech recognition permissions
       of the iPad, on top of the permission for this site. explain() tells the two cases apart. */
 (() => {
@@ -23,8 +25,13 @@
   const sleep = ms => new Promise(ok => setTimeout(ok, ms));
   let current = null;                   // the session the game is waiting for
   let lastEnded = Promise.resolve();    // resolves when the last recognizer has really stopped
-  let open = false;                     // a recognizer is running
+  let open = null;                      // the recognizer that is running
+  let fresh = true;                     // a phrase was spoken after the last session (the first one needs none)
+  let speaking = false, wanted = false;
   let phrase = Promise.resolve();       // resolves when the last silent phrase is over
+
+  // tells the page that it can have its sound back
+  const closed = () => window.dispatchEvent(new Event('mic-closed'));
 
   function silentPhrase() {
     return new Promise(ok => {
@@ -43,7 +50,12 @@
      phrase only there, and then whenever the player is about to speak. If a recognizer is still running,
      the phrase is spoken when it ends. */
   function prepare() {
-    if (isIOS && API && !open) phrase = silentPhrase();
+    if (!isIOS || !API || speaking) return;
+    if (open) wanted = true; else speak();
+  }
+  function speak() {
+    wanted = false; speaking = true;
+    phrase = silentPhrase().then(() => { speaking = false; fresh = true; closed(); });
   }
 
   /* Listen once. Call it from a tap. Exactly one of onHeard / onFail is called, unless cancel() comes first.
@@ -61,10 +73,17 @@
       fn(...args);
     };
 
+    const fail = (...why) => {
+      if (!active()) return;
+      finish(onFail, ...why);
+      prepare();                        // the player will try again
+    };
+
     if (isIOS) {
-      // usually both are already over, and the microphone opens at once
-      await Promise.race([lastEnded.then(() => phrase), sleep(1500)]);
-      if (active() && open) await silentPhrase();   // the last recognizer hangs: speaking now is all that is left
+      // usually there is nothing to wait for, and the microphone opens at once
+      await Promise.race([lastEnded, sleep(1500)]);
+      if (active() && !fresh && !speaking) speak();
+      await phrase;
       if (!active()) return;
     }
 
@@ -72,10 +91,11 @@
     rec.lang = 'it-IT'; rec.continuous = false; rec.interimResults = false; rec.maxAlternatives = 5;
     lastEnded = new Promise(ok => {
       rec.onend = () => {
-        open = false;
-        prepare();
+        if (open === rec) open = null;
         ok();
-        finish(onFail, 'no-speech', '');          // after a result this does nothing
+        fail('no-speech', '');                    // after a result this does nothing
+        if (open) return;                         // an old one ended late, a new one is listening
+        if (wanted) speak(); else closed();
       };
     });
     // start() returns long before the device listens (2 seconds the first time on an iPad)
@@ -87,11 +107,11 @@
       finish(onHeard, Array.from(last, r => String(r.transcript || '')));
     };
     // On iOS a deaf session ends with 'aborted' although nobody aborted it
-    rec.onerror = e => finish(onFail, e.error === 'aborted' ? 'no-speech' : e.error || 'unknown', e.message || '');
-    open = true;
-    try { rec.start(); } catch (err) { open = false; lastEnded = Promise.resolve(); finish(onFail, 'start-failed', String(err && err.message || err)); return; }
+    rec.onerror = e => fail(e.error === 'aborted' ? 'no-speech' : e.error || 'unknown', e.message || '');
+    open = rec; fresh = false;
+    try { rec.start(); } catch (err) { open = null; lastEnded = Promise.resolve(); fail('start-failed', String(err && err.message || err)); return; }
     me.timer = setTimeout(() => {
-      if (isIOS) finish(onFail, 'deaf', '');
+      if (isIOS) fail('deaf', '');
       else try { rec.stop(); } catch { /* already stopped */ }
     }, LISTEN_MS);
   }
@@ -143,5 +163,7 @@
     }
   }
 
-  window.Mic = { supported: !!API, isIOS, prepare, listen, cancel, listening: () => !!current, askPermission, needsPermission, explain };
+  window.Mic = { supported: !!API, isIOS, prepare, listen, cancel, listening: () => !!current,
+    running: () => !!(open || current), closed: () => Promise.race([lastEnded, sleep(1500)]),
+    askPermission, needsPermission, explain };
 })();

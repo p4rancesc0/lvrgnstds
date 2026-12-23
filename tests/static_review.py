@@ -47,7 +47,7 @@ for s in SKINS:
         'input_autocomplete': ac.group(1) if ac else '?',
         'form_wrapper': '<form autocomplete="off"' in h,
         'tap_box_focus_iOS_only': bool(re.search(r"if\(isIOS\)\{[\s\S]{0,400}?boxes-area'\)\.onclick", h)),
-        'music_warmup+await': '_mac.resume().catch' in h and 'getMusicAC().resume().then' in h,
+        'one_sound_engine': 'sound.js' in h and 'Sound.wake().then' in h and 'new AudioContext' not in h and 'webkitAudioContext' not in h,
         'accent_tolerant': 'stripAccents(G.typed' in h,
         'word_stage_collapse': '.word-stage.collapsed' in h and "classList.add('collapsed')" in h,
         'bg_clip_text_titles': h.count('background-clip:text'),

@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
-<script src="../../shared/player.js?v=1.3.1"></script>
+<script src="../../shared/player.js?v=1.3.2"></script>
 <style>
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 
@@ -241,7 +241,7 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
 .mic-status { font-family:var(--arc); font-size:clamp(9px,1.8vw,12px); line-height:1.9; text-align:center; color:var(--dim); min-height:3.8em; max-width:540px; }
 .mic-status.err { color:var(--coral); }
 </style>
-<link rel="stylesheet" href="common.css?v=1.3.1">
+<link rel="stylesheet" href="common.css?v=1.3.2">
 </head>
 <body>
 
@@ -249,7 +249,7 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
 <div id="effects-layer"></div>
 
 <a class="home-link" href="../../index.html" aria-label="Torna alla sala giochi">🏠</a>
-<div class="app-version">v1.3.1</div>
+<div class="app-version">v1.3.2</div>
 
 <!-- ══ COIN ══════════════════════════════════ -->
 <div id="screen-coin" class="screen active">
@@ -403,7 +403,8 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
   </div>
 </div>
 
-<script src="words.js?v=1.3.1"></script>
+<script src="words.js?v=1.3.2"></script>
+<script src="sound.js?v=1.3.2"></script>
 <script>
 'use strict';
 
@@ -438,8 +439,7 @@ function show(id) {
 }
 
 /* ════ AUDIO — SNES Candy World: warm layered bells, gentle everywhere ════ */
-let _ac = null;
-function getAC(){ if(!_ac)try{_ac=new(window.AudioContext||window.webkitAudioContext)();}catch(e){} return _ac; }
+const getAC = () => Sound.context();      // see sound.js
 function beep(f,d,t='sine',v=.18){
   try{
     const c=getAC();if(!c)return;
@@ -463,7 +463,7 @@ const SFX = {
   ok   : () => { bell(523.25,.11,.14); setTimeout(()=>bell(659.25,.11,.14),90); setTimeout(()=>bell(783.99,.11,.14),180); setTimeout(()=>bell(1046.5,.28,.16),270); },
   wrong: () => { beep(392,.15,'sine',.09); setTimeout(()=>beep(329.63,.22,'sine',.08),140); },
   key  : () => beep(1046.5,.035,'triangle',.045),
-  tick : (n) => bell(n===1?880:659.25,.13,.13),
+  tick : (n) => bell(Sound.step(n),.13,.13),
 };
 
 /* ════ SLIDER ════ */
@@ -548,9 +548,6 @@ function startGame(){
   el('word-tot').textContent = G.words.length;
   updateHUD();
   SFX.coin();
-  // Warm up music AC inside user gesture — iOS needs this to play later
-  if(!_mac) _mac = new(window.AudioContext||window.webkitAudioContext)();
-  _mac.resume().catch(()=>{});
   show('countdown');
   runCountdown();
 }
@@ -572,7 +569,7 @@ function runCountdown(){
       numEl.textContent='VIA!';
       numEl.style.color='#55efc4';
       numEl.style.fontSize='clamp(32px,7vw,52px)';
-      beep(1320,.28);
+      bell(Sound.step(0),.3,.16);
       setTimeout(()=>{ numEl.style.fontSize=''; show('game'); nextWord(); },700);
     }
   }
@@ -881,7 +878,8 @@ function showFinal(){
   if(s>=tot*.7) fx.party(80, 0);
   // ── auto-play ending music ──
   stopMusic();
-  getMusicAC().resume().then(()=>{
+  Sound.wake().then(()=>{
+    if(G.scr!=='final') return;
     if(s===tot)         musicPerfect();
     else if(s>=tot*0.7) musicGood();
     else                musicClose();
@@ -898,16 +896,12 @@ el('btn-again').addEventListener('click',()=>{ stopMusic(); }, true); // stop mu
 /* ══════════════════════════════════════════════════════════════
    8-BIT ENDING MUSIC ENGINE
    Three tracks, all synthesised with Web Audio API.
-   Shared AudioContext + master gain separate from game SFX.
+   Same AudioContext as the game SFX, with its own master gain.
    stopMusic() kills all scheduled nodes cleanly.
 ══════════════════════════════════════════════════════════════ */
-let _mac=null, _mmaster=null, _mnodes=[];
+let _mmaster=null, _mnodes=[];
 
-function getMusicAC(){
-  if(!_mac) _mac=new(window.AudioContext||window.webkitAudioContext)();
-  if(_mac.state==='suspended') _mac.resume();
-  return _mac;
-}
+const getMusicAC = () => Sound.context();
 function getMusicMaster(){
   const c=getMusicAC();
   if(!_mmaster||_mmaster.context!==c){
@@ -1206,10 +1200,10 @@ function musicClose(){
 }
 
 </script>
-<script src="../../shared/mic.js?v=1.3.1"></script>
-<script src="effects.js?v=1.3.1"></script>
-<script src="settings.js?v=1.3.1"></script>
-<script src="ready.js?v=1.3.1"></script>
-<script src="answer-modes.js?v=1.3.1"></script>
+<script src="../../shared/mic.js?v=1.3.2"></script>
+<script src="effects.js?v=1.3.2"></script>
+<script src="settings.js?v=1.3.2"></script>
+<script src="ready.js?v=1.3.2"></script>
+<script src="answer-modes.js?v=1.3.2"></script>
 </body>
 </html>

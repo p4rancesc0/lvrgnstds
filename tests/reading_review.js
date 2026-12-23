@@ -48,12 +48,45 @@ const FAKE_MIC = () => {
   Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => { m.asked++; if (m.permission !== 'granted') throw Object.assign(new Error('no'), { name: 'NotAllowedError' }); return { getTracks: () => [{ stop() {} }] }; } } });
 };
 
-async function open(browser, theme, opts, mic) {
+// Sound that iOS takes away whenever the microphone opens or the device speaks. Three ways, from mild to bad:
+//   interrupted: resume() works, but only with the microphone closed
+//   stuck:       the state says "running", the clock stands still until suspend() and resume()
+//   dead:        only a new context works
+const FAKE_SOUND = kind => {
+  const s = window.fakeSound = { played: [], all: [] };
+  const node = () => new Proxy(function () {}, { get: (t, k) => k in t ? t[k] : k === 'connect' ? () => {} : (t[k] = node()), apply: () => {}, set: (t, k, v) => { t[k] = v; return true; } });
+  class Ctx extends EventTarget {
+    constructor() { super(); this.state = 'running'; this.past = 0; this.since = performance.now(); this.sampleRate = 44100; this.destination = {}; s.all.push(this); }
+    get currentTime() { return (this.past + (this.since === null ? 0 : performance.now() - this.since)) / 1000; }
+    freeze() { if (this.since !== null) { this.past += performance.now() - this.since; this.since = null; } }
+    to(state) { this.state = state; this.dispatchEvent(new Event('statechange')); }
+    take() { this.freeze(); this.lost = kind; if (kind !== 'stuck') this.to('interrupted'); }
+    suspend() { this.freeze(); if (this.lost === 'stuck') this.lost = null; this.to('suspended'); return Promise.resolve(); }
+    resume() {
+      if (this.lost === 'dead' || fakeMic.running) return new Promise(() => {});
+      if (this.lost === 'stuck') return Promise.resolve();
+      this.lost = null; if (this.since === null) this.since = performance.now(); this.to('running'); return Promise.resolve();
+    }
+    close() { this.freeze(); return Promise.resolve(); }
+    createOscillator() { const c = this, o = node(); o.frequency = { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} };
+      o.start = () => { const p = { hz: Math.round(o.frequency.value), scr: G.scr, phase: G.phase }; s.played.push(p); const look = () => { p.heard = p.heard || (c.since !== null && c.state === 'running' && s.all.at(-1) === c); }; look(); setTimeout(look, 150); };
+      o.stop = () => {}; return o; }
+    createBuffer(n, len) { return { getChannelData: () => new Float32Array(8) }; }
+  }
+  for (const k of ['createGain', 'createBiquadFilter', 'createWaveShaper', 'createBufferSource', 'createDynamicsCompressor']) Ctx.prototype[k] = node;
+  window.AudioContext = window.webkitAudioContext = Ctx;
+  const take = () => s.all.forEach(c => c.take());
+  const start = SpeechRecognition.prototype.start; SpeechRecognition.prototype.start = function () { take(); start.call(this); };
+  const speak = speechSynthesis.speak; speechSynthesis.speak = u => { take(); speak(u); };
+};
+
+async function open(browser, theme, opts, mic, sound) {
   const ctx = await browser.newContext(opts);
   ctx.setDefaultTimeout(8000);
   const page = await ctx.newPage();
   page.on('pageerror', e => { if (!/start the audio device/.test(e.message)) fails.push(`${theme}: JS error ${e.message}`); });   // a test machine may have no sound
   if (mic) await page.addInitScript(FAKE_MIC);
+  if (sound) await page.addInitScript(FAKE_SOUND, sound);
   await page.goto(url(theme)); await page.evaluate(() => document.fonts.ready);
   return page;
 }
@@ -255,6 +288,37 @@ async function smooth(browser, t) {
   await page.context().close();
 }
 
+// Every sound of a game played with the microphone must be heard, whatever iOS does to the sound
+async function soundAfterMic(browser, t, kind) {
+  const page = await open(browser, t, { ...devices['iPad Pro 11'] }, true, kind);
+  const name = `${t} (${kind})`;
+  await page.tap('.coin-frame'); await page.waitForFunction(() => G.scr === 'settings'); await page.waitForTimeout(400);
+  await page.tap('#im-mic'); await page.evaluate(() => { fakeMic.answer = 'ciao'; }); await page.waitForTimeout(700);
+  const heard = () => page.evaluate(() => fakeSound.played.splice(0).filter(p => p.heard).map(p => p.hz));
+  await heard(); await page.tap('#mic-check-btn');
+  await page.waitForFunction(() => document.getElementById('mic-check-tech').textContent.includes('suono'), null, { timeout: 6000 }); await page.waitForTimeout(500);
+  check((await heard()).length >= 4, `${name}: no jingle after the microphone test`);
+
+  await page.evaluate(() => { fakeMic.answer = null; }); await fast(page); await page.tap('#btn-start');
+  await page.evaluate(() => { G.words.length = 2; });
+  await page.waitForFunction(() => G.scr === 'game'); await page.waitForTimeout(200);
+  const steps = [[523], [659], [784], [1046, 1047]], has = (list, hz) => hz.some(x => list.includes(x));
+  let list = await heard();
+  check(steps.every(s => has(list, s)), `${name}: first countdown, heard only ${list}`);
+  for (const i of [1, 2]) {
+    await waitInput(page); await page.waitForTimeout(700); await heard();
+    await page.tap('#mic-btn'); await page.waitForFunction(() => G.typed); await page.waitForTimeout(900);     // reads the word, then confirms
+    await heard(); await page.tap('#btn-confirm'); await page.waitForTimeout(700);
+    list = await heard(); check(list.length >= 4, `${name}: word ${i}, no jingle after a right answer: ${list}`);
+    if (i === 2) break;
+    await page.waitForFunction(() => G.phase === 'showing'); list = await heard();
+    check(steps.slice(0, 3).every(s => has(list, s)), `${name}: countdown before word 2, heard only ${list}`);
+  }
+  await page.waitForFunction(() => G.scr === 'final'); await page.waitForTimeout(1500);
+  check((await heard()).length > 5, `${name}: no music at the end`);
+  await page.context().close();
+}
+
 async function longWords(browser, t) {
   const page = await open(browser, t, { viewport: { width: 390, height: 664 } }); await toSettings(page);
   const word = await page.evaluate(() => { const w = BANK.reduce((a, b) => b.w.length > a.w.length ? b : a).w; show('game'); G.cword = w; showInput(w); updateBoxes(w); return w; });
@@ -269,6 +333,7 @@ async function longWords(browser, t) {
 (async () => {
   const browser = process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
   const jobs = [micOnIpad, countdown, smooth].flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
+  jobs.unshift(...THEMES.map(t => () => soundAfterMic(browser, t, 'interrupted')), ...['stuck', 'dead'].map(k => () => soundAfterMic(browser, 'original', k)));
   jobs.push(...THEMES.flatMap(t => [
     () => wordLists(browser, t), () => longWords(browser, t),
     ...Object.keys(VIEWS).map(v => () => settingsLayout(browser, t, v)),

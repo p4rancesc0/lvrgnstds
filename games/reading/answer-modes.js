@@ -145,7 +145,7 @@ el('mode-switch').addEventListener('click', () => {
   showInput(G.cword);                                 // same word, empty boxes
 });
 // a new game starts in the mode picked in the settings
-el('btn-start').addEventListener('click', () => { useMode(chosenMode); if(G.im === 'mic') Mic.prepare(); }, true);
+el('btn-start').addEventListener('click', () => useMode(chosenMode), true);
 
 /* ── microphone test in the settings: find permission problems before the game, not during it ── */
 (function micCheck(){
@@ -154,12 +154,18 @@ el('btn-start').addEventListener('click', () => { useMode(chosenMode); if(G.im =
   let next = 'try';
   const report = (msg, ok, detail) => { out.textContent = msg; out.classList.toggle('ok', !!ok); tech.textContent = detail || ''; };
 
+  // the jingle proves that the sound survives the microphone
+  async function heard(word){
+    report('✅ Ti sento! Hai detto: ' + word, true);
+    await Mic.closed(); await Sound.wake();
+    SFX.ok(); tech.textContent = `(suono: ${Sound.state()})`;
+  }
   function tryIt(){
     btn.disabled = true;
     report('Aspetta…');
     Mic.listen({
       onOpen: () => { btn.classList.add('listening'); report("PARLA! Di': CIAO"); },
-      onHeard: g => { btn.classList.remove('listening'); btn.disabled = false; btn.textContent = TRY; report('✅ Ti sento! Hai detto: ' + (g[0] || '…').toUpperCase(), true); },
+      onHeard: g => { btn.classList.remove('listening'); btn.disabled = false; btn.textContent = TRY; heard((g[0] || '…').toUpperCase()); },
       onFail: (code, detail) => {
         btn.classList.remove('listening');
         btn.disabled = false;

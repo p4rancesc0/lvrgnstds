@@ -11,6 +11,11 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 ## landing 1.0.0 (2026-12-23)
 - First version: asks the player's name and opens the games.
 
+## reading 1.3.2 (2026-12-23)
+- The sounds come back after the microphone: countdown, jingles and final music were silent on iPad.
+- 3, 2 and 1 now play three different notes that climb, and VIA! closes the chord. Before, 3 and 2 were the same.
+- The microphone test in the settings ends with a jingle, so you can hear that the sound works too.
+
 ## reading 1.3.1 (2026-12-23)
 - No more flicker after an answer: confetti and stars are drawn on one surface, the background stands still, and the message fades out in one piece.
 - Neon no longer flashes from purple to black after every answer.
