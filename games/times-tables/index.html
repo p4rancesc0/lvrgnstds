@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Il Giro delle Tabelline 🎮</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="../../shared/player.js"></script>
+  <style>*{box-sizing:border-box;margin:0;padding:0}body{background:#FFF8F0;font-family:'Nunito',sans-serif}</style>
+</head>
+<body><div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef}=React;
+
+const SP=[[52.0,650.0],[92.4,659.0],[133.2,655.1],[173.1,644.3],[213.6,651.5],[254.2,657.4],[294.0,646.2],[326.7,621.6],[335.1,583.5],[304.4,557.1],[264.3,564.0],[224.1,571.6],[185.2,557.7],[145.3,548.3],[106.1,561.1],[66.8,560.0],[42.5,527.5],[59.7,491.7],[98.2,482.3],[138.8,490.3],[178.0,479.0],[215.5,462.1],[256.5,466.3],[297.1,464.8],[330.5,440.9],[321.9,405.6],[285.9,385.9],[244.8,381.3],[204.1,387.1],[164.9,400.5],[123.7,400.1],[84.2,388.1],[51.7,362.7],[54.7,326.6],[90.5,307.4],[131.0,315.6],[171.8,318.4],[210.3,303.2],[250.6,296.9],[290.5,307.9],[326.1,292.5],[335.3,254.4],[304.3,228.5],[264.0,235.2],[223.4,241.6],[184.2,228.3],[144.1,220.5],[104.4,232.3],[66.0,224.0],[44.5,190.6],[82.5,177.0],[123.5,180.2],[164.1,188.2],[203.5,177.2],[241.9,162.0],[281.8,171.7],[318.4,162.5],[333.9,125.0],[308.4,93.9],[270.3,78.0],[229.4,72.0],[188.9,79.8],[149.2,91.3],[108.0,96.0]];
+const _SD=[[52.0,650.0,'#C6E8AE','#5E9A4C',2],[92.4,659.0,'#F4FAEA','#8FBB76',1],[133.2,655.1,'#F4FAEA','#8FBB76',1],[173.1,644.3,'#F4FAEA','#8FBB76',1],[213.6,651.5,'#BEE7D8','#4FA98A',1.5],[254.2,657.4,'#F4FAEA','#8FBB76',1],[294.0,646.2,'#F4FAEA','#8FBB76',1],[326.7,621.6,'#FADFA8','#D9A03F',1.5],[335.1,583.5,'#F4FAEA','#8FBB76',1],[304.4,557.1,'#F4FAEA','#8FBB76',1],[264.3,564.0,'#DED7F6','#8A7FD4',1.5],[224.1,571.6,'#F4FAEA','#8FBB76',1],[185.2,557.7,'#F4FAEA','#8FBB76',1],[145.3,548.3,'#F4FAEA','#8FBB76',1],[106.1,561.1,'#F4FAEA','#8FBB76',1],[66.8,560.0,'#F4FAEA','#8FBB76',1],[42.5,527.5,'#F8CDBB','#D07A55',1.5],[59.7,491.7,'#E6F3EC','#5FA58C',1],[98.2,482.3,'#E6F3EC','#5FA58C',1],[138.8,490.3,'#E6F3EC','#5FA58C',1],[178.0,479.0,'#E6F3EC','#5FA58C',1],[215.5,462.1,'#FADFA8','#D9A03F',1.5],[256.5,466.3,'#E6F3EC','#5FA58C',1],[297.1,464.8,'#E6F3EC','#5FA58C',1],[330.5,440.9,'#E6F3EC','#5FA58C',1],[321.9,405.6,'#BEE7D8','#4FA98A',1.5],[285.9,385.9,'#E6F3EC','#5FA58C',1],[244.8,381.3,'#E6F3EC','#5FA58C',1],[204.1,387.1,'#E6F3EC','#5FA58C',1],[164.9,400.5,'#DED7F6','#8A7FD4',1.5],[123.7,400.1,'#E6F3EC','#5FA58C',1],[84.2,388.1,'#E6F3EC','#5FA58C',1],[51.7,362.7,'#E6F3EC','#5FA58C',1],[54.7,326.6,'#F8CDBB','#D07A55',1.5],[90.5,307.4,'#FDF5E3','#D5AE68',1],[131.0,315.6,'#FDF5E3','#D5AE68',1],[171.8,318.4,'#FDF5E3','#D5AE68',1],[210.3,303.2,'#FDF5E3','#D5AE68',1],[250.6,296.9,'#FADFA8','#D9A03F',1.5],[290.5,307.9,'#FDF5E3','#D5AE68',1],[326.1,292.5,'#FDF5E3','#D5AE68',1],[335.3,254.4,'#FDF5E3','#D5AE68',1],[304.3,228.5,'#FDF5E3','#D5AE68',1],[264.0,235.2,'#FDF5E3','#D5AE68',1],[223.4,241.6,'#DED7F6','#8A7FD4',1.5],[184.2,228.3,'#FDF5E3','#D5AE68',1],[144.1,220.5,'#BEE7D8','#4FA98A',1.5],[104.4,232.3,'#FDF5E3','#D5AE68',1],[66.0,224.0,'#FDF5E3','#D5AE68',1],[44.5,190.6,'#F8F2EE','#B2907F',1],[82.5,177.0,'#FADFA8','#D9A03F',1.5],[123.5,180.2,'#F8F2EE','#B2907F',1],[164.1,188.2,'#F8CDBB','#D07A55',1.5],[203.5,177.2,'#F8F2EE','#B2907F',1],[241.9,162.0,'#F8F2EE','#B2907F',1],[281.8,171.7,'#F8F2EE','#B2907F',1],[318.4,162.5,'#F8F2EE','#B2907F',1],[333.9,125.0,'#F8F2EE','#B2907F',1],[308.4,93.9,'#DED7F6','#8A7FD4',1.5],[270.3,78.0,'#F8F2EE','#B2907F',1],[229.4,72.0,'#F8F2EE','#B2907F',1],[188.9,79.8,'#F8F2EE','#B2907F',1],[149.2,91.3,'#F8F2EE','#B2907F',1],[108.0,96.0,'#FFFAF0','#8A6A45',2]];
+const _ND=[[52.0,654.0,'#3A6B2C'],[92.4,663.0,'#4C7A3A'],[133.2,659.1,'#4C7A3A'],[173.1,648.3,'#4C7A3A'],[213.6,655.5,'#1F6B55'],[254.2,661.4,'#4C7A3A'],[294.0,650.2,'#4C7A3A'],[326.7,625.6,'#8A5A0E'],[335.1,587.5,'#4C7A3A'],[304.4,561.1,'#4C7A3A'],[264.3,568.0,'#4E44A0'],[224.1,575.6,'#4C7A3A'],[185.2,561.7,'#4C7A3A'],[145.3,552.3,'#4C7A3A'],[106.1,565.1,'#4C7A3A'],[66.8,564.0,'#4C7A3A'],[42.5,531.5,'#8F3F22'],[59.7,495.7,'#2A6B57'],[98.2,486.3,'#2A6B57'],[138.8,494.3,'#2A6B57'],[178.0,483.0,'#2A6B57'],[215.5,466.1,'#8A5A0E'],[256.5,470.3,'#2A6B57'],[297.1,468.8,'#2A6B57'],[330.5,444.9,'#2A6B57'],[321.9,409.6,'#1F6B55'],[285.9,389.9,'#2A6B57'],[244.8,385.3,'#2A6B57'],[204.1,391.1,'#2A6B57'],[164.9,404.5,'#4E44A0'],[123.7,404.1,'#2A6B57'],[84.2,392.1,'#2A6B57'],[51.7,366.7,'#2A6B57'],[54.7,330.6,'#8F3F22'],[90.5,311.4,'#8A6320'],[131.0,319.6,'#8A6320'],[171.8,322.4,'#8A6320'],[210.3,307.2,'#8A6320'],[250.6,300.9,'#8A5A0E'],[290.5,311.9,'#8A6320'],[326.1,296.5,'#8A6320'],[335.3,258.4,'#8A6320'],[304.3,232.5,'#8A6320'],[264.0,239.2,'#8A6320'],[223.4,245.6,'#4E44A0'],[184.2,232.3,'#8A6320'],[144.1,224.5,'#1F6B55'],[104.4,236.3,'#8A6320'],[66.0,228.0,'#8A6320'],[44.5,194.6,'#6E4B3B'],[82.5,181.0,'#8A5A0E'],[123.5,184.2,'#6E4B3B'],[164.1,192.2,'#8F3F22'],[203.5,181.2,'#6E4B3B'],[241.9,166.0,'#6E4B3B'],[281.8,175.7,'#6E4B3B'],[318.4,166.5,'#6E4B3B'],[333.9,129.0,'#6E4B3B'],[308.4,97.9,'#4E44A0'],[270.3,82.0,'#6E4B3B'],[229.4,76.0,'#6E4B3B'],[188.9,83.8,'#6E4B3B'],[149.2,95.3,'#6E4B3B'],[108.0,100.0,'#6E4B3B']];
+const _RD=`M52,650C61.7,651.7 89.0,661.0 110,660C131.0,659.0 155.0,644.3 178,644C201.0,643.7 225.7,659.3 248,658C270.3,656.7 297.0,647.0 312,636C327.0,625.0 340.0,605.3 338,592C336.0,578.7 318.3,559.3 300,556C281.7,552.7 252.7,573.3 228,572C203.3,570.7 176.7,549.0 152,548C127.3,547.0 98.3,570.0 80,566C61.7,562.0 42.7,538.0 42,524C41.3,510.0 58.0,487.7 76,482C94.0,476.3 126.7,493.3 150,490C173.3,486.7 193.0,465.7 216,462C239.0,458.3 268.0,473.3 288,468C308.0,462.7 334.3,443.0 336,430C337.7,417.0 316.3,398.0 298,390C279.7,382.0 250.0,380.0 226,382C202.0,384.0 177.7,401.0 154,402C130.3,403.0 102.3,397.3 84,388C65.7,378.7 43.7,359.3 44,346C44.3,332.7 66.3,312.3 86,308C105.7,303.7 137.0,322.0 162,320C187.0,318.0 212.0,298.0 236,296C260.0,294.0 289.0,313.3 306,308C323.0,302.7 338.7,277.3 338,264C337.3,250.7 320.3,231.7 302,228C283.7,224.3 252.7,243.3 228,242C203.3,240.7 178.0,221.3 154,220C130.0,218.7 102.3,238.7 84,234C65.7,229.3 42.0,201.7 44,192C46.0,182.3 74.7,176.7 96,176C117.3,175.3 147.7,190.3 172,188C196.3,185.7 220.0,164.3 242,162C264.0,159.7 288.7,180.0 304,174C319.3,168.0 335.0,140.3 334,126C333.0,111.7 316.0,97.0 298,88C280.0,79.0 249.7,71.7 226,72C202.3,72.3 175.7,86.0 156,90C136.3,94.0 116.0,95.0 108,96`;
+
+const BOARD=(()=>{
+  const c=_SD.map(([cx,cy,f,s,w])=>`<circle cx="${cx}" cy="${cy}" r="14.7" fill="${f}" stroke="${s}" stroke-width="${w}"/>`).join('');
+  const t=_ND.map(([x,y,f],i)=>`<text x="${x}" y="${y}" fill="${f}">${i+1}</text>`).join('');
+  return `<rect x="8" y="8" width="364" height="684" fill="#DCEBCE"/><path d="M8,8 H372 V516 C318,528 262,510 198,520 C132,530 76,508 8,518 Z" fill="#C6DFB8"/><path d="M8,8 H372 V331 C314,343 254,326 194,335 C130,345 68,325 8,334 Z" fill="#F0E3C4"/><path d="M8,8 H372 V191 C310,203 250,187 190,195 C126,204 78,185 8,194 Z" fill="#DCD6CF"/><path d="M8,518 C76,508 132,530 198,520 C262,510 318,528 372,516" fill="none" stroke="#B4CFA4" stroke-width="1.5"/><path d="M8,334 C68,325 130,345 194,335 C254,326 314,343 372,331" fill="none" stroke="#E2CE9C" stroke-width="2.5"/><path d="M8,194 C78,185 126,204 190,195 C250,187 310,203 372,191" fill="none" stroke="#C4BCB2" stroke-width="2"/><path d="M142,138 L184,96 L226,138 Z" fill="#B9B7AE"/><path d="M184,96 L226,138 L202,138 Z" fill="#9E9C93"/><path d="M173,108 L184,96 L195,108 L188,103 L180,111 Z" fill="#F4F2EA"/><path d="M212,138 L250,100 L288,138 Z" fill="#C6C4BB"/><path d="M250,100 L288,138 L266,138 Z" fill="#ABA99F"/><path d="M240,111 L250,100 L260,111 L254,106 L247,114 Z" fill="#F4F2EA"/><path d="M252,58 L288,20 L324,58 Z" fill="#B9B7AE"/><path d="M288,20 L324,58 L302,58 Z" fill="#9E9C93"/><path d="M278,32 L288,20 L298,32 L292,28 L285,35 Z" fill="#F4F2EA"/><path d="M314,58 L344,26 L374,58 Z" fill="#C6C4BB"/><path d="M344,26 L374,58 L354,58 Z" fill="#ABA99F"/><rect x="18" y="72" width="17" height="70" fill="#CABFB3"/><rect x="64" y="78" width="17" height="64" fill="#CABFB3"/><rect x="33" y="88" width="33" height="54" fill="#DED5CA"/><path d="M18,72 L26.5,54 L35,72 Z" fill="#B4614A"/><path d="M64,78 L72.5,60 L81,78 Z" fill="#B4614A"/><path d="M33,88 L49.5,74 L66,88 Z" fill="#C2705A"/><rect x="43" y="122" width="13" height="20" rx="6.5" fill="#7A5C43"/><rect x="22" y="90" width="7" height="9" rx="2" fill="#7A5C43"/><rect x="68" y="96" width="7" height="9" rx="2" fill="#7A5C43"/><rect x="25" y="32" width="3" height="24" fill="#8A6A45"/><path d="M28,34 L48,40 L28,46 Z" fill="#DC5F3A"/><ellipse cx="130" cy="203" rx="11" ry="6" fill="#C0BEB4"/><path d="M176,218 L200,196 L224,218 Z" fill="#C6C4BB"/><ellipse cx="285" cy="200" rx="14" ry="8" fill="#C0BEB4"/><ellipse cx="301" cy="208" rx="9" ry="5" fill="#B4B2A8"/><ellipse cx="34" cy="278" rx="14" ry="8" fill="#D8C49A"/><ellipse cx="52" cy="292" rx="9" ry="5" fill="#CBB98C"/><rect x="117" y="252" width="7" height="34" rx="3.5" fill="#5A9A5E"/><rect x="106" y="262" width="11" height="6" rx="3" fill="#5A9A5E"/><rect x="103" y="250" width="6" height="18" rx="3" fill="#5A9A5E"/><rect x="205" y="254" width="7" height="32" rx="3.5" fill="#5A9A5E"/><rect x="212" y="262" width="11" height="6" rx="3" fill="#5A9A5E"/><rect x="220" y="250" width="6" height="18" rx="3" fill="#5A9A5E"/><path d="M254,284 C266,270 288,270 300,284 Z" fill="#EBD9A8"/><ellipse cx="120" cy="360" rx="12" ry="6" fill="#C0BEB4"/><ellipse cx="141" cy="368" rx="8" ry="4" fill="#B4B2A8"/><circle cx="200" cy="352" r="9" fill="#8FB86F"/><path d="M258,366 C272,352 292,352 306,366 Z" fill="#EBD9A8"/><ellipse cx="334" cy="340" rx="14" ry="8" fill="#C0BEB4"/><ellipse cx="319" cy="353" rx="9" ry="5" fill="#B4B2A8"/><path d="M118,418 L131,464 L105,464 Z" fill="#4F8A5C"/><path d="M118,418 L131,464 L118,464 Z" fill="#3D7049"/><rect x="115.5" y="464" width="5" height="8" fill="#8A6A45"/><path d="M186,404 L198,446 L174,446 Z" fill="#5FA966"/><path d="M186,404 L198,446 L186,446 Z" fill="#418C52"/><rect x="183.5" y="446" width="5" height="8" fill="#8A6A45"/><path d="M254,404 L266,444 L242,444 Z" fill="#4F8A5C"/><path d="M254,404 L266,444 L254,444 Z" fill="#3D7049"/><rect x="251.5" y="444" width="5" height="8" fill="#8A6A45"/><circle cx="318" cy="428" r="7" fill="#6DB472"/><circle cx="24" cy="448" r="8" fill="#6DB472"/><ellipse cx="225" cy="518" rx="52" ry="20" fill="#9FCFE4"/><ellipse cx="218" cy="513" rx="34" ry="10" fill="#C1E2F0"/><path d="M177,516 L175,505 M183,519 L183,507 M271,517 L273,506" stroke="#6DA85C" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M112,510 L123,532 L101,532 Z" fill="#5FA966"/><path d="M112,510 L123,532 L112,532 Z" fill="#418C52"/><rect x="109.5" y="532" width="5" height="7" fill="#8A6A45"/><path d="M316,472 L331,532 L301,532 Z" fill="#4F8A5C"/><path d="M316,472 L331,532 L316,532 Z" fill="#3D7049"/><rect x="313.5" y="532" width="5" height="10" fill="#8A6A45"/><rect x="28" y="604" width="26" height="20" fill="#E5D3B6"/><path d="M24,604 L41,588 L58,604 Z" fill="#B4614A"/><rect x="37" y="612" width="8" height="12" fill="#7A5C43"/><rect x="64" y="612" width="19" height="13" fill="#E5D3B6"/><path d="M60,612 L73.5,600 L87,612 Z" fill="#C2705A"/><rect x="100" y="600" width="3" height="22" fill="#8A6A45"/><rect x="103" y="602" width="18" height="9" rx="2" fill="#D8BE93"/><path d="M150,580 L165,614 L135,614 Z" fill="#5FA966"/><path d="M150,580 L165,614 L150,614 Z" fill="#418C52"/><rect x="147.5" y="614" width="5" height="12" fill="#8A6A45"/><circle cx="196" cy="622" r="10" fill="#6DB472"/><circle cx="208" cy="616" r="7" fill="#84C285"/><circle cx="262" cy="614" r="9" fill="#6DB472"/><circle cx="290" cy="620" r="7" fill="#84C285"/><circle cx="332" cy="660" r="9" fill="#6DB472"/><circle cx="350" cy="672" r="7" fill="#84C285"/><circle cx="26" cy="672" r="7" fill="#6DB472"/><path d="${_RD}" fill="none" stroke="#C9A96B" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/><path d="${_RD}" fill="none" stroke="#EFE0C0" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/><g>${c}</g><g font-family="system-ui,sans-serif" font-size="11" text-anchor="middle">${t}</g>`;
+})();
+
+const TOTAL=64;
+function mkBoard(){
+  const pool=[];for(let a=2;a<=9;a++)for(let b=2;b<=9;b++)pool.push({a,b,ans:a*b});
+  for(let i=pool.length-1;i>0;i--){const j=0|Math.random()*(i+1);[pool[i],pool[j]]=[pool[j],pool[i]];}
+  const bonus=new Set([12,25,38,51]);let pi=0;
+  return Array.from({length:TOTAL},(_,i)=>{if(!i)return{t:'start'};if(i===TOTAL-1)return{t:'finish'};if(bonus.has(i))return{t:'bonus'};return{t:'q',...pool[pi++%pool.length]};});
+}
+let AC;
+function beep(f,d,tp='square'){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);o.type=tp;o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+const sfx={roll:()=>[300,380,460,380,300].forEach((f,i)=>setTimeout(()=>beep(f,.06),i*50)),ok:()=>{beep(523,.1);setTimeout(()=>beep(659,.1),110);setTimeout(()=>beep(784,.2),220);},no:()=>beep(160,.5,'sawtooth'),bonus:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.13),i*100)),win:()=>[262,330,392,523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.18),i*130))};
+
+// Player 1 uses the name typed on the landing page (see shared/player.js)
+const PDEF=[{label:Player.get()||'P1',color:'#B4614A',emoji:'🦊'},{label:'P2',color:'#4FA98A',emoji:'🐸'}];
+const CPU={label:'CPU',color:'#8A7FD4',emoji:'🤖'};
+const DF=['','⚀','⚁','⚂','⚃','⚄','⚅'];
+const P={bg:'#FFF8F0',sand:'#EFE0C0',tan:'#C9A96B',brown:'#8A6A45',db:'#6E4B3B',terra:'#DC5F3A',terraD:'#B4614A',meadow:'#DCEBCE',mG:'#5FA966',dG:'#4C7A3A',teal:'#BEE7D8',tealD:'#2A6B57',tealS:'#4FA98A',gold:'#FADFA8',goldD:'#8A5A0E',goldS:'#D9A03F',sal:'#F8CDBB',salD:'#8F3F22',salS:'#D07A55',mtnS:'#B2907F'};
+const FF="'Nunito',system-ui,sans-serif";
+const btnBase=(bg,col,border,shadow)=>({fontFamily:FF,fontWeight:800,fontSize:15,cursor:'pointer',background:bg,color:col,border:`2px solid ${border}`,borderRadius:22,padding:'13px 20px',boxShadow:shadow?`0 3px 0 ${shadow}`:'none',transition:'all .12s',lineHeight:1.3,outline:'none'});
+
+function Pawn({cx,cy,col,hd,hi}){const b=cy+9,t=cy-4,top=cy-9;return(<g><ellipse cx={cx} cy={cy+11} rx={9} ry={3} fill="#C3B79E"/><path d={`M${cx-7},${b}C${cx-7},${cy+2} ${cx-4.5},${cy} ${cx-4.5},${t}L${cx+4.5},${t}C${cx+4.5},${cy} ${cx+7},${cy+2} ${cx+7},${b}Z`} fill={col}/><circle cx={cx} cy={top} r={6.2} fill={hd}/><circle cx={cx-1.8} cy={top-1.8} r={2.2} fill={hi}/></g>);}
+
+const TerrainStrip=({w=220})=>(<div style={{width:w,height:10,borderRadius:5,overflow:'hidden',border:`1.5px solid ${P.tan}`,display:'flex',flexShrink:0}}><div style={{flex:1,background:P.meadow}}/><div style={{flex:1,background:'#C6DFB8'}}/><div style={{flex:1,background:'#F0E3C4'}}/><div style={{flex:1,background:'#DCD6CF'}}/></div>);
+
+function App(){
+  const[board]=useState(mkBoard);
+  const[scene,setScene]=useState('title');
+  const[pos,setPos]=useState([0,0]);
+  const[hints,setHints]=useState([5,5]);
+  const[cur,setCur]=useState(0);
+  const[dice,setDice]=useState(null);
+  const[rolling,setRolling]=useState(false);
+  const[q,setQ]=useState(null);
+  const[inp,setInp]=useState('');
+  const[hintShow,setHintShow]=useState(false);
+  const[flash,setFlash]=useState('');
+  const[phase,setPhase]=useState('roll');
+  const[winner,setWinner]=useState(null);
+  const[mode,setMode]=useState(1);
+  const R=useRef({});R.current={pos,hints,cur,mode,phase,rolling};
+  const ft=useRef(null);
+  const pl=mode===1?[PDEF[0],CPU]:PDEF;
+  const isCPU=mode===1&&cur===1;
+  const flash_=(m,ms=1500)=>{setFlash(m);clearTimeout(ft.current);ft.current=setTimeout(()=>setFlash(''),ms);};
+  const endTurn=n=>{const nx=n??1-R.current.cur;setCur(nx);setPhase('roll');R.current.cur=nx;R.current.phase='roll';};
+  const doMove=(player,to,from,cp)=>{
+    const sq=board[to];const np=[...cp];np[player]=to;setPos(np);R.current.pos=np;
+    if(sq.t==='finish'){sfx.win();setWinner(player);setTimeout(()=>setScene('win'),700);return;}
+    if(sq.t==='bonus'){sfx.bonus();flash_('⭐ Bonus! Avanza di 3 caselle',1200);setTimeout(()=>doMove(player,Math.min(to+3,TOTAL-1),to,np),1300);return;}
+    if(sq.t==='q'){
+      setQ({sq,from});setInp('');setHintShow(false);setPhase('ask');R.current.phase='ask';
+      if(R.current.mode===1&&player===1){const ok=Math.random()>.3;setTimeout(()=>{if(ok){sfx.ok();flash_(`🤖 CPU: ${sq.ans} ✓`);setTimeout(()=>{setQ(null);endTurn(0);},1500);}else{sfx.no();flash_('🤖 CPU ha sbagliato!');setTimeout(()=>{const n2=[...R.current.pos];n2[1]=from;setPos(n2);R.current.pos=n2;setQ(null);endTurn(0);},1500);}},1000);}
+      return;
+    }
+    endTurn(1-player);
+  };
+  const rollDice=()=>{
+    const r=R.current;if(r.rolling||r.phase!=='roll')return;
+    setRolling(true);R.current.rolling=true;sfx.roll();
+    const pw=r.cur,fp=[...r.pos];let cnt=0;
+    const iv=setInterval(()=>{setDice(Math.ceil(Math.random()*6));if(++cnt>=10){clearInterval(iv);const d=Math.ceil(Math.random()*6);setDice(d);setRolling(false);R.current.rolling=false;doMove(pw,Math.min(fp[pw]+d,TOTAL-1),fp[pw],fp);}},60);
+  };
+  const rr=useRef(rollDice);rr.current=rollDice;
+  useEffect(()=>{if(scene!=='game'||phase!=='roll'||rolling)return;if(R.current.mode===1&&R.current.cur===1){const t=setTimeout(()=>rr.current(),900);return()=>clearTimeout(t);}},[cur,phase,scene,rolling]);
+  const numP=k=>{if(phase!=='ask'||isCPU)return;if(k==='⌫')setInp(p=>p.slice(0,-1));else if(k==='✓')submit();else setInp(p=>p.length<3?p+k:p);};
+  const submit=()=>{
+    const r=R.current;if(!q||r.phase!=='ask'||(r.mode===1&&r.cur===1))return;
+    const v=parseInt(inp);if(isNaN(v)||!inp)return;
+    setPhase('end');R.current.phase='end';const player=r.cur;
+    if(v===q.sq.ans){sfx.ok();flash_('✅ Giusto! Bravissimo!');setTimeout(()=>{setQ(null);endTurn(1-player);},1600);}
+    else{sfx.no();flash_('❌ Sbagliato — torna indietro');setTimeout(()=>{const np=[...R.current.pos];np[player]=q.from;setPos(np);R.current.pos=np;setQ(null);endTurn(1-player);},1600);}
+  };
+  const useH=()=>{const r=R.current;if(r.hints[r.cur]<=0||hintShow)return;const nh=[...r.hints];nh[r.cur]--;setHints(nh);R.current.hints=nh;setHintShow(true);};
+  const startGame=m=>{R.current={pos:[0,0],hints:[5,5],cur:0,mode:m,phase:'roll',rolling:false};setMode(m);setPos([0,0]);setHints([5,5]);setCur(0);setDice(null);setQ(null);setFlash('');setPhase('roll');setWinner(null);setRolling(false);setScene('game');};
+
+  const CSS=`@keyframes pl{0%,100%{opacity:1}50%{opacity:.3}}.pulse{animation:pl 1.4s ease-in-out infinite}@keyframes bl{50%{opacity:0}}.blink{animation:bl .9s step-end infinite}button:active{transform:translateY(2px)!important;box-shadow:none!important}`;
+  const same=pos[0]===pos[1];
+
+  // ── TITLE ────────────────────────────────────────────────
+  if(scene==='title'){
+    const RLS=[['🎲','Tira il dado e avanza sul percorso'],['❓','Rispondi alla moltiplicazione sulla casella'],['✅','Risposta giusta → rimani dove sei'],['❌','Risposta sbagliata → torna alla casella precedente'],['⭐','Casella dorata → avanza di 3 caselle extra!'],['💡','Hai 5 aiuti per tutta la partita'],['🏆','Chi arriva al Castello per primo vince!']];
+    const LGD=[['#C6E8AE','#5E9A4C','Partenza 🏠'],['#F4FAEA','#8FBB76','Domanda moltiplicazione'],['#BEE7D8','#4FA98A','Domanda moltiplicazione'],['#DED7F6','#8A7FD4','Domanda moltiplicazione'],['#FADFA8','#D9A03F','Bonus → +3 caselle 🎉'],['#F8CDBB','#D07A55','Domanda moltiplicazione'],['#FFFAF0','#8A6A45','Arrivo al Castello 🏰']];
+    return(
+    <div style={{fontFamily:FF,background:P.bg,minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',padding:'24px 16px 36px',gap:16,overflowY:'auto'}}>
+      <style>{CSS}</style>
+      <div style={{textAlign:'center',lineHeight:1.1}}>
+        <div style={{fontSize:36,fontWeight:900,color:P.brown,letterSpacing:1}}>Il Giro</div>
+        <div style={{fontSize:16,fontWeight:700,color:P.mtnS}}>delle</div>
+        <div style={{fontSize:36,fontWeight:900,color:P.terra}}>Tabelline</div>
+      </div>
+      <TerrainStrip/>
+      <a href="../../index.html" style={{...btnBase(P.sand,P.brown,P.tan,P.tan),textDecoration:'none'}}>🏠 Sala giochi</a>
+      <div style={{display:'flex',flexDirection:'column',gap:10,width:'100%',maxWidth:380}}>
+        <button onClick={()=>startGame(1)} style={{...btnBase(P.meadow,P.dG,P.mG,P.mG),textAlign:'center',width:'100%',padding:'16px 20px',fontSize:17}}>🤖 1 Giocatore &nbsp;<span style={{fontSize:13,fontWeight:600,color:'#4F8A5C'}}>vs CPU</span></button>
+        <button onClick={()=>startGame(2)} style={{...btnBase(P.gold,P.goldD,P.goldS,P.goldS),textAlign:'center',width:'100%',padding:'16px 20px',fontSize:17}}>👥 2 Giocatori &nbsp;<span style={{fontSize:13,fontWeight:600}}>stesso schermo</span></button>
+      </div>
+      <div style={{width:'100%',maxWidth:380,background:P.sand,border:`2px solid ${P.tan}`,borderRadius:20,padding:'18px 22px'}}>
+        <div style={{fontSize:17,fontWeight:900,color:P.brown,marginBottom:14,paddingBottom:11,borderBottom:`1.5px solid ${P.tan}`}}>📋 Come si gioca</div>
+        <div style={{display:'flex',flexDirection:'column',gap:11}}>
+          {RLS.map(([ic,tx],i)=>(
+            <div key={i} style={{display:'flex',alignItems:'flex-start',gap:13}}>
+              <span style={{fontSize:22,lineHeight:1,flexShrink:0,marginTop:1}}>{ic}</span>
+              <span style={{fontSize:15,fontWeight:700,color:P.db,lineHeight:1.4}}>{tx}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div style={{width:'100%',maxWidth:380,background:P.bg,border:`2px solid ${P.tan}`,borderRadius:20,padding:'18px 22px'}}>
+        <div style={{fontSize:17,fontWeight:900,color:P.brown,marginBottom:14,paddingBottom:11,borderBottom:`1.5px solid ${P.tan}`}}>🎯 Le caselle del percorso</div>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:13}}>
+          {LGD.map(([f,s,l],i)=>(
+            <div key={i} style={{display:'flex',alignItems:'center',gap:10}}>
+              <svg width="32" height="32" viewBox="0 0 32 32" style={{flexShrink:0}}><circle cx="16" cy="16" r="13" fill={f} stroke={s} strokeWidth="2.5"/></svg>
+              <span style={{fontSize:13,fontWeight:700,color:P.db,lineHeight:1.35}}>{l}</span>
+            </div>
+          ))}
+        </div>
+        <div style={{marginTop:14,paddingTop:12,borderTop:`1px solid ${P.tan}`,fontSize:13,fontWeight:600,color:P.mtnS,textAlign:'center'}}>Tabelline ×2 ×3 ×4 ×5 ×6 ×7 ×8 ×9 — 64 caselle</div>
+      </div>
+    </div>
+  );}
+
+  // ── WIN ──────────────────────────────────────────────────
+  if(scene==='win') return(
+    <div style={{fontFamily:FF,background:P.bg,minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:32,gap:16}}>
+      <style>{CSS}</style>
+      <div style={{fontSize:80}}>{pl[winner??0].emoji}</div>
+      <TerrainStrip w={180}/>
+      <div style={{fontSize:18,fontWeight:800,color:P.brown}}>Complimenti!</div>
+      <div style={{fontSize:'clamp(22px,5vw,32px)',overflowWrap:'anywhere',fontWeight:900,color:pl[winner??0].color}}>{pl[winner??0].label}</div>
+      <div style={{fontSize:26,fontWeight:900,color:P.terra}} className="pulse">★ Ha Vinto! ★</div>
+      <div style={{display:'flex',flexDirection:'column',gap:10,marginTop:8,width:'100%',maxWidth:260}}>
+        <button onClick={()=>startGame(mode)} style={{...btnBase(P.terra,'#FFF8F0',P.terraD,P.terraD),width:'100%',textAlign:'center'}}>🔄 Rigioca</button>
+        <button onClick={()=>setScene('title')} style={{...btnBase(P.sand,P.brown,P.tan,P.tan),width:'100%',textAlign:'center'}}>🏠 Menu</button>
+      </div>
+    </div>
+  );
+
+  // ── GAME ─────────────────────────────────────────────────
+  return(
+    <div style={{fontFamily:FF,background:P.bg,minHeight:'100vh',color:P.db,padding:'8px 8px 24px'}}>
+      <style>{CSS}</style>
+
+      {/* HUD */}
+      <div style={{display:'flex',gap:8,marginBottom:10}}>
+        {pl.map((p,i)=>(
+          <div key={i} style={{flex:1,padding:'16px 20px',background:i===cur?P.sand:P.bg,border:`${i===cur?3:1.5}px solid ${i===cur?P.brown:P.tan}`,borderRadius:16,boxShadow:i===cur?'0 4px 16px rgba(139,106,69,.22)':'none',transition:'all .2s'}}>
+            <div style={{display:'flex',alignItems:'center',gap:14}}>
+              <span style={{fontSize:42,lineHeight:1}}>{p.emoji}</span>
+              <div>
+                <div style={{fontSize:'clamp(15px,3.4vw,26px)',fontWeight:900,color:p.color,lineHeight:1.1,overflowWrap:'anywhere'}}>{p.label}</div>
+                <div style={{fontSize:17,fontWeight:700,color:P.db,marginTop:5}}>📍 {pos[i]+1}/64 &nbsp; 💡 ×{hints[i]}</div>
+              </div>
+            </div>
+            {i===cur&&<div style={{display:'flex',alignItems:'center',gap:8,marginTop:12}}>
+              <span className="pulse" style={{width:13,height:13,borderRadius:'50%',background:p.color,display:'inline-block',flexShrink:0}}/>
+              <span style={{fontSize:16,fontWeight:900,color:p.color}}>il tuo turno!</span>
+            </div>}
+          </div>
+        ))}
+      </div>
+
+      {/* BOARD */}
+      <div style={{width:'100%',maxWidth:420,margin:'0 auto 10px'}}>
+        <svg viewBox="0 0 380 700" width="100%" style={{display:'block'}} role="img">
+          <title>Il Giro delle Tabelline</title>
+          <defs><clipPath id="fr64"><rect x="8" y="8" width="364" height="684" rx="18"/></clipPath></defs>
+          <g clipPath="url(#fr64)">
+            <g dangerouslySetInnerHTML={{__html:BOARD}}/>
+            {q&&<circle cx={SP[pos[cur]][0]} cy={SP[pos[cur]][1]} r={19} fill="none" stroke={P.terra} strokeWidth={3} className="blink"/>}
+            {[0,1].map(p=>{const[bx,by]=SP[pos[p]];const ox=same?(p===0?-7:7):0;return <Pawn key={p} cx={bx+ox} cy={by} col={p===0?'#DC5F3A':'#2F6FA8'} hd={p===0?'#EE7A54':'#4A8DC8'} hi={p===0?'#F8A98A':'#93C1E5'}/>;})}
+          </g>
+          <rect x="8" y="8" width="364" height="684" rx="18" fill="none" stroke={P.brown} strokeWidth={3}/>
+          <rect x="15" y="15" width="350" height="670" rx="13" fill="none" stroke="#DCC79B" strokeWidth={1.5}/>
+        </svg>
+      </div>
+
+      {/* Flash */}
+      {flash&&<div style={{textAlign:'center',fontSize:15,fontWeight:700,color:P.brown,padding:'12px 16px',background:P.sand,border:`2px solid ${P.tan}`,borderRadius:14,marginBottom:10}}>{flash}</div>}
+
+      {/* Question */}
+      {q&&phase==='ask'&&!isCPU&&(
+        <div style={{background:P.bg,border:`2.5px solid ${pl[cur].color}`,borderRadius:20,padding:18,marginBottom:10}}>
+          <div style={{fontSize:12,fontWeight:700,color:P.mtnS,textAlign:'center',marginBottom:10}}>Quanto fa?</div>
+          <div style={{fontSize:38,fontWeight:900,textAlign:'center',color:P.brown,marginBottom:14,letterSpacing:6}}>{q.sq.a} × {q.sq.b} = ?</div>
+          <div style={{textAlign:'center',fontSize:34,fontWeight:800,color:P.db,marginBottom:12,background:P.sand,border:`1.5px solid ${P.tan}`,borderRadius:12,padding:'10px',minHeight:58}}>
+            {inp||<span style={{color:P.tan,fontWeight:400}}>_</span>}
+          </div>
+          {hintShow&&<div style={{textAlign:'center',fontSize:22,fontWeight:800,color:P.tealD,marginBottom:12}}>💡 = {q.sq.ans}</div>}
+          <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:7,marginBottom:10}}>
+            {[1,2,3,4,5,6,7,8,9,'⌫',0,'✓'].map(k=>(
+              <button key={k} onClick={()=>numP(k)} style={{background:k==='✓'?P.meadow:k==='⌫'?P.sal:P.bg,color:k==='✓'?P.dG:k==='⌫'?P.salD:P.db,border:`1.5px solid ${k==='✓'?P.mG:k==='⌫'?P.salS:P.tan}`,borderRadius:11,padding:'15px 0',fontSize:19,fontWeight:800,boxShadow:`0 2px 0 ${k==='✓'?P.mG:k==='⌫'?P.salS:P.tan}`,fontFamily:FF,cursor:'pointer'}}>
+                {k}
+              </button>
+            ))}
+          </div>
+          <button disabled={hints[cur]<=0||hintShow} onClick={useH} style={{width:'100%',background:P.gold,color:P.goldD,border:`1.5px solid ${P.goldS}`,borderRadius:13,padding:13,fontSize:14,fontWeight:700,opacity:hints[cur]<=0||hintShow?.5:1,boxShadow:hints[cur]<=0||hintShow?'none':`0 2px 0 ${P.goldS}`,fontFamily:FF,cursor:hints[cur]<=0||hintShow?'default':'pointer'}}>
+            💡 Aiuto ({hints[cur]} rimasti)
+          </button>
+        </div>
+      )}
+      {q&&isCPU&&<div style={{textAlign:'center',padding:20,fontSize:22,fontWeight:800,color:CPU.color}} className="pulse">🤖 CPU sta pensando…</div>}
+
+      {/* Roll */}
+      {phase==='roll'&&(
+        <div style={{textAlign:'center',paddingBottom:12}}>
+          {dice&&<div style={{fontSize:88,lineHeight:1,marginBottom:10}}>{DF[dice]}</div>}
+          <div style={{fontSize:'clamp(22px,5vw,32px)',overflowWrap:'anywhere',fontWeight:900,color:pl[cur].color,marginBottom:18,display:'flex',alignItems:'center',justifyContent:'center',gap:12}}>
+            <span style={{fontSize:46}}>{pl[cur].emoji}</span>{pl[cur].label}
+          </div>
+          {!isCPU&&(
+            <button disabled={rolling} onClick={rollDice} style={{width:'100%',background:rolling?P.sand:P.terra,color:rolling?P.brown:'#FFF8F0',border:`2px solid ${rolling?P.tan:P.terraD}`,borderRadius:32,padding:'22px 20px',fontSize:24,fontWeight:900,boxShadow:rolling?'none':`0 6px 0 ${P.terraD}`,transition:'all .15s',fontFamily:FF,cursor:rolling?'default':'pointer'}}>
+              {rolling?'🎲  …':'🎲  Lancia il Dado!'}
+            </button>
+          )}
+          {isCPU&&<div style={{fontSize:22,fontWeight:800,color:CPU.color,padding:'10px 0'}} className="pulse">{rolling?'🎲 …':'🤖 CPU sta per lanciare…'}</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
