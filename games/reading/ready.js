@@ -1,5 +1,6 @@
-/* A short countdown before every word after the first, in the exact spot where the word will appear.
-   After the stars or the correction, it gives the player time to look back at the right place. */
+/* A short countdown before every word after the first. After the stars or the correction, it gives the player
+   time to look back at the place of the word. The numbers have their own area above everything else:
+   the word box stays empty and does not move, so the player can look there and only listen to the countdown. */
 'use strict';
 
 G.readyMs = 600;        // how long 3, 2 and 1 stay on screen
@@ -7,7 +8,7 @@ G.readyMs = 600;        // how long 3, 2 and 1 stay on screen
 const readyNum = document.createElement('div');
 readyNum.id = 'ready-num';
 readyNum.hidden = true;
-el('word-stage').appendChild(readyNum);
+document.querySelector('.game-inner').prepend(readyNum);
 
 function getReady(){
   const next = G.words[G.idx];
@@ -17,7 +18,7 @@ function getReady(){
   el('word-num').textContent = G.idx + 1;
   el('hud-cat').textContent  = next.cat.toUpperCase();
   el('boxes-area').style.display = 'none';
-  // the box opens at once, not sliding: the number must appear in its final place
+  // the box opens at once, not sliding: the player must find it in its final place
   const stage = el('word-stage');
   stage.style.transition = 'none';
   stage.classList.remove('collapsed', 'warning');

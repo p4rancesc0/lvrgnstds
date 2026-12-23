@@ -2,6 +2,7 @@
 //
 // Usage: node tests/reading_review.js [output_folder]     default: tests/out
 //        BROWSER=webkit node tests/reading_review.js     the engine of every iPad browser (npx playwright install webkit)
+//        PART=1/2 node tests/reading_review.js           half of the checks: run PART=2/2 at the same time to finish sooner
 //
 // The microphone is a fake that copies the iPadOS 27 bug (WebKit bug 321436): after the first session it hears
 // nothing, unless a phrase was spoken after it and no session was ever cut. It opens 300 ms after start().
@@ -240,12 +241,10 @@ async function countdown(browser, t) {
   check(!await page.isVisible('#mode-switch'), `${t}: the microphone switch shows without the microphone`);
   await page.evaluate(() => {
     window.log = [];
-    const offCentre = () => {      // distance between the number and the middle of the word box
-      const r = document.createRange(); r.selectNodeContents(document.getElementById('ready-num'));
-      const a = r.getBoundingClientRect(), b = document.getElementById('word-stage').getBoundingClientRect();
-      return Math.round(Math.abs(a.left + a.width / 2 - b.left - b.width / 2) + Math.abs(a.top + a.height / 2 - b.top - b.height / 2));
-    };
-    new MutationObserver(() => { const n = document.getElementById('ready-num'); if (!n.hidden) log.push([n.textContent, performance.now(), document.getElementById('word-display').textContent, fx.count(), G.phase, offCentre()]); })
+    // the number has its own area above everything, and the word box is already where the word will be
+    window.stageTop = () => Math.round(document.getElementById('word-stage').getBoundingClientRect().top);
+    const above = () => { const n = document.getElementById('ready-num').getBoundingClientRect(); return n.top >= 0 && n.bottom + 8 <= document.querySelector('.g-hud').getBoundingClientRect().top; };
+    new MutationObserver(() => { const n = document.getElementById('ready-num'); if (!n.hidden) log.push([n.textContent, performance.now(), document.getElementById('word-display').textContent, fx.count(), G.phase, above(), stageTop()]); })
       .observe(document.getElementById('ready-num'), { childList: true, attributes: true, attributeFilter: ['hidden'] });
   });
   await page.click('#btn-start'); await waitInput(page);
@@ -256,8 +255,9 @@ async function countdown(browser, t) {
     await page.waitForFunction(() => G.phase === 'ready' && document.getElementById('ready-num').textContent === '2');
     if (right) await page.screenshot({ path: path.join(SHOTS, `${t}_ready.png`) });
     await page.waitForFunction(() => G.phase === 'showing');
-    const r = await page.evaluate(() => ({ seen: [...new Set(log.map(l => l[0]))].join(''), ms: performance.now() - log[0][1], clean: log.every(l => l[2] === '' && l[3] === 0 && l[4] === 'ready'), hidden: document.getElementById('ready-num').hidden, off: Math.max(...log.map(l => l[5])) }));
-    check(r.off < 14, `${t}: the countdown is ${r.off} px away from the place of the word`);
+    const r = await page.evaluate(() => ({ seen: [...new Set(log.map(l => l[0]))].join(''), ms: performance.now() - log[0][1], clean: log.every(l => l[2] === '' && l[3] === 0 && l[4] === 'ready'), hidden: document.getElementById('ready-num').hidden, above: log.every(l => l[5]), moved: Math.max(...log.map(l => Math.abs(l[6] - stageTop()))) }));
+    check(r.above, `${t}: the countdown is not in its own area above the header`);
+    check(r.moved === 0, `${t}: the word box moves ${r.moved} px between the countdown and the word`);
     check(r.seen === '321' && r.ms > 1650 && r.ms < 2600 && r.clean && r.hidden, `${t}: countdown after a ${right ? 'right' : 'wrong'} answer: ${JSON.stringify(r)}`);
     await waitInput(page); await page.waitForTimeout(120);
   }
@@ -285,6 +285,44 @@ async function smooth(browser, t) {
   const looks = await page.evaluate(() => [...new Set(seen)]);
   check(looks.length === 1 && !looks[0].startsWith('rgba(0, 0, 0, 0)none'), `${t}: the feedback background changes while visible: ${looks.join(' / ')}`);
   check(await moving() <= 3, `${t}: ${await moving()} elements move while the player reads the word`);
+  await page.context().close();
+}
+
+// The header, the countdown and the microphone on every screen size
+async function gameLayout(browser, t) {
+  const page = await open(browser, t, { ...devices['iPad Pro 11'] }, true); await page.tap('.coin-frame'); await page.waitForFunction(() => G.scr === 'settings'); await page.waitForTimeout(400);
+  await page.tap('#im-mic'); await fast(page); await page.waitForTimeout(300); await page.tap('#btn-start'); await waitInput(page); await page.waitForTimeout(400);
+  await page.evaluate(() => { micLight('listening'); document.getElementById('mic-status').textContent = 'PARLA!'; document.getElementById('mic-status').classList.add('on');
+    document.getElementById('word-num').textContent = 10; document.getElementById('hud-score').textContent = '⭐ 10'; });
+  const everySize = async (what, look) => { for (const [size, [width, height]] of Object.entries(VIEWS)) {
+    await page.setViewportSize({ width, height }); await page.waitForTimeout(90); await look(`${t} ${size}, ${what}`); } };
+  const header = name => page.evaluate(() => ['CASA', 'SENTIMENTI'].map(c => { const e = document.getElementById('hud-cat'), old = e.textContent; e.textContent = c;
+    const r = x => document.querySelector(x).getBoundingClientRect(), a = r('#hud-cat'), g = r('.game-inner'), hit = b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const o = { off: Math.round(Math.abs(a.left + a.width / 2 - g.left - g.width / 2)), hit: hit(r('.hud-prog')) || hit(r('.hud-score')),
+      sides: Math.abs(r('.hud-prog').left - g.left) <= 3 && Math.abs(r('.hud-score').right - g.right) <= 3 && r('.hud-prog').height < 30 }; e.textContent = old; return o; }))
+    .then(l => check(l.every(o => o.off <= 1 && !o.hit && o.sides), `${name}: the category is not in the middle, or the texts at its sides are out of place: ${JSON.stringify(l)}`));
+  await everySize('listening', async name => {
+    await header(name);
+    const m = await page.evaluate(() => {
+      const b = document.getElementById('mic-btn'), r = b.getBoundingClientRect(), ring = getComputedStyle(b, '::after');
+      const wave = b.getAnimations({ subtree: true }).find(a => a.animationName === 'mic-ring');
+      const grow = Math.max(...wave.effect.getKeyframes().map(k => +(/scale\(([\d.]+)\)/.exec(k.transform) || [0, 1])[1]));
+      const reach = (r.height / 2 - parseFloat(ring.top) - 5) * grow - r.height / 2;      // the button has a border of 5px
+      const text = document.createRange(); text.selectNodeContents(document.getElementById('mic-status'));
+      const bottom = Math.max(...[...document.querySelectorAll('.l-box')].map(x => x.getBoundingClientRect().bottom)), low = document.getElementById('mode-switch').getBoundingClientRect().bottom;
+      return { reach, above: r.top - reach - bottom, below: text.getBoundingClientRect().top - r.bottom - reach, top: document.querySelector('.g-hud').getBoundingClientRect().top, end: innerHeight - low };
+    });
+    check(m.reach >= 12 && m.above >= 8 && m.below >= 0, `${name}: the waves touch the letters or the text: ${JSON.stringify(m)}`);
+    check(m.top >= 0 && m.end >= 0, `${name}: the game does not fit: ${JSON.stringify(m)}`);
+  });
+  await page.screenshot({ path: path.join(SHOTS, `${t}_listening_phone.png`) });
+  await page.evaluate(() => { micLight(''); G.readyMs = 3000; G.idx = 1; G.words.length = 3; getReady(); });
+  await everySize('countdown', async name => {
+    await header(name);
+    const c = await page.evaluate(() => { const r = x => document.querySelector(x).getBoundingClientRect(); return { phase: G.phase, top: r('#ready-num').top, gap: r('.g-hud').top - r('#ready-num').bottom, word: document.getElementById('word-display').textContent }; });
+    check(c.phase === 'ready' && c.top >= 0 && c.gap >= 8 && c.word === '', `${name}: ${JSON.stringify(c)}`);
+  });
+  await page.screenshot({ path: path.join(SHOTS, `${t}_countdown_phone.png`) });
   await page.context().close();
 }
 
@@ -331,17 +369,19 @@ async function longWords(browser, t) {
 }
 
 (async () => {
+  const part = (process.env.PART || '1/1').split('/').map(Number);
   const browser = process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
-  const jobs = [micOnIpad, countdown, smooth].flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
+  const jobs = [micOnIpad, countdown, smooth, gameLayout].flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
   jobs.unshift(...THEMES.map(t => () => soundAfterMic(browser, t, 'interrupted')), ...['stuck', 'dead'].map(k => () => soundAfterMic(browser, 'original', k)));
   jobs.push(...THEMES.flatMap(t => [
     () => wordLists(browser, t), () => longWords(browser, t),
     ...Object.keys(VIEWS).map(v => () => settingsLayout(browser, t, v)),
     ...['native', 'drawn', 'mic'].map(m => () => enterKey(browser, t, m)),
   ]));
-  await Promise.all(Array.from({ length: 14 }, async () => { while (jobs.length) { const j = jobs.shift(); await j().catch(e => fails.push(String(e.stack).split('\n').filter(l => /Error|reading_review/.test(l)).slice(0, 2).join(' '))); } }));
+  const mine = jobs.filter((_, i) => i % part[1] === part[0] - 1);
+  await Promise.all(Array.from({ length: Math.ceil(14 / part[1]) }, async () => { while (mine.length) { const j = mine.shift(); await j().catch(e => fails.push(String(e.stack).split('\n').filter(l => /Error|reading_review/.test(l)).slice(0, 2).join(' '))); } }));
   await browser.close();
-  console.log(`Reading game: ${passed} checks passed, ${fails.length} failed.`);
+  console.log(`Reading game${part[1] > 1 ? ' part ' + part.join('/') : ''}: ${passed} checks passed, ${fails.length} failed.`);
   fails.forEach(f => console.log(' -', f));
   process.exit(fails.length ? 1 : 0);
 })();

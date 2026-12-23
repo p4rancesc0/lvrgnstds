@@ -11,6 +11,12 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 ## landing 1.0.0 (2026-12-23)
 - First version: asks the player's name and opens the games.
 
+## reading 1.3.3 (2026-12-23)
+- 3, 2 and 1 appear in their own area at the top. The word box stays empty and still, so the player can look at the place of the word and listen.
+- The microphone button has room around it: its green waves no longer reach the letter boxes or the text below.
+- The word category is a label, exactly in the middle above the word.
+- Neon theme: the sun is dim while playing, so the instructions over it are easy to read.
+
 ## reading 1.3.2 (2026-12-23)
 - The sounds come back after the microphone: countdown, jingles and final music were silent on iPad.
 - 3, 2 and 1 now play three different notes that climb, and VIA! closes the chord. Before, 3 and 2 were the same.
