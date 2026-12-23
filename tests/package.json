@@ -1,0 +1,15 @@
+{
+  "name": "lvrgnstds-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static and live checks for the games",
+  "scripts": {
+    "test:static": "python3 static_review.py",
+    "test:live": "node live_review.js",
+    "test:landing": "node landing_review.js",
+    "test": "npm run test:static && npm run test:landing && npm run test:live"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
+}

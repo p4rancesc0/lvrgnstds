@@ -1,0 +1,133 @@
+// Checks the landing page and the player name in every game.
+//
+// Usage: node tests/landing_review.js [output_folder]     default: tests/out
+//
+// The site is served twice, from "/" (like Netlify) and from "/lvrgnstds/" (like GitHub Pages),
+// so an absolute link that only works on one of them fails here.
+// Exit code 1 if a check fails.
+
+const { chromium } = require('playwright');
+const fs = require('fs'), http = require('http'), path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const SHOTS = path.join(path.resolve(process.argv[2] || path.join(__dirname, 'out')), 'landing');
+fs.mkdirSync(SHOTS, { recursive: true });
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+const THEMES = ['original', 'neon-arcade', 'gameboy', 'snes'];
+const VIEWS = { ipadP: [820, 1180], ipadL: [1180, 745], phone: [390, 664] };
+const WIDEST = 'WWWWWWWWWWWW';      // 12 of the widest letter
+
+function serve(base) {
+  const server = http.createServer((req, res) => {
+    let p = decodeURIComponent(req.url.split('?')[0]);
+    if (!p.startsWith(base)) { res.writeHead(404).end(); return; }
+    p = path.join(ROOT, p.slice(base.length)); if (p.endsWith(path.sep) || p === ROOT) p = path.join(p, 'index.html');
+    fs.readFile(p, (err, data) => err ? res.writeHead(404).end() : res.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' }).end(data));
+  });
+  return new Promise(ok => server.listen(0, '127.0.0.1', () => ok({ server, url: `http://127.0.0.1:${server.address().port}${base}` })));
+}
+
+const fails = []; let passed = 0;
+const check = (cond, msg) => { cond ? passed++ : fails.push(msg); };
+
+async function enter(page, url, name) {
+  await page.goto(url);
+  await page.fill('#name', name); await page.click('#ask .btn');
+}
+// Horizontal overflow of the page, or text wider than its own frame
+const overflow = (page, sel) => page.evaluate(sel => {
+  const box = document.querySelector(sel).getBoundingClientRect();
+  return document.documentElement.scrollWidth > innerWidth || box.left < 0 || box.right > innerWidth;
+}, sel);
+
+async function siteCheck(browser, base) {
+  const { server, url } = await serve(base);
+  const ctx = await browser.newContext({ viewport: { width: 820, height: 1180 } });
+  const page = await ctx.newPage();
+  page.on('pageerror', e => fails.push(`${base}: JS error ${e.message}`));
+  page.on('response', r => { if (r.url().startsWith('http://127.0.0.1') && r.status() >= 400) fails.push(`${base}: ${r.status()} ${r.url()}`); });
+
+  await page.goto(url);
+  check(await page.isVisible('#ask') && !await page.isVisible('#hall'), `${base}: first visit must ask the name`);
+  await page.click('#ask .btn');
+  check(await page.isVisible('#ask'), `${base}: an empty name must not pass`);
+  await page.fill('#name', '  anna  '); await page.keyboard.press('Enter');
+  check((await page.innerText('#hall-title')) === 'CIAO ANNA!', `${base}: greeting is wrong`);
+  await page.reload();
+  check(await page.isVisible('#hall'), `${base}: the name must survive a reload`);
+
+  for (const t of THEMES) {
+    await page.click(`a[href$="${t}.html"]`);
+    check((await page.innerText('#coin-hello')).includes('CIAO ANNA!'), `${base} ${t}: start screen has no name`);
+    check((await page.innerText('.coin-title')).replace(/\s+/g, ' ') === 'ANNA LEGGE!', `${base} ${t}: title has no name`);
+    check((await page.title()) === 'Anna legge!', `${base} ${t}: page title has no name`);
+    await page.evaluate(() => showFB(true, 'LUNA'));
+    check((await page.innerText('#fb-text')) === 'BRAVO ANNA!', `${base} ${t}: praise has no name`);
+    await page.evaluate(() => { hideFB(); show('game'); });
+    check(!await page.isVisible('.home-link'), `${base} ${t}: home link must hide while playing`);
+    await page.evaluate(() => show('settings'));
+    await page.click('.home-link');
+    check(await page.isVisible('#hall'), `${base} ${t}: home link does not return to the hall`);
+  }
+
+  await page.click('a[href*="times-tables"]');
+  await page.click('text=2 Giocatori');
+  check(await page.isVisible('text="Anna"') && await page.isVisible('text="P2"'), `${base} times-tables: player 1 has no name`);
+
+  await page.goto(url); await page.click('#rename'); await page.fill('#name', 'leo'); await page.keyboard.press('Enter');
+  check((await page.innerText('#hall-title')) === 'CIAO LEO!', `${base}: rename does not work`);
+  await ctx.close(); server.close();
+}
+
+async function edgeCheck(browser) {
+  const { server, url } = await serve('/');
+  const fresh = async (view = 'phone') => { const [width, height] = VIEWS[view]; const c = await browser.newContext({ viewport: { width, height } }); return c.newPage(); };
+
+  let page = await fresh();
+  await page.goto(url + 'games/reading/original.html');
+  check((await page.innerText('#coin-hello')).includes('CIAO CAMPIONE!'), 'game opened directly must use the fallback name');
+
+  page = await fresh();
+  await enter(page, url, '<b>x</b>&"');
+  check(await page.evaluate(() => Player.get()) === 'Bxb', 'markup must be stripped from the name');
+  await page.evaluate(() => localStorage.setItem('lvrgnstds.player', '<img src=x onerror=alert(1)>'));
+  await page.reload();
+  check(await page.locator('#hall img').count() === 0, 'a tampered stored name must not become markup');
+
+  await Promise.all(Object.keys(VIEWS).map(async view => {
+    const p = await fresh(view);
+    await p.goto(url); await p.evaluate(() => document.fonts.ready); await p.screenshot({ path: path.join(SHOTS, `${view}_1ask.png`) });
+    await enter(p, url, 'Anna'); await p.screenshot({ path: path.join(SHOTS, `${view}_2hall.png`), fullPage: true });
+    const small = await p.evaluate(() => [...document.querySelectorAll('#hall *')].filter(e => e.childElementCount === 0 && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 14).length);
+    check(small === 0, `${view}: ${small} texts below 14px in the hall`);
+    const low = await p.evaluate(() => [...document.querySelectorAll('#hall a, #hall button')].filter(e => e.getBoundingClientRect().height < 44).length);
+    check(low === 0, `${view}: ${low} touch targets below 44px`);
+
+    await p.click('#rename'); await p.fill('#name', WIDEST); await p.keyboard.press('Enter');
+    check(!await overflow(p, '#hall-title'), `${view}: long name overflows the hall`);
+    for (const t of THEMES) {
+      await p.goto(`${url}games/reading/${t}.html`); await p.evaluate(() => document.fonts.ready);
+      const wide = await p.evaluate(() => {
+        const frame = document.querySelector('.coin-frame').getBoundingClientRect(), name = document.getElementById('coin-name').getBoundingClientRect();
+        return Math.round(Math.max(frame.left - name.left, name.right - frame.right));
+      });
+      check(wide <= 0, `${view} ${t}: long name leaves the frame by ${wide}px`);
+      await p.screenshot({ path: path.join(SHOTS, `${view}_long_${t}.png`) });
+      await p.evaluate(() => { showFB(true, 'LUNA'); return Promise.all(document.getElementById('fb-text').getAnimations().map(a => a.finished)); });
+      check(!await overflow(p, '#fb-text'), `${view} ${t}: long name overflows the praise`);
+    }
+    await p.goto(url + 'games/times-tables/index.html'); await p.click('text=2 Giocatori');
+    check(!await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), `${view} times-tables: long name overflows`);
+    await p.screenshot({ path: path.join(SHOTS, `${view}_long_times-tables.png`) });
+  }));
+  server.close();
+}
+
+(async () => {
+  const browser = await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
+  await Promise.all([siteCheck(browser, '/'), siteCheck(browser, '/lvrgnstds/'), edgeCheck(browser)]);
+  await browser.close();
+  console.log(`Landing page and player name: ${passed} checks passed, ${fails.length} failed.`);
+  fails.forEach(f => console.log(' -', f));
+  process.exit(fails.length ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
