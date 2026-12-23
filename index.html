@@ -64,6 +64,16 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline:4px solid v
 }
 #name.shake { animation:shake .3s; }
 @keyframes shake { 25% { transform:translateX(-8px); } 75% { transform:translateX(8px); } }
+
+/* Pick a cheer: radio buttons that look like arcade buttons */
+.cheers { border:0; margin-top:24px; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.cheers legend { width:100%; margin-bottom:12px; font-size:19px; }
+.cheers label { position:relative; cursor:pointer; }
+.cheers input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.cheers span { display:grid; place-items:center; min-height:60px; padding:8px 2px; font-family:var(--arc); font-size:clamp(12px,3.2vw,16px); color:var(--soft); background:var(--panel); border:3px solid var(--line); border-radius:8px; }
+.cheers input:checked + span { color:#06221f; background:var(--teal); border-color:var(--ink); }
+.cheers input:focus-visible + span { outline:4px solid var(--ink); outline-offset:3px; }
+
 #ask .btn { width:100%; margin-top:20px; font-size:20px; }
 .note { margin-top:20px; font-size:16px; color:var(--soft); }
 
@@ -109,8 +119,14 @@ header p { margin-top:8px; font-size:20px; color:var(--soft); }
     <div class="invader" aria-hidden="true">👾</div>
     <h1><label for="name">CIAO!<br>COME TI CHIAMI?</label></h1>
     <input id="name" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+    <fieldset class="cheers">
+      <legend>Quando vinci, cosa vuoi sentire?</legend>
+      <label><input type="radio" name="cheer" value="grande"><span>GRANDE!</span></label>
+      <label><input type="radio" name="cheer" value="bravo"><span>BRAVO!</span></label>
+      <label><input type="radio" name="cheer" value="brava"><span>BRAVA!</span></label>
+    </fieldset>
     <button class="btn" type="submit">▶ ENTRA</button>
-    <p class="note">🔒 Il nome resta solo su questo dispositivo.</p>
+    <p class="note">🔒 Resta tutto solo su questo dispositivo.</p>
   </form>
 
   <div id="hall" hidden>
@@ -136,12 +152,12 @@ header p { margin-top:8px; font-size:20px; color:var(--soft); }
       <section class="game">
         <div class="art art-dice" aria-hidden="true"><span>🦊</span><span>🎲</span><span>🏰</span></div>
         <h2>IL GIRO DELLE TABELLINE</h2>
-        <p>Tira il dado, rispondi e arriva per primo al castello. Da soli o in due.</p>
+        <p>Tira il dado, rispondi e corri fino al castello. Si gioca in 1 o in 2.</p>
         <a class="btn" href="games/times-tables/index.html">▶ GIOCA</a>
       </section>
     </div>
 
-    <button class="rename" id="rename" type="button">✏️ Cambia nome</button>
+    <button class="rename" id="rename" type="button">✏️ Cambia nome o tifo</button>
   </div>
 
 </main>
@@ -153,6 +169,7 @@ function showAsk() {
   el('hall').hidden = true;
   el('ask').hidden = false;
   el('name').value = Player.get();
+  document.querySelector(`[name=cheer][value=${Player.cheerId()}]`).checked = true;
 }
 
 function showHall() {
@@ -167,6 +184,7 @@ el('name').maxLength = Player.MAX;
 el('ask').addEventListener('submit', e => {
   e.preventDefault();
   if (Player.set(el('name').value)) {
+    Player.setCheer(document.querySelector('[name=cheer]:checked').value);
     el('name').blur();            // closes the on-screen keyboard
     showHall();
     scrollTo(0, 0);

@@ -94,7 +94,7 @@ function App(){
     const r=R.current;if(!q||r.phase!=='ask'||(r.mode===1&&r.cur===1))return;
     const v=parseInt(inp);if(isNaN(v)||!inp)return;
     setPhase('end');R.current.phase='end';const player=r.cur;
-    if(v===q.sq.ans){sfx.ok();flash_('✅ Giusto! Bravissimo!');setTimeout(()=>{setQ(null);endTurn(1-player);},1600);}
+    if(v===q.sq.ans){sfx.ok();flash_(`✅ Giusto! ${player===0?Player.cheer().great:'Fantastico!'}`);setTimeout(()=>{setQ(null);endTurn(1-player);},1600);}
     else{sfx.no();flash_('❌ Sbagliato — torna indietro');setTimeout(()=>{const np=[...R.current.pos];np[player]=q.from;setPos(np);R.current.pos=np;setQ(null);endTurn(1-player);},1600);}
   };
   const useH=()=>{const r=R.current;if(r.hints[r.cur]<=0||hintShow)return;const nh=[...r.hints];nh[r.cur]--;setHints(nh);R.current.hints=nh;setHintShow(true);};
@@ -118,8 +118,8 @@ function App(){
       <TerrainStrip/>
       <a href="../../index.html" style={{...btnBase(P.sand,P.brown,P.tan,P.tan),textDecoration:'none'}}>🏠 Sala giochi</a>
       <div style={{display:'flex',flexDirection:'column',gap:10,width:'100%',maxWidth:380}}>
-        <button onClick={()=>startGame(1)} style={{...btnBase(P.meadow,P.dG,P.mG,P.mG),textAlign:'center',width:'100%',padding:'16px 20px',fontSize:17}}>🤖 1 Giocatore &nbsp;<span style={{fontSize:13,fontWeight:600,color:'#4F8A5C'}}>vs CPU</span></button>
-        <button onClick={()=>startGame(2)} style={{...btnBase(P.gold,P.goldD,P.goldS,P.goldS),textAlign:'center',width:'100%',padding:'16px 20px',fontSize:17}}>👥 2 Giocatori &nbsp;<span style={{fontSize:13,fontWeight:600}}>stesso schermo</span></button>
+        <button onClick={()=>startGame(1)} style={{...btnBase(P.meadow,P.dG,P.mG,P.mG),textAlign:'center',width:'100%',padding:'16px 20px',fontSize:17}}>🤖 Gioca in 1 &nbsp;<span style={{fontSize:13,fontWeight:600,color:'#4F8A5C'}}>vs CPU</span></button>
+        <button onClick={()=>startGame(2)} style={{...btnBase(P.gold,P.goldD,P.goldS,P.goldS),textAlign:'center',width:'100%',padding:'16px 20px',fontSize:17}}>👥 Gioca in 2 &nbsp;<span style={{fontSize:13,fontWeight:600}}>stesso schermo</span></button>
       </div>
       <div style={{width:'100%',maxWidth:380,background:P.sand,border:`2px solid ${P.tan}`,borderRadius:20,padding:'18px 22px'}}>
         <div style={{fontSize:17,fontWeight:900,color:P.brown,marginBottom:14,paddingBottom:11,borderBottom:`1.5px solid ${P.tan}`}}>📋 Come si gioca</div>

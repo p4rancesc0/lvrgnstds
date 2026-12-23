@@ -51,7 +51,8 @@ async function siteCheck(browser, base) {
   check(await page.isVisible('#ask') && !await page.isVisible('#hall'), `${base}: first visit must ask the name`);
   await page.click('#ask .btn');
   check(await page.isVisible('#ask'), `${base}: an empty name must not pass`);
-  await page.fill('#name', '  anna  '); await page.keyboard.press('Enter');
+  check(await page.isChecked('[value=grande]'), `${base}: the neutral cheer must be the default`);
+  await page.fill('#name', '  anna  '); await page.check('[value=brava]', { force: true }); await page.press('#name', 'Enter');
   check((await page.innerText('#hall-title')) === 'CIAO ANNA!', `${base}: greeting is wrong`);
   await page.reload();
   check(await page.isVisible('#hall'), `${base}: the name must survive a reload`);
@@ -62,7 +63,7 @@ async function siteCheck(browser, base) {
     check((await page.innerText('.coin-title')).replace(/\s+/g, ' ') === 'ANNA LEGGE!', `${base} ${t}: title has no name`);
     check((await page.title()) === 'Anna legge!', `${base} ${t}: page title has no name`);
     await page.evaluate(() => showFB(true, 'LUNA'));
-    check((await page.innerText('#fb-text')) === 'BRAVO ANNA!', `${base} ${t}: praise has no name`);
+    check((await page.innerText('#fb-text')) === 'BRAVA ANNA!', `${base} ${t}: praise has no name`);
     await page.evaluate(() => { hideFB(); show('game'); });
     check(!await page.isVisible('.home-link'), `${base} ${t}: home link must hide while playing`);
     await page.evaluate(() => show('settings'));
@@ -71,10 +72,12 @@ async function siteCheck(browser, base) {
   }
 
   await page.click('a[href*="times-tables"]');
-  await page.click('text=2 Giocatori');
+  await page.click('text=Gioca in 2');
   check(await page.isVisible('text="Anna"') && await page.isVisible('text="P2"'), `${base} times-tables: player 1 has no name`);
 
-  await page.goto(url); await page.click('#rename'); await page.fill('#name', 'leo'); await page.keyboard.press('Enter');
+  await page.goto(url); await page.click('#rename');
+  check(await page.isChecked('[value=brava]'), `${base}: the cheer is not remembered`);
+  await page.fill('#name', 'leo'); await page.keyboard.press('Enter');
   check((await page.innerText('#hall-title')) === 'CIAO LEO!', `${base}: rename does not work`);
   await ctx.close(); server.close();
 }
@@ -85,7 +88,14 @@ async function edgeCheck(browser) {
 
   let page = await fresh();
   await page.goto(url + 'games/reading/original.html');
-  check((await page.innerText('#coin-hello')).includes('CIAO CAMPIONE!'), 'game opened directly must use the fallback name');
+  check((await page.innerText('#coin-hello')).includes('CIAO SUPERSTAR!'), 'game opened directly must use the fallback name');
+
+  await page.evaluate(() => showFB(true, 'LUNA'));
+  check((await page.innerText('#fb-text')) === 'GRANDE SUPERSTAR!', 'game opened directly must use the neutral cheer');
+  const cheers = await page.evaluate(() => Object.keys(Player.CHEERS).map(id => { Player.setCheer(id); G.words = Array(10); G.score = 10; G.results = []; showFinal(); return document.getElementById('fin-msg').textContent; }));
+  check(cheers.join() === '🏆 PERFETTO! Che partita perfetta!,🏆 PERFETTO! Sei un campione!,🏆 PERFETTO! Sei una campionessa!', `final messages are wrong: ${cheers}`);
+  await page.evaluate(() => { localStorage.setItem('lvrgnstds.cheer', 'constructor'); });
+  check(await page.evaluate(() => Player.cheerId()) === 'grande', 'an unknown stored cheer must fall back');
 
   page = await fresh();
   await enter(page, url, '<b>x</b>&"');
@@ -116,7 +126,7 @@ async function edgeCheck(browser) {
       await p.evaluate(() => { showFB(true, 'LUNA'); return Promise.all(document.getElementById('fb-text').getAnimations().map(a => a.finished)); });
       check(!await overflow(p, '#fb-text'), `${view} ${t}: long name overflows the praise`);
     }
-    await p.goto(url + 'games/times-tables/index.html'); await p.click('text=2 Giocatori');
+    await p.goto(url + 'games/times-tables/index.html'); await p.click('text=Gioca in 2');
     check(!await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), `${view} times-tables: long name overflows`);
     await p.screenshot({ path: path.join(SHOTS, `${view}_long_times-tables.png`) });
   }));

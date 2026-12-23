@@ -340,7 +340,7 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
 
 <!-- ══ COUNTDOWN ══════════════════════════════ -->
 <div id="screen-countdown" class="screen">
-  <div class="cd-label">PRONTI?</div>
+  <div class="cd-label">SI PARTE!</div>
   <div class="cd-num" id="cd-num">3</div>
 </div>
 
@@ -997,7 +997,7 @@ function showFB(ok, word){
   if(ok){
     layer.className='show fb-ok';
     el('fb-icon').textContent='⭐';
-    el('fb-text').textContent=`BRAVO ${Player.upper()}!`;
+    el('fb-text').textContent=`${Player.cheer().word.toUpperCase()} ${Player.upper()}!`;
     el('fb-text').style.color='#55efc4';
   } else {
     layer.className='show fb-err';
@@ -1114,11 +1114,11 @@ function showFinal(){
   const stars=s===tot?5:s>=tot*.8?4:s>=tot*.6?3:s>=tot*.4?2:1;
   el('fin-stars').textContent='⭐'.repeat(stars);
   const pct=s/tot;
-  const msg = pct===1    ? '🏆 PERFETTO! Sei un campione!' :
+  const msg = pct===1    ? `🏆 PERFETTO! ${Player.cheer().perfect}` :
               pct>=0.9   ? '🎉 Quasi perfetto!' :
               pct>=0.8   ? '🌟 Ottimo!' :
               pct>=0.7   ? '👍 Molto bene!' :
-              pct>=0.6   ? `😄 Bravo ${Player.name()}!` :
+              pct>=0.6   ? `😄 ${Player.cheer().word} ${Player.name()}!` :
               pct>=0.5   ? '💪 Bene!' :
               pct>=0.4   ? '🙂 Quasi! Riprova!' :
               pct>=0.3   ? '🌱 Stai crescendo!' :
