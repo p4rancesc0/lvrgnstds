@@ -74,7 +74,7 @@ async function siteCheck(browser, base) {
   }
 
   await page.click('a[href*="times-tables"]');
-  await page.click('text=Gioca in 2');
+  await page.click('text=Gioca in 2', { timeout: 25000 });     // this page still loads React from a CDN
   check(await page.isVisible('text="Anna"') && await page.isVisible('text="P2"'), `${base} times-tables: player 1 has no name`);
 
   await page.goto(url); await page.click('#rename');

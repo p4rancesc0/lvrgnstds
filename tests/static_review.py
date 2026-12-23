@@ -9,7 +9,7 @@ difficulty-rule violations, how many words each category has per level, and
 font sizes computed at 390/820/1180 px.
 
 Exit code 1 on a blocking error (invalid JS, unbalanced CSS, duplicate ids,
-word bank different between themes). Everything else is a warning.
+broken word bank). Everything else is a warning.
 """
 import re, subprocess, sys, os, tempfile, unicodedata
 from collections import Counter, defaultdict
@@ -26,7 +26,6 @@ def strip(s):
 def read(s):
     return open(os.path.join(D, s + '.html'), encoding='utf-8').read()
 
-BANK_RE = r"\{ w:'([^']+)', cat:'([a-z]+)', diff:(\d) \}"
 
 # ── 1. integrity and key features ─────────────────────────────────────
 print("=== 1. INTEGRITY AND KEY FEATURES ===")
@@ -80,12 +79,14 @@ for s in SKINS:
 
 # ── 3. word bank ──────────────────────────────────────────────────────
 print("\n=== 3. WORD BANK ===")
-bank = re.findall(BANK_RE, read('original'))
-same = all(re.findall(BANK_RE, read(s)) == bank for s in SKINS)
-if not same:
-    blocking.append("BANK differs between themes: it must be identical in all 4 files")
-print("Words:", len(bank), "| identical in all 4 files:", same)
-print("Duplicates:", [w for w, c in Counter(w for w, _, _ in bank).items() if c > 1] or 'none')
+src = open(os.path.join(D, 'words.js'), encoding='utf-8').read()
+bank = [(w, cat, lvl) for cat, body in re.findall(r"^  (\w+): \{\n(.*?)^  \},", src, re.S | re.M)
+        for lvl, ws in re.findall(r"(\d): `([^`]*)`", body) for w in ws.split()]
+dups = [w for w, c in Counter(w for w, _, _ in bank).items() if c > 1]
+odd = [w for w, _, _ in bank if not re.fullmatch(r'[A-ZÀÈÉÌÒÙ]{2,10}', w)]
+if not bank or dups or odd:
+    blocking.append(f"words.js: {len(bank)} words, duplicates {dups}, not 2-10 capital letters {odd}")
+print("Words:", len(bank), "| duplicates:", dups or 'none')
 cats = sorted(set(c for _, c, _ in bank))
 tab = defaultdict(lambda: defaultdict(int))
 for w, c, d in bank:
@@ -112,7 +113,7 @@ for w, c, d in bank:
     if d == 1 and re.search(r'[AEIOU]{2}', strip(w)): issues['d1 with diphthong/hiatus (not CV-CV)'].append(w)
     if d in (1, 2) and syllables(w) >= 3: issues['d1/d2 but ≥3 syllables (estimate)'].append(f"{w}(d{d})")
     if d == 3 and syllables(w) <= 2: issues['d3 but 2 syllables (estimate)'].append(w)
-    if len(w) >= 9: issues['≥9 letters (boxes wrap to two rows)'].append(w)
+    if len(w) >= 9: issues['≥9 letters (small boxes on a phone)'].append(w)
 for k, v in issues.items():
     print(f"- {k} [{len(v)}]: {', '.join(v)}")
 

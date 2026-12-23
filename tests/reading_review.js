@@ -159,9 +159,11 @@ async function micOnIpad(browser, t) {
 
 async function longWords(browser, t) {
   const page = await open(browser, t, { viewport: { width: 390, height: 664 } }); await toSettings(page);
-  await page.evaluate(() => { show('game'); G.cword = 'CAMMINARE'; showInput('CAMMINARE'); });
+  const word = await page.evaluate(() => { const w = BANK.reduce((a, b) => b.w.length > a.w.length ? b : a).w; show('game'); G.cword = w; showInput(w); updateBoxes(w); return w; });
   const rows = await page.evaluate(() => new Set([...document.querySelectorAll('.l-box')].map(b => Math.round(b.getBoundingClientRect().top))).size);
-  check(rows === 1, `${t}: a 9-letter word takes ${rows} rows on a phone`);
+  const cut = await page.evaluate(() => [...document.querySelectorAll('.l-box')].some(b => b.scrollWidth > b.clientWidth + 1) || document.documentElement.scrollWidth > innerWidth);
+  check(rows === 1 && !cut, `${t}: ${word} takes ${rows} rows on a phone, cut: ${cut}`);
+  await page.screenshot({ path: path.join(SHOTS, `${t}_long_word.png`) });
   await page.context().close();
 }
 
