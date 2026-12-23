@@ -55,6 +55,23 @@ git checkout reading-v1.2.0 -- games/reading shared
 
 Then give it a new version and publish it.
 
+## How a change goes online
+
+1. Open an issue that says what is wrong or what is missing.
+2. Work on a branch that starts with the issue number, such as `12-louder-jingle`.
+3. Give the changed parts a new version, describe it in `CHANGELOG.md`, and run the tests.
+4. Push the branch and open a pull request with `Closes #12` in its text.
+5. Bring the branch into `main` and publish:
+
+```bash
+git switch main
+git merge --ff-only 12-louder-jingle
+python3 tools/release.py publish
+```
+
+`publish` refuses a change without an open pull request. When `main` arrives on GitHub, the pull request
+becomes merged and the issue closes. Do not use the merge button: it would go online without the tag and the release.
+
 ## Tests
 
 ```bash

@@ -9,9 +9,10 @@ Each part of the site has its own x.y.z version, shown on its pages:
   python3 tools/release.py publish             tag, create the GitHub releases, then push main
 
 `publish` pushes main last, because a push to main updates the live site.
+It needs an open pull request with the same last commit. GitHub marks it as merged when main arrives.
 It can be run again if it stops halfway.
 """
-import re, subprocess, sys
+import json, re, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -87,6 +88,13 @@ def bump(part, version):
     print(f'{part} is now {version}. Describe it in CHANGELOG.md.')
 
 
+def open_pull_request():
+    """Number of the open pull request that ends with the current commit, or None."""
+    head = run('git', 'rev-parse', 'HEAD').stdout.strip()
+    found = run('gh', 'pr', 'list', '--base', 'main', '--state', 'open', '--limit', '100', '--json', 'number,headRefOid').stdout
+    return next((p['number'] for p in json.loads(found) if p['headRefOid'] == head), None)
+
+
 def publish():
     versions, errors = check()
     if run('git', 'branch', '--show-current').stdout.strip() != 'main':
@@ -96,6 +104,8 @@ def publish():
     run('git', 'fetch', '--tags', 'origin')
     if run('git', 'merge-base', '--is-ancestor', 'origin/main', 'HEAD', ok=True).returncode:
         errors.append('origin/main has commits that are missing here')
+    if run('git', 'diff', '--quiet', 'origin/main', 'HEAD', ok=True).returncode and not open_pull_request():
+        errors.append('no open pull request ends with this commit: push the branch and open one')
     if errors:
         sys.exit('NOT PUBLISHED\n- ' + '\n- '.join(errors))
     for part, version in versions.items():
