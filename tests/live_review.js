@@ -111,7 +111,7 @@ async function run(skin, view, fullGame) {
   R.word2 = await playOne(false, '4');
 
   if (fullGame) {
-    await page.evaluate(() => { G.dt = 0.3; });
+    await page.evaluate(() => { G.dt = 0.3; G.readyMs = 60; });
     const deadline = Date.now() + 120000;
     while (await page.evaluate(() => G.scr) !== 'final' && Date.now() < deadline) {
       if (await page.evaluate(() => G.phase) === 'input') {

@@ -4,9 +4,18 @@
      'mic'    = microphone only (Italian speech recognition, see shared/mic.js) */
 'use strict';
 
-function setInputMode(m){
+let chosenMode = 'native';          // picked in the settings; G.im can differ after a switch during the game
+
+function useMode(m){
   G.im = m;
   document.body.dataset.im = m;
+  // whoever chose the microphone can go to the keyboard and back at any time
+  el('mode-switch').hidden = chosenMode !== 'mic';
+  el('mode-switch').textContent = m === 'mic' ? '🔤 USA LA TASTIERA' : '🎤 TORNA AL MICROFONO';
+}
+function setInputMode(m){
+  chosenMode = m;
+  useMode(m);
   document.querySelectorAll('.im-pill').forEach(p => p.classList.toggle('active', p.dataset.im === m));
   el('mic-check').hidden = m !== 'mic';
 }
@@ -15,6 +24,7 @@ document.querySelectorAll('.im-pill').forEach(p => {
     if(p.classList.contains('unavailable')) return;
     Mic.cancel();
     setInputMode(p.dataset.im);
+    if(G.im === 'mic') Mic.prepare();
   });
 });
 if(!Mic.supported){
@@ -77,24 +87,25 @@ const MIC_PROMPT = "Tocca il microfono e di' la parola";
 function micStatus(msg, kind){
   el('mic-status').textContent = msg || '';
   el('mic-status').className = 'mic-status' + (kind ? ' ' + kind : '');
-  el('mic-fallback').hidden = kind !== 'err';     // there is always a way out
 }
-function micListening(on){
-  el('mic-btn').classList.toggle('listening', !!on);
-  el('mic-btn').setAttribute('aria-pressed', on ? 'true' : 'false');
+// '' = off, 'opening' = tapped but not listening yet, 'listening' = the device really hears
+function micLight(state){
+  el('mic-btn').classList.toggle('opening', state === 'opening');
+  el('mic-btn').classList.toggle('listening', state === 'listening');
+  el('mic-btn').setAttribute('aria-pressed', state ? 'true' : 'false');
 }
-function micAbort(){ Mic.cancel(); micListening(false); }
+function micAbort(){ Mic.cancel(); micLight(''); }
 
 // called every time the input phase of a word begins
 function imPrepareInput(){
   micAbort();
-  if(G.im === 'mic') micStatus(MIC_PROMPT);
+  if(G.im === 'mic'){ micStatus(MIC_PROMPT); Mic.prepare(); }
 }
 
 const words = text => stripAccents(text.toUpperCase()).replace(/[^A-Z\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
 
 function micHeard(guesses){
-  micListening(false);
+  micLight('');
   if(G.phase !== 'input' || G.im !== 'mic') return;
   const target = stripAccents(G.cword.toUpperCase());
   const lists = guesses.map(words).filter(ws => ws.length);
@@ -109,7 +120,7 @@ function micHeard(guesses){
 }
 
 function micFailed(code){
-  micListening(false);
+  micLight('');
   const { kid, adult } = Mic.explain(code);
   micStatus(adult ? kid + '\n' + adult : kid, 'err');
 }
@@ -117,11 +128,10 @@ function micFailed(code){
 el('mic-btn').addEventListener('click', () => {
   if(G.phase !== 'input' || G.im !== 'mic' || Mic.listening()) return;
   G.typed = ''; updateBoxes('');
-  micListening(true);
-  micStatus('Preparati…');
+  micLight('opening');
+  micStatus('Aspetta…');
   Mic.listen({
-    prompt: 'Tocca a te!',
-    onReady: () => micStatus("Sto ascoltando… di' la parola!"),
+    onOpen: () => { micLight('listening'); micStatus('PARLA!', 'on'); },
     onHeard: micHeard,
     onFail: micFailed,
   });
@@ -129,12 +139,13 @@ el('mic-btn').addEventListener('click', () => {
 el('btn-confirm').addEventListener('click', () => {
   if(G.im === 'mic' && G.phase === 'input' && !G.typed && !Mic.listening()) micStatus(MIC_PROMPT, 'err');
 });
-el('mic-fallback').addEventListener('click', () => {
-  micAbort();
-  setInputMode('drawn');
-  setPhaseLbl('✏️ SCRIVI LA PAROLA CHE HAI VISTO!', 'input');
-  G.typed = ''; updateBoxes('');
+el('mode-switch').addEventListener('click', () => {
+  if(G.phase !== 'input') return;
+  useMode(G.im === 'mic' ? 'drawn' : 'mic');
+  showInput(G.cword);                                 // same word, empty boxes
 });
+// a new game starts in the mode picked in the settings
+el('btn-start').addEventListener('click', () => { useMode(chosenMode); if(G.im === 'mic') Mic.prepare(); }, true);
 
 /* ── microphone test in the settings: find permission problems before the game, not during it ── */
 (function micCheck(){
@@ -145,12 +156,12 @@ el('mic-fallback').addEventListener('click', () => {
 
   function tryIt(){
     btn.disabled = true;
-    report('Preparati…');
+    report('Aspetta…');
     Mic.listen({
-      prompt: 'Dimmi: ciao!',
-      onReady: () => report("Sto ascoltando… di' CIAO!"),
-      onHeard: g => { btn.disabled = false; btn.textContent = TRY; report('✅ Ti sento! Hai detto: ' + (g[0] || '…').toUpperCase(), true); },
+      onOpen: () => { btn.classList.add('listening'); report("PARLA! Di': CIAO"); },
+      onHeard: g => { btn.classList.remove('listening'); btn.disabled = false; btn.textContent = TRY; report('✅ Ti sento! Hai detto: ' + (g[0] || '…').toUpperCase(), true); },
       onFail: (code, detail) => {
+        btn.classList.remove('listening');
         btn.disabled = false;
         const { kid, adult } = Mic.explain(code);
         report(adult ? kid + '\n' + adult : kid.replace('Tocca il microfono e riprova!', 'Riprova!'), false, `(${code}${detail ? ': ' + detail : ''})`);
@@ -168,5 +179,5 @@ el('mic-fallback').addEventListener('click', () => {
     else report(Mic.explain(answer === 'missing' ? 'audio-capture' : 'not-allowed').adult, false, `(getUserMedia: ${answer})`);
   }
   btn.addEventListener('click', () => next === 'allow' ? allow() : tryIt());
-  el('btn-start').addEventListener('click', () => { Mic.cancel(); btn.disabled = false; report(''); }, true);
+  el('btn-start').addEventListener('click', () => { Mic.cancel(); btn.classList.remove('listening'); btn.disabled = false; report(''); }, true);
 })();

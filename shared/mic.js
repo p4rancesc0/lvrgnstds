@@ -5,8 +5,10 @@
    1. WebKit bug 321436 (iOS/iPadOS 27): only the first listening session works, the next ones hear nothing.
       https://bugs.webkit.org/show_bug.cgi?id=321436
       The workaround reported there needs both of these:
-        - a short spoken phrase right before each session, then start() when the phrase ends;
+        - the device speaks a short phrase between one session and the next;
         - a session is never cut with stop() or abort(): it ends by itself.
+      Here the phrase has volume 0 and is spoken early, as soon as a session ends and when prepare() is called.
+      Nobody hears it, and the microphone opens as soon as the player taps.
    2. The browser app itself (Chrome, for example) needs the microphone and speech recognition permissions
       of the iPad, on top of the permission for this site. explain() tells the two cases apart. */
 (() => {
@@ -21,25 +23,34 @@
   const sleep = ms => new Promise(ok => setTimeout(ok, ms));
   let current = null;                   // the session the game is waiting for
   let lastEnded = Promise.resolve();    // resolves when the last recognizer has really stopped
+  let open = false;                     // a recognizer is running
+  let phrase = Promise.resolve();       // resolves when the last silent phrase is over
 
-  function say(text) {
+  function silentPhrase() {
     return new Promise(ok => {
       const synth = window.speechSynthesis;
       if (!synth || !window.SpeechSynthesisUtterance) return ok();
       synth.cancel();                   // a phrase that never ended would block the queue
-      const u = say.keep = new SpeechSynthesisUtterance(text);   // keep a reference, or 'end' may never fire
-      u.lang = 'it-IT';
-      const timer = setTimeout(() => { synth.cancel(); ok(); }, 3500);
+      const u = silentPhrase.keep = new SpeechSynthesisUtterance('a');   // keep a reference, or 'end' may never fire
+      u.lang = 'it-IT'; u.volume = 0; u.rate = 2;
+      const timer = setTimeout(() => { synth.cancel(); ok(); }, 1200);
       u.onend = u.onerror = () => { clearTimeout(timer); ok(); };
       synth.speak(u);
     });
   }
 
+  /* Get the microphone ready before the player needs it. Call it once from a tap, because iOS allows the first
+     phrase only there, and then whenever the player is about to speak. If a recognizer is still running,
+     the phrase is spoken when it ends. */
+  function prepare() {
+    if (isIOS && API && !open) phrase = silentPhrase();
+  }
+
   /* Listen once. Call it from a tap. Exactly one of onHeard / onFail is called, unless cancel() comes first.
-       onReady()             the microphone is open: speak now
+       onOpen()              the microphone is really open: speak now
        onHeard(guesses)      list of possible transcripts, best first
        onFail(code, detail)  see explain() */
-  async function listen({ prompt, onReady, onHeard, onFail }) {
+  async function listen({ onOpen, onHeard, onFail }) {
     cancel();
     const me = current = {};
     const active = () => current === me;
@@ -51,23 +62,34 @@
     };
 
     if (isIOS) {
-      await Promise.all([say(prompt), Promise.race([lastEnded, sleep(3000)])]);
+      // usually both are already over, and the microphone opens at once
+      await Promise.race([lastEnded.then(() => phrase), sleep(1500)]);
+      if (active() && open) await silentPhrase();   // the last recognizer hangs: speaking now is all that is left
       if (!active()) return;
     }
 
     const rec = me.rec = new API();
     rec.lang = 'it-IT'; rec.continuous = false; rec.interimResults = false; rec.maxAlternatives = 5;
     lastEnded = new Promise(ok => {
-      rec.onend = () => { ok(); finish(onFail, 'no-speech', ''); };   // after a result this does nothing
+      rec.onend = () => {
+        open = false;
+        prepare();
+        ok();
+        finish(onFail, 'no-speech', '');          // after a result this does nothing
+      };
     });
+    // start() returns long before the device listens (2 seconds the first time on an iPad)
+    rec.onaudiostart = rec.onspeechstart = () => {
+      if (active() && !me.opened) { me.opened = true; onOpen(); }
+    };
     rec.onresult = e => {
       const last = e.results[e.results.length - 1];
       finish(onHeard, Array.from(last, r => String(r.transcript || '')));
     };
     // On iOS a deaf session ends with 'aborted' although nobody aborted it
     rec.onerror = e => finish(onFail, e.error === 'aborted' ? 'no-speech' : e.error || 'unknown', e.message || '');
-    try { rec.start(); } catch (err) { finish(onFail, 'start-failed', String(err && err.message || err)); return; }
-    onReady();
+    open = true;
+    try { rec.start(); } catch (err) { open = false; lastEnded = Promise.resolve(); finish(onFail, 'start-failed', String(err && err.message || err)); return; }
     me.timer = setTimeout(() => {
       if (isIOS) finish(onFail, 'deaf', '');
       else try { rec.stop(); } catch { /* already stopped */ }
@@ -121,5 +143,5 @@
     }
   }
 
-  window.Mic = { supported: !!API, isIOS, listen, cancel, listening: () => !!current, askPermission, needsPermission, explain };
+  window.Mic = { supported: !!API, isIOS, prepare, listen, cancel, listening: () => !!current, askPermission, needsPermission, explain };
 })();

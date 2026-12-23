@@ -3,7 +3,7 @@
 // Usage: node tests/reading_review.js [output_folder]     default: tests/out
 //
 // The microphone is a fake that copies the iPadOS 27 bug (WebKit bug 321436): after the first session it hears
-// nothing, unless a phrase was spoken just before and no session was ever cut.
+// nothing, unless a phrase was spoken after it and no session was ever cut. It opens 300 ms after start().
 // A pass here does not replace a test on a real iPad.
 // Exit code 1 if a check fails.
 
@@ -19,28 +19,30 @@ const fails = []; let passed = 0;
 const check = (cond, msg) => { cond ? passed++ : fails.push(msg); };
 
 const FAKE_MIC = () => {
-  const m = window.fakeMic = { cuts: 0, sessions: 0, phrases: 0, fresh: false, error: null, answer: null, permission: 'granted', asked: 0 };
+  const m = window.fakeMic = { cuts: 0, sessions: 0, phrases: 0, fresh: false, error: null, answer: null, permission: 'granted', asked: 0, loud: 0, running: 0 };
   class Rec {
     start() {
       m.sessions++;
       const deaf = m.cuts > 0 || (m.sessions > 1 && !m.fresh);
-      m.fresh = false; this.on = true;
+      m.fresh = false; this.on = true; m.running++; m.lastStart = performance.now();
+      setTimeout(() => { if (this.on && !m.error) { m.hears = true; this.onaudiostart?.(); } }, 300);
       setTimeout(() => {
         if (!this.on) return;
         if (m.error) { this.onerror?.({ error: m.error, message: 'fake' }); this.end(); return; }
         if (deaf) return;                                   // no result, no error, no end
+        m.hears = false;
         const text = m.answer ?? G.cword.toLowerCase();
         this.onresult?.({ results: [Object.assign([{ transcript: text }], { isFinal: true })] });
         setTimeout(() => this.end(), 60);
-      }, 80);
+      }, 700);
     }
-    end() { if (this.on) { this.on = false; this.onend?.(); } }
+    end() { if (this.on) { this.on = false; m.running--; this.onend?.(); } }
     stop() { if (this.on) { m.cuts++; this.end(); } }
     abort() { this.stop(); }
   }
   window.SpeechRecognition = window.webkitSpeechRecognition = Rec;
   window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
-  Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { setTimeout(() => { m.phrases++; m.fresh = true; u.onend?.(); }, 60); } } });
+  Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { if (u.volume !== 0) m.loud++; const quiet = !m.running; setTimeout(() => { m.phrases++; if (quiet) m.fresh = true; u.onend?.(); }, 60); } } });
   Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => { m.asked++; if (m.permission !== 'granted') throw Object.assign(new Error('no'), { name: 'NotAllowedError' }); return { getTracks: () => [{ stop() {} }] }; } } });
 };
 
@@ -133,27 +135,88 @@ async function micOnIpad(browser, t) {
   check((await testMic()).includes('Ti sento'), `${t}: the microphone test does not pass`);
   await page.screenshot({ path: path.join(SHOTS, `${t}_mic_test.png`) });
 
-  await page.evaluate(() => { fakeMic.answer = null; }); await fast(page); await page.tap('#btn-start');
+  await page.evaluate(() => { fakeMic.answer = null; G.readyMs = 60; }); await fast(page); await page.tap('#btn-start');
   for (let i = 1; i <= 4; i++) {
     await waitInput(page); await page.waitForTimeout(120);
-    await page.tap('#mic-btn');
+    // the light must tell the truth: off, then opening, then on only when the device hears
+    const light = () => page.evaluate(() => ['opening', 'listening'].filter(c => document.getElementById('mic-btn').classList.contains(c)).join());
+    const colour = () => page.evaluate(() => getComputedStyle(document.getElementById('mic-btn')).backgroundColor);
+    const off = await colour();
+    const before = await light();
+    await page.evaluate(() => { window.tapped = 0; document.getElementById('mic-btn').addEventListener('click', () => { window.tapped = performance.now(); }, { once: true, capture: true }); });
+    await page.tap('#mic-btn'); const opening = await light();
+    await page.waitForFunction(() => fakeMic.hears); const on = await light();
+    if (i === 1) { await page.waitForTimeout(200); await page.screenshot({ path: path.join(SHOTS, `${t}_mic_on.png`) }); }
+    check(before === '' && opening === 'opening' && on === 'listening', `${t}: microphone light ${[before, opening, on]}`);
+    const wait = await page.evaluate(() => Math.round(fakeMic.lastStart - tapped));
+    check(wait < 100, `${t}: the microphone starts ${wait} ms after the tap`);
     const heard = await page.waitForFunction(() => G.typed, null, { timeout: 5000 }).then(() => true, () => false);
     check(heard, `${t}: word ${i} was not heard`); if (!heard) break;
+    const dark = await page.waitForFunction(c => { const b = document.getElementById('mic-btn'); return !b.matches('.opening, .listening') && getComputedStyle(b).backgroundColor === c; }, off, { timeout: 2000 }).then(() => true, () => false);
+    check(dark, `${t}: the microphone light stays on after the answer`);
     await page.tap('#btn-confirm'); await page.waitForFunction(i => G.results.length === i, i);
   }
-  const r = await page.evaluate(() => ({ cuts: fakeMic.cuts, ok: G.results.every(x => x.ok) }));
+  const r = await page.evaluate(() => ({ cuts: fakeMic.cuts, loud: fakeMic.loud, ok: G.results.every(x => x.ok) }));
   check(r.cuts === 0, `${t}: a listening session was cut ${r.cuts} times`);
+  check(r.loud === 0, `${t}: the device spoke aloud ${r.loud} times`);
   check(r.ok, `${t}: a spoken word was marked wrong`);
 
-  // a longer word must not look like the right one, and the keyboard is always a way out
+  // a longer word must not look like the right one
   await waitInput(page); await page.waitForTimeout(120);
   await page.evaluate(() => { fakeMic.answer = G.cword.toLowerCase() + 'stro'; });
   await page.tap('#mic-btn'); await page.waitForFunction(() => G.typed);
   check((await page.innerText('#boxes-row')).trim() === '', `${t}: a longer word looks like the right one`);
   await page.evaluate(() => { fakeMic.error = 'no-speech'; }); await page.tap('#mic-btn');
-  await page.waitForSelector('#mic-fallback:visible'); await page.screenshot({ path: path.join(SHOTS, `${t}_mic_error.png`) });
-  await page.tap('#mic-fallback');
-  check(await page.isVisible('#kb') && !await page.isVisible('#mic-zone'), `${t}: the keyboard fallback does not work`);
+  await page.waitForSelector('.mic-status.err'); await page.screenshot({ path: path.join(SHOTS, `${t}_mic_error.png`) });
+
+  // to the keyboard and back, and the choice stays for the next word
+  const mode = async () => (await page.isVisible('#kb') ? 'keyboard' : '') + (await page.isVisible('#mic-zone') ? 'mic' : '');
+  await page.tap('#mode-switch'); check(await mode() === 'keyboard', `${t}: cannot switch to the keyboard`);
+  const fits = await page.evaluate(() => { const b = document.getElementById('mode-switch').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; });
+  check(fits, `${t}: the way back to the microphone is off screen`);
+  await page.screenshot({ path: path.join(SHOTS, `${t}_mic_to_keyboard.png`) });
+  for (const c of await page.evaluate(() => [...stripAccents(G.cword)])) await page.tap(`.kb-key[data-k=${c}]`);
+  await page.tap('#btn-confirm'); await page.waitForFunction(() => G.results.length === 5);
+  await waitInput(page); await page.waitForTimeout(120); check(await mode() === 'keyboard', `${t}: the keyboard is gone on the next word`);
+  await page.tap('#mode-switch'); check(await mode() === 'mic', `${t}: cannot go back to the microphone`);
+  await page.evaluate(() => { fakeMic.error = fakeMic.answer = null; }); await page.waitForTimeout(150);
+  await page.tap('#mic-btn');
+  check(await page.waitForFunction(() => G.typed === stripAccents(G.cword), null, { timeout: 5000 }).then(() => true, () => false), `${t}: the microphone is deaf after going back to it`);
+  await page.tap('#mode-switch');      // leave on the keyboard: a new game must start with the microphone
+  await page.evaluate(() => { show('settings'); document.getElementById('btn-start').click(); });
+  check(await page.evaluate(() => G.im) === 'mic', `${t}: a new game forgets the microphone`);
+  await page.context().close();
+}
+
+// 3, 2, 1 before the next word: after a right and a wrong answer, with nothing else moving, and not before the end
+async function countdown(browser, t) {
+  const page = await open(browser, t, { viewport: { width: 820, height: 1180 } }); await toSettings(page); await fast(page);
+  check(!await page.isVisible('#mode-switch'), `${t}: the microphone switch shows without the microphone`);
+  await page.evaluate(() => {
+    window.log = [];
+    const offCentre = () => {      // distance between the number and the middle of the word box
+      const r = document.createRange(); r.selectNodeContents(document.getElementById('ready-num'));
+      const a = r.getBoundingClientRect(), b = document.getElementById('word-stage').getBoundingClientRect();
+      return Math.round(Math.abs(a.left + a.width / 2 - b.left - b.width / 2) + Math.abs(a.top + a.height / 2 - b.top - b.height / 2));
+    };
+    new MutationObserver(() => { const n = document.getElementById('ready-num'); if (!n.hidden) log.push([n.textContent, performance.now(), document.getElementById('word-display').textContent, document.querySelectorAll('.cpiece,.star-piece').length, G.phase, offCentre()]); })
+      .observe(document.getElementById('ready-num'), { childList: true, attributes: true, attributeFilter: ['hidden'] });
+  });
+  await page.click('#btn-start'); await waitInput(page);
+  check(await page.evaluate(() => log.length) === 0, `${t}: two countdowns before the first word`);
+  for (const right of [true, false]) {
+    await page.evaluate(() => { log.length = 0; G.words.length = 3; });
+    await page.keyboard.type(await page.evaluate(r => r ? stripAccents(G.cword) : 'X', right)); await page.keyboard.press('Enter');
+    await page.waitForFunction(() => G.phase === 'ready' && document.getElementById('ready-num').textContent === '2');
+    if (right) await page.screenshot({ path: path.join(SHOTS, `${t}_ready.png`) });
+    await page.waitForFunction(() => G.phase === 'showing');
+    const r = await page.evaluate(() => ({ seen: [...new Set(log.map(l => l[0]))].join(''), ms: performance.now() - log[0][1], clean: log.every(l => l[2] === '' && l[3] === 0 && l[4] === 'ready'), hidden: document.getElementById('ready-num').hidden, off: Math.max(...log.map(l => l[5])) }));
+    check(r.off < 14, `${t}: the countdown is ${r.off} px away from the place of the word`);
+    check(r.seen === '321' && r.ms > 1650 && r.ms < 2600 && r.clean && r.hidden, `${t}: countdown after a ${right ? 'right' : 'wrong'} answer: ${JSON.stringify(r)}`);
+    await waitInput(page); await page.waitForTimeout(120);
+  }
+  await page.evaluate(() => { log.length = 0; }); await page.keyboard.type('X'); await page.keyboard.press('Enter');
+  await page.waitForFunction(() => G.scr === 'final'); check(await page.evaluate(() => log.length) === 0, `${t}: countdown before the final screen`);
   await page.context().close();
 }
 
@@ -169,12 +232,13 @@ async function longWords(browser, t) {
 
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
-  const jobs = THEMES.flatMap(t => [
-    () => wordLists(browser, t), () => micOnIpad(browser, t), () => longWords(browser, t),
+  const jobs = [micOnIpad, countdown].flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
+  jobs.push(...THEMES.flatMap(t => [
+    () => wordLists(browser, t), () => longWords(browser, t),
     ...Object.keys(VIEWS).map(v => () => settingsLayout(browser, t, v)),
     ...['native', 'drawn', 'mic'].map(m => () => enterKey(browser, t, m)),
-  ]);
-  await Promise.all(Array.from({ length: 8 }, async () => { while (jobs.length) { const j = jobs.shift(); await j().catch(e => fails.push(String(e).split('\n')[0])); } }));
+  ]));
+  await Promise.all(Array.from({ length: 12 }, async () => { while (jobs.length) { const j = jobs.shift(); await j().catch(e => fails.push(String(e).split('\n')[0])); } }));
   await browser.close();
   console.log(`Reading game: ${passed} checks passed, ${fails.length} failed.`);
   fails.forEach(f => console.log(' -', f));

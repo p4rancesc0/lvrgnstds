@@ -46,11 +46,21 @@ body[data-scr="countdown"] .app-version, body[data-scr="game"] .app-version { di
 
 /* ── microphone test ── */
 .mic-check { display:flex; flex-direction:column; align-items:center; gap:10px; }
-.mic-check button, .mic-fallback { font-family:var(--body); font-weight:900; font-size:16px; min-height:48px; padding:10px 20px; border-radius:12px; border:3px solid var(--ink); background:transparent; color:var(--ink); cursor:pointer; }
+.mic-check button, .mode-switch { font-family:var(--body); font-weight:900; font-size:16px; min-height:48px; padding:10px 20px; border-radius:12px; border:3px solid var(--ink); background:transparent; color:var(--ink); cursor:pointer; }
 .mic-check button:disabled { opacity:.5; }
+.mic-check button.listening { opacity:1; background:var(--mic-on); border-color:var(--mic-on); color:var(--mic-on-ink); }
 .mic-check-out  { font-size:16px; font-weight:800; line-height:1.45; text-align:center; white-space:pre-line; color:var(--ink); }
 .mic-check-out.ok { color:var(--ok-ink); }
 .mic-check-tech { font-size:13px; text-align:center; color:var(--soft-ink); overflow-wrap:anywhere; }
+
+/* ── microphone button: grey while it opens, green with waves only while it really listens ── */
+.mic-btn.opening { opacity:.45; border-style:dashed; }
+.mic-btn.listening { background:var(--mic-on); border-color:var(--mic-on); color:var(--mic-on-ink); box-shadow:0 0 0 7px var(--surf), 0 0 0 12px var(--mic-on); }
+.mic-btn.listening::after { border-color:var(--mic-on); animation:mic-ring 1.1s ease-out infinite; }
+
+/* ── countdown before the next word, where the word will appear ── */
+#ready-num { position:absolute; inset:0; display:grid; place-items:center; font-family:var(--arc); font-size:clamp(56px,10vw,84px); line-height:1; color:var(--ink); animation:ready-in .2s ease-out; }
+@keyframes ready-in { from { opacity:0; } to { opacity:1; } }
 
 /* ── game ── */
 .hud-prog, .hud-score { font-size:clamp(12px,1.6vw,15px); }
@@ -58,7 +68,8 @@ body[data-scr="countdown"] .app-version, body[data-scr="game"] .app-version { di
 .phase-lbl { height:auto; min-height:24px; line-height:1.6; font-size:clamp(12px,2.2vw,16px); }
 .cd-label  { opacity:1; font-size:clamp(14px,2.4vw,18px); }
 .enter-hint { font-family:var(--body); font-weight:800; font-size:14px; }
-.mic-status { font-family:var(--body); font-weight:800; font-size:17px; line-height:1.45; white-space:pre-line; min-height:3em; }
+.mic-status { font-family:var(--body); font-weight:800; font-size:17px; line-height:1.45; white-space:pre-line; min-height:51px; }
+.mic-status.on { font-size:28px; font-weight:900; line-height:1.2; }
 .fb-era-lbl { font-size:14px; }
 .fin-recap  { font-family:var(--body); font-weight:800; font-size:17px; line-height:1.6; }
 .coin-prompt { font-size:clamp(12px,1.6vw,14px); line-height:1.7; }
@@ -67,12 +78,13 @@ body[data-scr="countdown"] .app-version, body[data-scr="game"] .app-version { di
 .l-box     { flex:0 1 auto; min-width:0; }
 
 /* ── ink colours: at least 4.5:1 on each theme's background ── */
-:root { --ink:var(--white); --soft-ink:rgba(240,240,255,.78); --ok-ink:#55efc4; }
-:root[data-theme="gameboy"] { --ink:#0f380f; --soft-ink:#0f380f; --ok-ink:#0f380f; }
-:root[data-theme="snes"]    { --ink:#5a3060; --soft-ink:#6b4470; --ok-ink:#136146; }
+:root { --ink:var(--white); --soft-ink:rgba(240,240,255,.78); --ok-ink:#55efc4; --mic-on:#1fe06b; --mic-on-ink:#04260f; }
+:root[data-theme="gameboy"] { --ink:#0f380f; --soft-ink:#0f380f; --ok-ink:#0f380f; --mic-on:#0f380f; --mic-on-ink:#c4e03a; }
+:root[data-theme="snes"]    { --ink:#5a3060; --soft-ink:#6b4470; --ok-ink:#136146; --mic-on:#0c8f45; --mic-on-ink:#fff; }
 
 .cat-pill:not(.active), .slider-ends, .speed-hint, .im-note, .hud-cat, .enter-hint, .fin-recap, .fb-era-lbl, .mic-status { color:var(--soft-ink); }
 .mic-status.err { color:var(--ink); }
+.mic-status.on { color:var(--ok-ink); }
 
 [data-theme="original"] .wc-pill { background:rgba(255,255,255,.05); border-color:rgba(240,240,255,.28); color:var(--soft-ink); }
 [data-theme="original"] .wc-pill.active { background:rgba(255,215,0,.14); border-color:var(--gold); color:var(--gold); }

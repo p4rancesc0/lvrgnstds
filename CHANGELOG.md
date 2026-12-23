@@ -11,6 +11,12 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 ## landing 1.0.0 (2026-12-23)
 - First version: asks the player's name and opens the games.
 
+## reading 1.3.0 (2026-12-23)
+- The device no longer talks when the microphone is tapped, and the microphone opens at once.
+- The microphone button shows the truth: dashed while it opens, green with PARLA! only while it really listens.
+- A short 3, 2, 1 before every word, in the place where the word will appear.
+- With the microphone, a button switches to the keyboard and back at any time.
+
 ## reading 1.2.1 (2026-12-23)
 - Show the version number on the start and settings screens.
 - A new version always loads its own files, never old ones kept by the browser.
