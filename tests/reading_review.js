@@ -130,14 +130,26 @@ async function choice(browser, t) {
     is(kind([true]), 'sure', 'right once'); is(kind([false]), 'again', 'wrong once'); is(kind([false], [true]), 'shaky', 'wrong, right'); is(kind([true], [false]), 'shaky', 'right, wrong');
     is(kind([false], [true], [true]), 'sure', 'right twice'); is(kind([true], [false], [false]), 'again', 'wrong twice');
     is(kind([false, 200]), undefined, 'wrong, but shown much faster'); is(kind([true, 2000]), undefined, 'right, but shown much longer'); is(kind([true, 200]), 'sure', 'right and faster'); is(kind([false, 2000]), 'again', 'wrong and slower');
-    is(kind([true], [false, T, 'mic'], [false, T, 'mic']), 'sure', 'the microphone fails with a word written well'); is(kind([false, T, 'mic'], [false, T, 'mic']), 'again', 'wrong with the microphone only'); is(kind([false], [true, T, 'mic'], [true, T, 'mic']), 'sure', 'right with the microphone');
+
+    // writing and saying are two skills: every word written well, the first 20 never understood by the microphone
+    const some = BANK.slice(0, 80), told = [...some.map(w => ans(w.w, true)), ...some.map((w, i) => ans(w.w, i >= 20, T, 'mic'))], hardOnes = (speaking, h = told) => Array.from({ length: 60 }, () => Choose.plan(some, h, 10, T, speaking).items.filter(x => x.why === 'again').map(x => x.word)).flat();
+    must(hardOnes(false).length === 0, 'the voice changes the words to write'); must(hardOnes(true).length >= 60 && hardOnes(true).every(w => some.indexOf(w) < 20), 'the words that were not understood do not come back');
+    must(Choose.plan(some, told.slice(0, 100), 10, T, true).items.every(x => x.why === 'random'), 'the first words to say are not random');
+    const heard = { word: 'RAGNO', ok: true, shown: T, by: 'keyboard', mic: [{ guesses: ['lago'] }] }; must(Choose.both(heard).map(a => `${a.by} ${a.ok}`).join() === 'mic false,keyboard true' && Choose.both({ ...heard, mic: [{ error: 'no-speech' }] }).length === 1 && Choose.both({ ...heard, by: 'mic' }).length === 1, 'said, not understood, then written');
+
+    // words with GN go wrong: other words with GN come, the gentle ones, and the same words come back too
+    must(Sounds.of('GNOCCHI').join() === 'gn,ch,double' && Sounds.of('SQUALO').join() === 'qu,s' && Sounds.of('PESCE').join() === 'sci' && Sounds.of('CAFFÈ').join() === 'double' && Sounds.of('CASA').length === 0 && Sounds.of('LUCE').join() === 'ci', `sounds: ${['GNOCCHI', 'SQUALO', 'PESCE', 'CAFFÈ', 'CASA', 'LUCE'].map(w => Sounds.of(w)).join(' ')}`);
+    const gn = BANK.filter(w => Sounds.of(w.w).includes('gn')), known = gn.slice(0, 5), rest = BANK.filter(w => !gn.includes(w)).slice(0, 50), past = [...known.map(w => ans(w.w, false)), ...rest.map(w => ans(w.w, true)), ...rest.slice(0, 12).map(w => ans(w.w, true))];
+    must(Choose.hardSounds(past, T)[0] === 'gn', `hard sounds: ${Choose.hardSounds(past, T)}`); must(Choose.hardSounds(rest.map(w => ans(w.w, true)), T).length === 0, 'a hard sound without mistakes');
+    let alike = 0, back = 0; for (let i = 0; i < 200; i++) { const l = Choose.plan(BANK, past, 10, T).items; must(l.filter(x => x.kind === 'alike' || x.kind === 'again').length <= 4, 'too many difficult words with a hard sound'); for (const x of l) if (x.why === 'alike') { alike++; must(gn.includes(x.word) && !known.includes(x.word), 'alike, but not alike'); } else if (x.why === 'again') { back++; must(known.includes(x.word), 'again, but never wrong'); } }
+    must(alike >= 250 && back >= 250, `similar words ${alike}, the same words ${back} in 200 games`);
 
     // at first at random, every word as often as the others
     const pool = BANK.slice(0, 40), seen = new Map(), start = pool.slice(0, 29).map(w => ans(w.w, false));
     for (let i = 0; i < 4000; i++) for (const x of Choose.plan(pool, start, 10, T).items) { seen.set(x.word, (seen.get(x.word) || 0) + 1); must(x.why === 'random', 'not random at first'); }
     must(seen.size === 40 && [...seen.values()].every(n => Math.abs(n - 1000) < 150), `random at first, but not the same for all: ${Math.min(...seen.values())}-${Math.max(...seen.values())}`);
 
-    const difficult = x => x.kind === 'again' || x.kind === 'shaky', share = { random: [0, 0], pool: [0, 0] }; let choosing = 0;
+    const difficult = x => ['again', 'shaky', 'alike'].includes(x.kind), share = { random: [0, 0], pool: [0, 0] }; let choosing = 0;
     for (let i = 0; i < 1500; i++) {
       const size = [8, 14, 60, 613][i % 4], words = [...BANK].sort(() => Math.random() - .5).slice(0, size), skill = Math.random(), count = [10, 15, 20][i % 3];
       const past = Array.from({ length: 30 + Math.floor(Math.random() * 300) }, () => { const w = words[Math.floor(Math.random() * size)]; return ans(w.w, Math.random() < (w.w.charCodeAt(1) % 3 ? skill : skill / 2)); });
@@ -167,7 +179,7 @@ async function choice(browser, t) {
   });
   await toSettings(page); await page.evaluate(() => { G.dt = .7; }); await page.click('#btn-start');
   const plan = await page.evaluate(() => ({ why: G.words.map((_, i) => Choose.why(i)), bad: G.words.map(w => BANK.filter(b => b.diff === 1).slice(0, 8).includes(w)), form: G.words.length }));
-  check(plan.why.length === 10 && plan.bad.filter(Boolean).length === 4 && plan.why.every((w, i) => w !== 'again' || plan.bad[i]) && plan.why.filter(w => w === 'random').length >= 4 && plan.why[0] !== 'again' && plan.why[9] !== 'again', `${t}: chosen from the history: ${JSON.stringify(plan)}`);
+  check(plan.why.length === 10 && plan.bad.filter(Boolean).length + plan.why.filter(w => w === 'alike').length === 4 && plan.why.every((w, i) => w !== 'again' || plan.bad[i]) && plan.why.filter(w => w === 'random').length >= 4 && plan.why[0] !== 'again' && plan.why[9] !== 'again', `${t}: chosen from the history: ${JSON.stringify(plan)}`);
   // wrong answers: an easy word must follow a difficult one, and two mistakes
   const story = [];
   for (let i = 0; i < 7; i++) {
