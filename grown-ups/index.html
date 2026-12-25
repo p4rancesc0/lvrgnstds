@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Per i grandi</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📈</text></svg>">
+<link rel="stylesheet" href="page.css?v=1.0.0">
+</head>
+<body>
+<header class="top">
+  <a class="back" href="../index.html">← Sala giochi</a>
+  <h1>Per i grandi</h1>
+  <p>Come va la lettura, parola per parola. I dati sono solo in questo browser.</p>
+</header>
+<main>
+  <section class="filters" id="filters" aria-label="Che cosa mostrare" hidden>
+    <label>Periodo <select id="f-days"><option value="7">Ultimi 7 giorni</option><option value="30" selected>Ultimi 30 giorni</option><option value="90">Ultimi 90 giorni</option><option value="0">Tutto</option></select></label>
+    <label>Chi gioca <select id="f-player"></select></label>
+    <label>Risposte <select id="f-by"><option value="">Tastiera e microfono</option><option value="keyboard">Solo tastiera</option><option value="mic">Solo microfono</option></select></label>
+  </section>
+
+  <p class="message" id="message" role="status" hidden></p>
+
+  <section class="card" id="empty" hidden>
+    <h2>Ancora niente da vedere</h2>
+    <p id="empty-why"></p>
+  </section>
+
+  <div id="results" hidden>
+    <section class="tiles" id="tiles" aria-label="In breve"></section>
+
+    <section class="card">
+      <h2>Parole da ripassare</h2>
+      <p class="hint">Le più sbagliate per prime, con quello che è stato scritto o sentito (🎤) al loro posto.</p>
+      <div class="scroll"><table id="words"></table></div>
+      <button type="button" class="more" id="words-more" hidden></button>
+    </section>
+
+    <section class="card">
+      <h2>Che tipo di errori</h2>
+      <p class="hint" id="kinds-hint"></p>
+      <div id="kinds"></div>
+    </section>
+
+    <section class="card">
+      <h2>Parole giuste, giorno per giorno</h2>
+      <div id="days"></div>
+    </section>
+
+    <section class="card">
+      <h2>Parole giuste e velocità</h2>
+      <p class="hint">Sillabe al secondo: CA-SA per 0,7 secondi fa 2 : 0,7 = 2,9. Più a destra, più veloce. “3–4” vuol dire da 3 fino a meno di 4.</p>
+      <div id="speeds"></div>
+      <p id="speed-says"></p>
+    </section>
+
+    <section class="card">
+      <h2>Parole giuste e tempo sullo schermo</h2>
+      <p class="hint">Il tempo è quello misurato davvero, non solo quello scelto.</p>
+      <div id="times"></div>
+    </section>
+
+    <section class="card">
+      <h2>Per lunghezza e per difficoltà</h2>
+      <div class="pair"><div id="lengths"></div><div id="levels"></div></div>
+    </section>
+
+    <section class="card">
+      <h2>Come leggere questi numeri</h2>
+      <ul class="notes">
+        <li><b>Non è un test clinico.</b> Le sillabe al secondo dicono quanto in fretta è passata la parola, non quanto in fretta viene letto un testo ad alta voce. Non vanno confrontate con i valori di una visita.</li>
+        <li><b>Poche parole dicono poco.</b> La riga sottile sopra ogni colonna mostra dove sta probabilmente il valore vero: più è lunga, meno ci si può fidare.</li>
+        <li><b>Tastiera e microfono sono due cose diverse.</b> Con la tastiera un errore può essere di lettura, di scrittura o solo di dita. Il microfono restituisce quasi sempre parole che esistono: a volte sbaglia lui.</li>
+        <li><b>Qualche aiuto c'è.</b> La categoria e il numero delle caselle si vedono mentre si risponde.</li>
+        <li><b>Il tempo è preciso a un aggiornamento dello schermo</b>, circa 0,017 secondi.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Le partite</h2>
+      <div id="games"></div>
+      <button type="button" class="more" id="games-more" hidden></button>
+    </section>
+  </div>
+
+  <section class="card" id="files">
+    <h2>Spostare i dati</h2>
+    <p class="hint">Dal tablet al computer: qui tocca <b>Invia</b> e scegli la mail, poi sul computer apri questa stessa pagina e tocca <b>Apri un file</b>. Aprire due volte lo stesso file non conta niente due volte.</p>
+    <p class="hint">Nel file ci sono il nome usato nel gioco e tutte le risposte, senza password: mandalo solo a te o a chi ti fidi.</p>
+    <p class="hint"><b>Salva il file ogni tanto.</b> Un browser può cancellare i dati di un sito che non si apre da tempo. Con Safari possono bastare 7 giorni senza giocare.</p>
+    <div class="buttons">
+      <button type="button" id="send" class="main">📤 Invia</button>
+      <button type="button" id="save">💾 Salva il file</button>
+      <button type="button" id="open">📥 Apri un file</button>
+      <button type="button" id="csv">📊 Tabella per Excel</button>
+      <button type="button" id="wipe" class="danger">🗑 Cancella tutto</button>
+    </div>
+    <input type="file" id="file" accept=".txt,.json,text/plain,application/json" multiple hidden>
+  </section>
+  <p class="app-version">v1.0.0</p>
+</main>
+<div id="tip" role="tooltip" hidden></div>
+<script src="../shared/results.js?v=1.0.0"></script>
+<script src="analysis.js?v=1.0.0"></script>
+<script src="charts.js?v=1.0.0"></script>
+<script src="page.js?v=1.0.0"></script>
+</body>
+</html>

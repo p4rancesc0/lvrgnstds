@@ -1,4 +1,7 @@
 scratch/
+# results exported from the page for grown-ups: personal data
+lettura-*.txt
+lettura-*.csv
 node_modules/
 out/
 *.log
