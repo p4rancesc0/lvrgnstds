@@ -128,10 +128,10 @@ async function files(browser) {
   check(await other.evaluate(() => !window.hacked && !document.querySelector('main img')) && (await other.innerText('#words')).includes('<img'), 'a text from a file becomes part of the page');
   [d] = await Promise.all([other.waitForEvent('download'), other.click('#csv')]);
   const csv = fs.readFileSync(await d.path(), 'utf8'), lines = csv.trim().split('\r\n');
-  check(csv.startsWith('\ufeff') && lines.length === 5 && !/(^|;)[=+@-]/m.test(csv) && lines[0].split(';').length === 25, `table for Excel: ${csv.slice(0, 900)}`);
+  check(csv.startsWith('\ufeff') && lines.length === 5 && !/(^|;)[=+@-]/m.test(csv) && lines[0].split(';').length === 26, `table for Excel: ${csv.slice(0, 900)}`);
   await page.selectOption('#f-player', 'Anna Prova'); [d] = await Promise.all([page.waitForEvent('download'), page.click('#csv')]);
   const line = fs.readFileSync(await d.path(), 'utf8').split('\r\n').find(l => l.includes('GATO'));
-  check(/;GATTO;GAT-TO;2;casa;1;500;500;30;4;tastiera;GATO;no;Doppie;900;2500;GATO;;$/.test(line), `line for Excel: ${line}`);
+  check(/;GATTO;GAT-TO;2;casa;1;500;500;30;4;tastiera;GATO;no;Doppie;900;2500;GATO;;;a caso$/.test(line), `line for Excel: ${line}`);
   await page.context().close(); await other.context().close();
 }
 
@@ -155,6 +155,22 @@ async function merge(browser) {
   await load(a, back); same([await names(a), await words(a), (await rows(a)).length], [['anna pròva'], '4 | in 4 partite', 2], 'the first device after the way back');
   await b.click('#same-list button'); await done(b, 'Separati'); same([await names(b), await words(b)], [['anna pròva', 'Nina'], '3 | in 3 partite'], 'separated again');
   await a.context().close(); await b.context().close();
+}
+
+// Words chosen on purpose (reading 1.7.0) must not change the measure of the reading
+async function honest(browser) {
+  const why = (w, x, y = {}) => answer(...w, 'keyboard', 500, { why: x, ...y }), page = await open(browser, {}, [
+    game([why(['CASA', 'CASO'], 'random'), why(['LUNA', 'LUNA'], 'sure'), why(['GATTO', 'GATO'], 'again'), why(['SOLE', 'SOLE'], 'random')], { days: 4 }),
+    game([why(['CASA', 'CASA'], 'shaky'), why(['GATTO', 'GATO'], 'again'), why(['MARE', 'MARE'], 'new')], { days: 3 }), game([why(['CASA', 'CASA'], 'shaky'), why(['RISO', 'RISO'], 'random')], { days: 2 })]);
+  const t = await tiles(page); same([t['Parole lette'], t['Giuste, tastiera'], t['Velocità, tastiera']], ['9 | in 3 partite', '67% | 6 su 9', '– | ancora 27 parole per una stima'], 'tiles with chosen words');
+  same(await page.$$eval('#speeds table tr', l => l.slice(1).map(r => [...r.children].map(c => c.textContent).join(' '))), ['4–5 67% 2 su 3'], 'the speed uses chosen words');
+  check((await page.innerText('#fair')).startsWith('Nei grafici qui sotto ci sono solo le 3 parole scelte a caso. Le altre 6 '), `note: ${await page.innerText('#fair')}`);
+  check((await page.innerText('#recovered')).startsWith('Recuperate: 1 su 2.'), `recovered: ${await page.innerText('#recovered')}`);
+  await page.locator('.game summary').last().click(); const text = (await page.locator('.game').last().locator('table').innerText()).replace(/\s+/g, ' ');
+  check(/GAT-TO ✗ GATO .*? tastiera, ripasso/.test(text) && /LU-NA .*? tastiera, facile apposta/.test(text) && !/CA-SA [^✓]*?, (ripasso|facile)/.test(text), `reasons in a game: ${text}`);
+  await load(page, file([game([why(['UVA', 'UVA'], 'sure')], { player: 'Dario' })])); await page.selectOption('#f-player', 'Dario');
+  check(await page.isVisible('#days') && !await page.isVisible('#speeds') && !await page.isVisible('#lengths'), 'empty graphs without random words');
+  await page.context().close();
 }
 
 async function layout(browser) {
@@ -199,7 +215,7 @@ async function family(browser) {
 (async () => {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok)); base = `http://127.0.0.1:${server.address().port}/`;
   const browser = process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch();
-  await Promise.all([rules, numbers, files, merge, layout, family].map(f => f(browser).catch(e => fails.push(`${f.name}: ${String(e.stack).split('\n').slice(0, 6).join(' ')}`))));
+  await Promise.all([rules, numbers, files, merge, honest, layout, family].map(f => f(browser).catch(e => fails.push(`${f.name}: ${String(e.stack).split('\n').slice(0, 6).join(' ')}`))));
   await browser.close(); server.close();
   console.log(`Page for grown-ups: ${passed} checks passed, ${fails.length} failed.`);
   fails.forEach(f => console.log(' -', f.slice(0, 1200)));

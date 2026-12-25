@@ -121,6 +121,65 @@ async function wordLists(browser, t) {
   await page.context().close();
 }
 
+// The choice of the words (choose.js): the rules on many invented histories, then in a real game
+async function choice(browser, t) {
+  const page = await open(browser, t, { viewport: { width: 1180, height: 746 } }, true);
+  const r = await page.evaluate(() => {
+    const bad = new Set(), must = (ok, msg) => { if (!ok) bad.add(msg); }, T = 700, ans = (word, ok, shown = T, by = 'keyboard') => ({ word, ok, shown, by });
+    const kind = (...l) => Choose.memory(l.map(x => ans('CASA', ...x)), T).get('CASA')?.kind, is = (got, want, msg) => must(got === want, `${msg}: ${got}`);
+    is(kind([true]), 'sure', 'right once'); is(kind([false]), 'again', 'wrong once'); is(kind([false], [true]), 'shaky', 'wrong, right'); is(kind([true], [false]), 'shaky', 'right, wrong');
+    is(kind([false], [true], [true]), 'sure', 'right twice'); is(kind([true], [false], [false]), 'again', 'wrong twice');
+    is(kind([false, 200]), undefined, 'wrong, but shown much faster'); is(kind([true, 2000]), undefined, 'right, but shown much longer'); is(kind([true, 200]), 'sure', 'right and faster'); is(kind([false, 2000]), 'again', 'wrong and slower');
+    is(kind([true], [false, T, 'mic'], [false, T, 'mic']), 'sure', 'the microphone fails with a word written well'); is(kind([false, T, 'mic'], [false, T, 'mic']), 'again', 'wrong with the microphone only'); is(kind([false], [true, T, 'mic'], [true, T, 'mic']), 'sure', 'right with the microphone');
+
+    // at first at random, every word as often as the others
+    const pool = BANK.slice(0, 40), seen = new Map(), start = pool.slice(0, 29).map(w => ans(w.w, false));
+    for (let i = 0; i < 4000; i++) for (const x of Choose.plan(pool, start, 10, T).items) { seen.set(x.word, (seen.get(x.word) || 0) + 1); must(x.why === 'random', 'not random at first'); }
+    must(seen.size === 40 && [...seen.values()].every(n => Math.abs(n - 1000) < 150), `random at first, but not the same for all: ${Math.min(...seen.values())}-${Math.max(...seen.values())}`);
+
+    const difficult = x => x.kind === 'again' || x.kind === 'shaky', share = { random: [0, 0], pool: [0, 0] }; let choosing = 0;
+    for (let i = 0; i < 1500; i++) {
+      const size = [8, 14, 60, 613][i % 4], words = [...BANK].sort(() => Math.random() - .5).slice(0, size), skill = Math.random(), count = [10, 15, 20][i % 3];
+      const past = Array.from({ length: 30 + Math.floor(Math.random() * 300) }, () => { const w = words[Math.floor(Math.random() * size)]; return ans(w.w, Math.random() < (w.w.charCodeAt(1) % 3 ? skill : skill / 2)); });
+      const f = Choose.form(past), [hard, random] = Choose.MIX.find(([v]) => f < v)[1].map(n => Math.round(n * count / 10)), { items, spare } = Choose.plan(words, past, count, T), n = Math.min(count, size);
+      must(items.length === n && new Set(items.map(x => x.word)).size === n && items.every(x => words.includes(x.word)), 'wrong number of words, or a word twice');
+      must(spare.every(x => x.kind === 'sure' && !items.some(y => y.word === x.word)), 'wrong reserve');
+      const D = items.filter(difficult).length, E = n - D, next = items.some((x, k) => k && difficult(x) && difficult(items[k - 1]));
+      if (E >= 2) must(!difficult(items[0]) && !difficult(items.at(-1)), 'a difficult word first or last');
+      if (E >= 2 && D <= E - 1) must(!next, 'two difficult words in a row');
+      { const byChance = items.filter(x => x.why === 'random' && difficult(x)).length; const m = Choose.memory(past, T), ok = words.filter(w => !past.slice(-10).some(a => a.word === w.w) && !['again', 'shaky'].includes(m.get(w.w)?.kind)).length; if (ok >= count) must(D <= Math.max(hard, byChance), 'too many difficult words'); } if (size >= 60) must(items.filter(x => x.why === 'random').length === random, 'wrong number of random words');
+      if (size === 613) { choosing += items.some(x => x.why !== 'random'); const m = Choose.memory(past, T), recent = new Set(past.slice(-10).map(a => a.word)); must(!items.some(x => recent.has(x.word.w)), 'a word comes back at once');
+        const free = words.filter(w => !recent.has(w.w)); share.pool[0] += free.filter(w => m.has(w.w) && m.get(w.w).kind !== 'sure').length / free.length; share.pool[1]++; const l = items.filter(x => x.why === 'random'); share.random[0] += l.filter(difficult).length; share.random[1] += l.length; }
+    }
+    const a = share.random[0] / share.random[1], b = share.pool[0] / share.pool[1];
+    must(Math.abs(a - b) < .05, `the random words are not a fair sample: ${a.toFixed(3)} difficult, ${b.toFixed(3)} in the pool`); must(choosing > 350, `it hardly ever chooses: ${choosing} of 375`);
+    return [...bad];
+  });
+  check(r.length === 0, `${t} choice of the words: ${r.join('; ')}`);
+
+  // a history on this device: 30 words right, 8 wrong twice. Another player had it the other way round
+  await page.evaluate(async () => {
+    Player.set('Anna Prova'); const easy = BANK.filter(w => w.diff === 1), at = d => Results.now(new Date(Date.now() - d * 864e5));
+    const game = (player, days, list) => { const g = Results.create('reading/flash', '1.6.0', player, {}); g.start = at(days); g.answers = list.map(([w, ok]) => ({ word: w.w, cat: w.cat, level: 1, shown: 700, by: 'keyboard', got: w.w, ok })); return Results.save(g); };
+    const bad = easy.slice(0, 8), good = easy.slice(8, 38);
+    await game('Anna Prova', 3, [...bad, ...good].map(w => [w, !bad.includes(w)])); await game('ANNA  PRÒVA', 2, [...bad.map(w => [w, false]), ...good.map(w => [w, true])]);
+    await game('Bruno', 1, [...bad.map(w => [w, true]), ...good.map(w => [w, false])]); await Choose.load(); G.readyMs = 60;
+  });
+  await toSettings(page); await page.evaluate(() => { G.dt = .7; }); await page.click('#btn-start');
+  const plan = await page.evaluate(() => ({ why: G.words.map((_, i) => Choose.why(i)), bad: G.words.map(w => BANK.filter(b => b.diff === 1).slice(0, 8).includes(w)), form: G.words.length }));
+  check(plan.why.length === 10 && plan.bad.filter(Boolean).length === 4 && plan.why.every((w, i) => w !== 'again' || plan.bad[i]) && plan.why.filter(w => w === 'random').length >= 4 && plan.why[0] !== 'again' && plan.why[9] !== 'again', `${t}: chosen from the history: ${JSON.stringify(plan)}`);
+  // wrong answers: an easy word must follow a difficult one, and two mistakes
+  const story = [];
+  for (let i = 0; i < 7; i++) {
+    await page.waitForFunction(i => G.phase === 'input' && G.idx === i, i, { timeout: 15000 });
+    story.push(await page.evaluate(() => { const hard = BANK.filter(b => b.diff === 1).slice(0, 8).includes(G.words[G.idx]), why = Choose.why(G.idx); G.typed = 'X'; checkAnswer(); return { hard, why }; }));
+  }
+  check(story.every((x, i) => !i || !(i >= 2 || story[i - 1].hard) || !x.hard || x.why === 'random'), `${t}: after mistakes a difficult word comes again: ${JSON.stringify(story)}`);
+  const saved = await page.evaluate(async () => (await Results.all()).at(-1).answers.map(a => a.why)); check(JSON.stringify(saved) === JSON.stringify(story.map(x => x.why)), `${t}: the reason is not recorded: ${saved}`);
+  check(await page.evaluate(() => new Set(G.words).size === 10 && G.words.every(Boolean)), `${t}: a word twice after the change`);
+  await page.context().close();
+}
+
 // Start button and answer modes visible, no tiny text, on every screen size
 async function settingsLayout(browser, t, view) {
   const [width, height] = VIEWS[view];
@@ -514,7 +573,7 @@ async function longWords(browser, t) {
 (async () => {
   const part = (process.env.PART || '1/1').split('/').map(Number);
   const browser = process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
-  const jobs = [micOnIpad, countdown, smooth, gameLayout, icons, endings, recording].flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
+  const jobs = [choice, micOnIpad, countdown, smooth, gameLayout, icons, endings, recording].flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
   jobs.push(...['boss', 'trance', 'turbo', 'arena', 'station', 'punk', 'dance', 'rain', 'waltz', 'disaster'].map(n => () => songs(browser, n)));
   jobs.unshift(...THEMES.map(t => () => soundAfterMic(browser, t, 'interrupted')), ...['stuck', 'dead'].map(k => () => soundAfterMic(browser, 'original', k)));
   jobs.push(...THEMES.flatMap(t => [
