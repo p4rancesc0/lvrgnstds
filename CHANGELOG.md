@@ -14,6 +14,11 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 ## landing 1.0.0 (2026-12-23)
 - First version: asks the player's name and opens the games.
 
+## grown-ups 1.1.0 (2026-12-25)
+- Merge the results of several devices, with the steps on the page. After opening a file the page tells how many games there are now and from which devices.
+- Look at all devices together or at one of them.
+- The same name written in another way is the same player. Two different names can be joined, and separated again. The recorded games do not change.
+
 ## grown-ups 1.0.1 (2026-12-25)
 - A word and its syllables no longer stick together in the table of words.
 - The page now says how many microphone answers were unsure: the recognizer offers up to 5 guesses, the game accepts the word if one of them is right, and here it was not the first one.

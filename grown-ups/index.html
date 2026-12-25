@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Per i grandi</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📈</text></svg>">
-<link rel="stylesheet" href="page.css?v=1.0.1">
+<link rel="stylesheet" href="page.css?v=1.1.0">
 </head>
 <body>
 <header class="top">
@@ -19,6 +19,7 @@
   <section class="filters" id="filters" aria-label="Che cosa mostrare" hidden>
     <label>Periodo <select id="f-days"><option value="7">Ultimi 7 giorni</option><option value="30" selected>Ultimi 30 giorni</option><option value="90">Ultimi 90 giorni</option><option value="0">Tutto</option></select></label>
     <label>Chi gioca <select id="f-player"></select></label>
+    <label id="w-device">Dispositivo <select id="f-device"></select></label>
     <label>Risposte <select id="f-by"><option value="">Tastiera e microfono</option><option value="keyboard">Solo tastiera</option><option value="mic">Solo microfono</option></select></label>
   </section>
 
@@ -88,25 +89,37 @@
   </div>
 
   <section class="card" id="files">
-    <h2>Spostare i dati</h2>
-    <p class="hint">Dal tablet al computer: qui tocca <b>Invia</b> e scegli la mail, poi sul computer apri questa stessa pagina e tocca <b>Apri un file</b>. Aprire due volte lo stesso file non conta niente due volte.</p>
+    <h2>Unire i dati di più dispositivi</h2>
+    <p id="sources" hidden></p>
+    <ol class="notes">
+      <li>Sul dispositivo dove si è giocato apri questa pagina, tocca <b>Invia</b> e scegli la mail.</li>
+      <li>Sull'altro dispositivo apri questa stessa pagina e tocca <b>Unisci un file</b>.</li>
+      <li>Le partite si aggiungono a quelle che ci sono già. Nessuna viene contata due volte, anche se apri lo stesso file più volte.</li>
+    </ol>
+    <p class="hint">Per avere gli stessi dati su tutti e due, fai lo stesso anche al contrario.</p>
     <p class="hint">Nel file ci sono il nome usato nel gioco e tutte le risposte, senza password: mandalo solo a te o a chi ti fidi.</p>
     <p class="hint"><b>Salva il file ogni tanto.</b> Un browser può cancellare i dati di un sito che non si apre da tempo. Con Safari possono bastare 7 giorni senza giocare.</p>
     <div class="buttons">
       <button type="button" id="send" class="main">📤 Invia</button>
       <button type="button" id="save">💾 Salva il file</button>
-      <button type="button" id="open">📥 Apri un file</button>
+      <button type="button" id="open">📥 Unisci un file</button>
       <button type="button" id="csv">📊 Tabella per Excel</button>
       <button type="button" id="wipe" class="danger">🗑 Cancella tutto</button>
     </div>
+    <div class="same" id="same" hidden>
+      <h3>La stessa persona ha usato due nomi?</h3>
+      <p class="hint">Unire due nomi non cambia le partite: si possono separare quando vuoi.</p>
+      <div class="buttons" id="same-join"><label>Anche <select id="same-who"></select></label> <button type="button" id="same-do"></button></div>
+      <div class="buttons" id="same-list"></div>
+    </div>
     <input type="file" id="file" accept=".txt,.json,text/plain,application/json" multiple hidden>
   </section>
-  <p class="app-version">v1.0.1</p>
+  <p class="app-version">v1.1.0</p>
 </main>
 <div id="tip" role="tooltip" hidden></div>
-<script src="../shared/results.js?v=1.0.1"></script>
-<script src="analysis.js?v=1.0.1"></script>
-<script src="charts.js?v=1.0.1"></script>
-<script src="page.js?v=1.0.1"></script>
+<script src="../shared/results.js?v=1.1.0"></script>
+<script src="analysis.js?v=1.1.0"></script>
+<script src="charts.js?v=1.1.0"></script>
+<script src="page.js?v=1.1.0"></script>
 </body>
 </html>
