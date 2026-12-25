@@ -44,7 +44,7 @@ const Analysis = (() => {
   /* ════ KINDS OF MISTAKES ════ */
   const KINDS = {
     double: 'Doppie (GATTO, GATO)', group: 'Gruppi CH, GH, GN, GL, SC, QU', swap: 'Lettere scambiate di posto', vowel: 'Vocale cambiata',
-    similar: 'Consonante simile (B/P, D/T, F/V, M/N)', consonant: 'Altra consonante', missing: 'Lettera mancante', extra: 'Lettera in più', other: 'Tutta un’altra parola',
+    similar: 'Consonante simile (B/P, D/T, F/V, M/N)', consonant: 'Altra consonante', missing: 'Lettera mancante', extra: 'Lettera in più', other: 'Tutta un’altra parola', none: 'Nessuna risposta',
   };
   const SIMILAR = ['BP', 'DT', 'FV', 'MN', 'CG', 'SZ', 'BD', 'PQ', 'LR'];
   const GROUP = /CH|GH|GN|GL|SC|QU|CQ/g;
@@ -72,6 +72,7 @@ const Analysis = (() => {
   // which kinds of mistakes are in one wrong answer
   function mistakes(word, got) {
     const a = plain(word), b = plain(got || ''), list = steps(a, b), kinds = new Set();
+    if (!b) return ['none'];                                  // confirmed with empty boxes
     if (!list.length) return [];
     if (list.length > Math.max(1, a.length / 2)) return ['other'];
     for (const s of list) {
