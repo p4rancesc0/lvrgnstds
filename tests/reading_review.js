@@ -539,6 +539,48 @@ async function recording(browser, t) {
 }
 
 // The song of the final screen fits the result, changes every time, and stops when a new game starts
+// A word that was wrong the last time and is right now is celebrated, for writing and for saying apart. And CONFERMA without an answer
+async function wordWon(browser, t) {
+  const page = await open(browser, t, { viewport: { width: 1180, height: 746 } }, true), results = () => page.evaluate(() => G.results.length);
+  await page.evaluate(async () => {
+    const A = window.AudioContext || window.webkitAudioContext, make = A.prototype.createOscillator; window.notes = 0; A.prototype.createOscillator = function () { notes++; return make.call(this); };
+    Player.set('Anna Prova'); G.readyMs = 60;
+    const g = Results.create('reading/flash', '1.0.0', 'Anna Prova', {}), a = (word, ok, by) => ({ word, ok, by, shown: 300, got: ok ? word : 'X' });
+    g.answers = [a('GNOMO', false, 'keyboard'), a('GNOMO', true, 'mic'), a('RAGNO', false, 'mic'), a('RAGNO', true, 'keyboard')]; await Results.save(g); await Choose.load();
+  });
+  const start = async mode => { await toSettings(page); await page.evaluate(() => { const s = document.getElementById('time-slider'); s.value = 3; s.dispatchEvent(new Event('input')); }); await page.click(`.im-pill[data-im=${mode}]`);
+    await page.click('#btn-start'); await page.evaluate(() => { G.words = ['GNOMO', 'RAGNO', 'CANE'].map(w => BANK.find(b => b.w === w)); }); };
+  const party = () => page.evaluate(() => new Promise(done => {                   // looks at the whole feedback, refresh by refresh
+    const t0 = performance.now(), lit = new Set(), at = new Set(), before = window.notes || 0; let label = 0, stars = 0, icon = '', fits = true;
+    requestAnimationFrame(function look() {
+      const w = document.querySelector('.win-word'), l = document.querySelector('.win-label');
+      if (G.phase !== 'feedback') return done({ won: !!w, lit: [...lit].join(), places: at.size, label: label && Math.round(label), stars, icon, fits, ms: Math.round(performance.now() - t0), notes: (window.notes || 0) - before });
+      if (w) { const r = w.getBoundingClientRect(), q = l.getBoundingClientRect(); at.add(`${Math.round(r.left)} ${Math.round(r.top)}`); lit.add(w.querySelectorAll('.lit').length); fits = fits && r.left >= 0 && r.right <= innerWidth && q.bottom <= innerHeight && q.left >= 0; if (!label && getComputedStyle(l).visibility === 'visible') label = performance.now() - t0; }
+      stars = Math.max(stars, fx.count()); icon = document.querySelector('#fb-icon img')?.alt || icon; requestAnimationFrame(look);
+    });
+  }));
+
+  await start('native'); await waitInput(page); await page.waitForTimeout(150); await page.keyboard.type('GNOMO'); await page.keyboard.press('Enter'); let r = await party();
+  check(r.won && r.lit === '0,1,2,3,4,5' && r.places === 1 && r.label > 1200 && r.label < 1900 && r.stars > 50 && r.icon === '🏆' && r.fits && r.ms > 3400 && r.ms < 4400 && r.notes >= 11, `${t}: celebration: ${JSON.stringify(r)}`);
+  await waitInput(page); await page.waitForTimeout(150); await page.keyboard.type('RAGNO'); await page.keyboard.press('Enter'); r = await party();
+  check(!r.won && r.icon === '⭐' && r.ms < 2900, `${t}: a word that was only said wrong is celebrated when it is written: ${JSON.stringify(r)}`);
+
+  await waitInput(page); await page.keyboard.press('Enter'); await page.click('#btn-confirm'); await page.waitForTimeout(80); check(await results() === 2, `${t}: a stray tap is an answer`);
+  await page.waitForTimeout(1000); await page.click('#btn-confirm'); await page.waitForTimeout(150);
+  check(await results() === 3 && (await page.innerText('#fb-layer')).includes('CANE'), `${t}: CONFERMA with empty boxes does not go on`);
+  await page.waitForFunction(() => G.scr === 'final'); check((await page.innerText('#fin-recap')).includes('CANE') && (await page.innerText('#fin-recap')).includes('—'), `${t}: the empty answer is not in the list`);
+  let a = await page.evaluate(async () => (await Results.all()).at(-1).answers.at(-1)); check(a.word === 'CANE' && a.got === '' && a.ok === false && a.first === null && a.total > 1000, `${t}: empty answer: ${JSON.stringify(a)}`);
+
+  await page.reload(); await page.evaluate(() => { G.readyMs = 60; return Choose.load(); }); await start('mic');
+  await waitInput(page); await page.waitForTimeout(1050); await page.evaluate(() => { fakeMic.answer = 'gnomo'; }); await page.click('#mic-btn'); await page.click('#btn-confirm'); const early = await results();
+  await page.waitForFunction(() => G.typed); await page.click('#btn-confirm'); r = await party(); check(early === 0 && !r.won && r.icon === '⭐', `${t}: CONFERMA while listening, or a word that was already said well: ${early} ${JSON.stringify(r)}`);
+  await waitInput(page); await page.waitForTimeout(150); await page.evaluate(() => { fakeMic.fresh = true; fakeMic.answer = 'ragno'; }); await page.click('#mic-btn'); await page.waitForFunction(() => G.typed); await page.click('#btn-confirm'); r = await party();
+  check(r.won && r.icon === '🏆', `${t}: a word finally understood is not celebrated: ${JSON.stringify(r)}`);
+  await waitInput(page); await page.waitForTimeout(1050); await page.click('#btn-confirm'); await page.waitForTimeout(150); check(await results() === 3, `${t}: no way on with the microphone`);
+  a = await page.evaluate(async () => (await Results.all()).at(-1).answers.at(-1)); check(a.by === 'mic' && a.got === '' && !a.ok, `${t}: empty answer with the microphone: ${JSON.stringify(a)}`);
+  await page.context().close();
+}
+
 async function endings(browser, t) {
   const page = await open(browser, t, { viewport: { width: 1180, height: 746 } }, true, 'interrupted'); await toSettings(page);
   const last = () => page.evaluate(() => JSON.parse(localStorage.getItem('lvrgnstds.reading.songs') || '[]').at(-1));
@@ -585,7 +627,7 @@ async function longWords(browser, t) {
 (async () => {
   const part = (process.env.PART || '1/1').split('/').map(Number);
   const browser = process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
-  const jobs = [choice, micOnIpad, countdown, smooth, gameLayout, icons, endings, recording].flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
+  const jobs = [choice, micOnIpad, countdown, smooth, gameLayout, icons, endings, wordWon, recording].flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
   jobs.push(...['boss', 'trance', 'turbo', 'arena', 'station', 'punk', 'dance', 'rain', 'waltz', 'disaster'].map(n => () => songs(browser, n)));
   jobs.unshift(...THEMES.map(t => () => soundAfterMic(browser, t, 'interrupted')), ...['stuck', 'dead'].map(k => () => soundAfterMic(browser, 'original', k)));
   jobs.push(...THEMES.flatMap(t => [

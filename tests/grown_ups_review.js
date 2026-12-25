@@ -71,7 +71,7 @@ async function rules(browser) {
   check(r.whole, 'syllables lose letters');
   same(r.odd.sort(), ['A-NI-MA-LE', 'CAM-MI-NA-RE', 'MA-E-STRO', 'PA-U-RA', 'SOR-RI-DE-RE', 'TE-LE-FO-NO'].sort(), 'words with another number of syllables than their level');
   same(r.split, ['CA-SA', 'GAT-TO', 'PON-TE', 'CE-SPU-GLIO', 'ME-RA-VI-GLIO-SO', 'MA-IA-LE', 'A-IUO-LA', 'BUOI', 'AC-QUA', 'CAF-FÈ', 'CIT-TÀ', 'A-STRO-NA-VE', 'TRAN-QUIL-LO', 'FA-MI-GLIA', 'CA-MI-CIA', 'ZI-O', 'EU-RO-PA', 'PSI-CO-LO-GO', 'QUA-DER-NO', 'SCIEN-ZA'], 'syllables');
-  same(r.mistakes, ['vowel', 'double', 'double', 'group', 'group', 'group', 'swap', 'similar', 'missing', 'extra', 'other', '', 'other'], 'kinds of mistakes');
+  same(r.mistakes, ['vowel', 'double', 'double', 'group', 'group', 'group', 'swap', 'similar', 'missing', 'extra', 'other', '', 'none'], 'kinds of mistakes');
   same(r.reading, ['few', 'at-least 4', 'below 4', 'about 4.7', 'at-least 4'], 'reading speed');
   same(r.unsure, [false, false, false, true, false, false, false], 'unsure microphone');
   same([r.speed, r.range], [[2.9, 4, 4], [[49, 94], [0, 100], [57, 100]]], 'speed and uncertainty');
