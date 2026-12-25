@@ -142,5 +142,15 @@ const Analysis = (() => {
       .sort((x, y) => y.wrong - x.wrong || y.wrong / y.n - x.wrong / x.n || x.word.localeCompare(y.word));
   }
 
-  return { plain, syllables, speed, KINDS, mistakes, range, bins, SPEEDS, GOAL, ENOUGH, reading, byMic, words };
+  /* The recognizer offers up to 5 guesses, and the game accepts the word if one of them is right (micHeard in answer-modes.js).
+     Right, but not as the first guess: the player may have said something else. */
+  function unsure(a) {
+    if (a.by !== 'mic' || !a.ok || !Array.isArray(a.mic)) return false;
+    const last = a.mic.filter(m => m && Array.isArray(m.guesses) && m.guesses.length).at(-1);
+    if (!last) return false;
+    const first = plain(String(last.guesses[0])).replace(/[^A-Z\s]/g, ' ').trim().split(/\s+/), word = plain(a.word);
+    return !first.includes(word) && first.join('') !== word;
+  }
+
+  return { unsure, plain, syllables, speed, KINDS, mistakes, range, bins, SPEEDS, GOAL, ENOUGH, reading, byMic, words };
 })();

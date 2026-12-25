@@ -29,7 +29,7 @@ const game = (answers, { player = 'Anna Prova', days = 1, ...more } = {}) => ({ 
 const file = games => JSON.stringify({ format: 'lvrgnstds-results', v: 1, exported: startOf(0), games });
 const GAMES = [
   game([answer('CASA', 'CASO'), answer('CASA', 'CASO'), answer('CASA', 'CASA'), answer('GATTO', 'GATO'), answer('LUNA', 'LUNA', 'keyboard', 500, { keys: 'LUMA<<NA', key_at: [1, 2, 3, 4, 5, 6, 7, 8] })], { days: 2 }),
-  game([answer('CASA', 'CASSA', 'mic'), answer('PESCE', 'PESCE', 'mic'), answer('PESCE', 'PESCE', 'mic', 300)], { days: 1, end: null }),
+  game([answer('CASA', 'CASSA', 'mic'), answer('PESCE', 'PESCE', 'mic'), answer('PESCE', 'PESCE', 'mic', 300, { mic: [{ open: 200, end: 700, guesses: ['pesche', 'pesce'] }] })], { days: 1, end: null }),
   game([answer('SOLE', 'SOLO')], { days: 60 }),
   game([answer('MARE', 'MALE')], { player: 'Bruno Prova', days: 5 }),
   { ...game([{ anything: 1 }], { days: 1 }), exercise: 'reading/another-one' },
@@ -64,6 +64,7 @@ async function rules(browser) {
       split: ['CASA', 'GATTO', 'PONTE', 'CESPUGLIO', 'MERAVIGLIOSO', 'MAIALE', 'AIUOLA', 'BUOI', 'ACQUA', 'CAFFÈ', 'CITTÀ', 'ASTRONAVE', 'TRANQUILLO', 'FAMIGLIA', 'CAMICIA', 'ZIO', 'EUROPA', 'PSICOLOGO', 'QUADERNO', 'SCIENZA'].map(S),
       mistakes: [['CASA', 'CASO'], ['GATTO', 'GATO'], ['CASA', 'CASSA'], ['CHIESA', 'CIESA'], ['GNOMO', 'NOMO'], ['SQUALO', 'SCUALO'], ['PORTA', 'PROTA'], ['BARCA', 'PARCA'], ['SOLE', 'SLE'], ['CANE', 'CANTE'], ['LANA', 'RADIO'], ['CAFFÈ', 'CAFFE'], ['LUNA', '']].map(x => M(...x)),
       reading: [many(29, 29, 500), many(40, 40, 500), many(40, 10, 500), [...many(20, 20, 1000), ...many(20, 18, 500), ...many(20, 6, 250)], [...many(20, 12, 1000), ...many(20, 20, 500)]].map(a => { const e = Analysis.reading(a); return e.kind + (e.v ? ` ${Math.round(e.v * 10) / 10}` : ''); }),
+      unsure: [['mic', true, ['Pèsce']], ['mic', true, ['un pesce']], ['mic', true, ['pe sce']], ['mic', true, ['pesche', 'pesce']], ['mic', false, ['pesche']], ['keyboard', true, ['x']], ['mic', true, null]].map(([by, ok, guesses]) => Analysis.unsure({ word: 'PESCE', by, ok, mic: [{ error: 'no-speech' }, { guesses }] })),
       speed: [700, 500.1, 499.9].map(shown => Analysis.speed({ word: 'CASA', shown })), range: [[8, 10], [0, 0], [5, 5]].map(x => Analysis.range(...x).map(v => Math.round(v * 100))),
     };
   }, bank);
@@ -72,6 +73,7 @@ async function rules(browser) {
   same(r.split, ['CA-SA', 'GAT-TO', 'PON-TE', 'CE-SPU-GLIO', 'ME-RA-VI-GLIO-SO', 'MA-IA-LE', 'A-IUO-LA', 'BUOI', 'AC-QUA', 'CAF-FÈ', 'CIT-TÀ', 'A-STRO-NA-VE', 'TRAN-QUIL-LO', 'FA-MI-GLIA', 'CA-MI-CIA', 'ZI-O', 'EU-RO-PA', 'PSI-CO-LO-GO', 'QUA-DER-NO', 'SCIEN-ZA'], 'syllables');
   same(r.mistakes, ['vowel', 'double', 'double', 'group', 'group', 'group', 'swap', 'similar', 'missing', 'extra', 'other', '', 'other'], 'kinds of mistakes');
   same(r.reading, ['few', 'at-least 4', 'below 4', 'about 4.7', 'at-least 4'], 'reading speed');
+  same(r.unsure, [false, false, false, true, false, false, false], 'unsure microphone');
   same([r.speed, r.range], [[2.9, 4, 4], [[49, 94], [0, 100], [57, 100]]], 'speed and uncertainty');
   await page.context().close();
 }
@@ -80,11 +82,12 @@ async function numbers(browser) {
   const page = await open(browser);
   check((await page.innerText('#message')) === '5 partite nuove.', `import says: ${await page.innerText('#message')}`);
   same(await page.$$eval('#f-player option', l => l.map(o => o.value)), ['Anna Prova', 'Bruno Prova'], 'players');
-  same(await tiles(page), { 'Parole lette': '8 | in 2 partite', 'Giuste, tastiera': '40% | 2 su 5', 'Giuste, microfono': '67% | 2 su 3', 'Velocità, tastiera': '– | ancora 25 parole per una stima', 'Velocità, microfono': '– | ancora 27 parole per una stima', 'Errori corretti subito': '1 | parola sistemata prima di confermare' }, 'tiles');
+  same(await tiles(page), { 'Parole lette': '8 | in 2 partite', 'Giuste, tastiera': '40% | 2 su 5', 'Giuste, microfono': '67% | 2 su 3, 1 incerta', 'Velocità, tastiera': '– | ancora 25 parole per una stima', 'Velocità, microfono': '– | ancora 27 parole per una stima', 'Errori corretti subito': '1 | parola sistemata prima di confermare' }, 'tiles');
   same(await rows(page), ['CASA CA-SA | CASO ×2, 🎤 CASSA | 2 su 3 | 1 su 1', 'GATTO GAT-TO | GATO | 1 su 1 | –'], 'words');
   same(await page.$$eval('#kinds .bar', l => l.map(b => b.children[0].textContent.split(' (')[0] + ' ' + [...b.querySelectorAll('.row span')].map(s => s.textContent).join('/'))), ['Doppie 1/1', 'Vocale cambiata 2/0'], 'kinds');
   same(await page.$$eval('#speeds table tr', l => l.map(r => [...r.children].map(c => c.textContent).join(' '))), ['sillabe al secondo Tastiera giuste Microfono giuste', '4–5 40% 2 su 5 50% 1 su 2', '5–6 – – – –', '6–8 – – 100% 1 su 1'], 'speeds');
   same(await page.$$eval('#days table tr', l => l.slice(1).map(r => [...r.children].slice(1).map(c => c.textContent).join(' '))), ['40% 2 su 5 – –', '– – 67% 2 su 3'], 'days');
+  check(await page.$eval('#words td span', s => s.lastElementChild.getBoundingClientRect().left - s.firstElementChild.getBoundingClientRect().right >= 3), 'the word and its syllables stick together');
   await page.selectOption('#f-days', '0'); check((await tiles(page))['Parole lette'] === '9 | in 3 partite', 'the period does not filter');
   await page.selectOption('#f-by', 'mic'); same(Object.keys(await tiles(page)), ['Parole lette', 'Giuste, microfono', 'Velocità, microfono'], 'only the microphone');
   await page.selectOption('#f-by', ''); await page.selectOption('#f-player', 'Bruno Prova'); same(await rows(page), ['MARE MA-RE | MALE | 1 su 1 | –'], 'another player');
@@ -93,7 +96,7 @@ async function numbers(browser) {
   await page.hover('#speeds .hit'); check(/33%.*2 giuste su 6/.test(await page.innerText('#tip').then(t => t.replace(/\s+/g, ' '))), `tooltip: ${await page.innerText('#tip')}`);
   await page.focus('#days .hit'); check(await page.isVisible('#tip'), 'no numbers with the keyboard');
   const first = page.locator('.game').first(); await first.locator('summary').click(); await first.locator('table').waitFor(); const text = (await first.innerText()).replace(/\s+/g, ' ');
-  check(/2 su 3/.test(text) && /lasciata a metà/.test(text) && /✗ CASSA 0,50 s 4,0 0,9 s 2,5 s microfono, sentito: cassa/.test(text), `details of a game: ${text}`);
+  check(/2 su 3/.test(text) && /lasciata a metà/.test(text) && /✗ CASSA 0,50 s 4,0 0,9 s 2,5 s microfono, sentito: cassa/.test(text) && /sentito: pesche \/ pesce \(incerta\)/.test(text) && !/sentito: pesce \(/.test(text), `details of a game: ${text}`);
   const count = () => page.evaluate(async () => (await Results.all()).length), before = await count();
   page.once('dialog', d => d.dismiss()); await first.locator('.danger').click(); await page.waitForTimeout(150); check(await count() === before, 'a game is deleted without a yes');
   page.once('dialog', d => d.accept()); await first.locator('.danger').click(); await page.waitForFunction(() => document.getElementById('message').textContent === 'Partita cancellata.'); check(await count() === before - 1, 'the game is still there');
@@ -125,10 +128,10 @@ async function files(browser) {
   check(await other.evaluate(() => !window.hacked && !document.querySelector('main img')) && (await other.innerText('#words')).includes('<img'), 'a text from a file becomes part of the page');
   [d] = await Promise.all([other.waitForEvent('download'), other.click('#csv')]);
   const csv = fs.readFileSync(await d.path(), 'utf8'), lines = csv.trim().split('\r\n');
-  check(csv.startsWith('\ufeff') && lines.length === 5 && !/(^|;)[=+@-]/m.test(csv) && lines[0].split(';').length === 24, `table for Excel: ${csv.slice(0, 900)}`);
+  check(csv.startsWith('\ufeff') && lines.length === 5 && !/(^|;)[=+@-]/m.test(csv) && lines[0].split(';').length === 25, `table for Excel: ${csv.slice(0, 900)}`);
   await page.selectOption('#f-player', 'Anna Prova'); [d] = await Promise.all([page.waitForEvent('download'), page.click('#csv')]);
   const line = fs.readFileSync(await d.path(), 'utf8').split('\r\n').find(l => l.includes('GATO'));
-  check(/;GATTO;GAT-TO;2;casa;1;500;500;30;4;tastiera;GATO;no;Doppie;900;2500;GATO;$/.test(line), `line for Excel: ${line}`);
+  check(/;GATTO;GAT-TO;2;casa;1;500;500;30;4;tastiera;GATO;no;Doppie;900;2500;GATO;;$/.test(line), `line for Excel: ${line}`);
   await page.context().close(); await other.context().close();
 }
 
