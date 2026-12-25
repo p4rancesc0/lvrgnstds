@@ -113,7 +113,7 @@ async function files(browser) {
   await page.evaluate(() => { navigator.canShare = () => false; });[d] = await Promise.all([page.waitForEvent('download'), page.click('#send')]); check((await page.innerText('#message')).includes('allegalo a una mail'), 'no help where sharing does not exist');
 
   // the same file on another device, twice
-  const other = await open(browser, {}, null); check(await other.isVisible('#empty') && !await other.isVisible('#results') && !await other.isVisible('#filters'), 'the empty page shows something');
+  const other = await open(browser, {}, null); await other.waitForSelector('#empty'); check(!await other.isVisible('#results') && !await other.isVisible('#filters'), 'the empty page shows something');
   check(await load(other, fs.readFileSync(await d.path(), 'utf8')) === '4 partite nuove.' && await load(other, text) === '0 partite nuove, 4 già qui.', 'the second time counts again');
   same((await rows(other)).length, 2, 'words on the other device');
   for (const bad of ['ciao', '{}', 'PK\u0003\u0004', '[1,2]']) check((await load(other, bad, 'foto.txt')).includes('foto.txt: non è un file di questo gioco'), `a wrong file is accepted: ${bad}`);
