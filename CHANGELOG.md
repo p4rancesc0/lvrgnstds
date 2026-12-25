@@ -2,6 +2,9 @@
 
 Each part has its own version. The git tag is `<part>-v<version>`.
 
+## landing 1.2.0 (2026-12-25)
+- "Per i grandi" at the bottom opens the page for grown-ups with a press of 3 seconds. A short tap only explains how.
+
 ## landing 1.1.1 (2026-12-23)
 - Show the version number at the bottom of the page.
 
@@ -10,6 +13,13 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 
 ## landing 1.0.0 (2026-12-23)
 - First version: asks the player's name and opens the games.
+
+## grown-ups 1.0.0 (2026-12-25)
+- First version of the page for grown-ups: the words that go wrong most often with what was written instead, and the kinds of mistakes.
+- Right answers by day, by time on screen, by syllables per second, by length and by difficulty. Keyboard and microphone are never mixed.
+- An estimate of the reading speed: up to how many syllables per second 8 words out of 10 are right. It needs at least 30 words, and it says so when there are fewer.
+- Send the results as a file, for example by mail, and open it on another device. Opening the same file twice counts nothing twice.
+- A table for Excel, every answer of every game, and buttons to delete.
 
 ## reading 1.6.0 (2026-12-25)
 - Every answer is now written down inside the browser, for a page for grown-ups that comes next. The player sees nothing of it.
