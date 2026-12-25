@@ -14,6 +14,12 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 ## landing 1.0.0 (2026-12-23)
 - First version: asks the player's name and opens the games.
 
+## grown-ups 1.3.0 (2026-12-25)
+- "Parole conquistate": the words that went wrong before and were right the last two times, one list for writing and one for saying them.
+- Sounds and letter groups (GN, GLI, SCI, CH, QU, doubles, groups with R and S), the hardest first.
+- How many words the microphone understood at the first try.
+- The notes now treat a word understood by the microphone as a success of its own.
+
 ## grown-ups 1.2.0 (2026-12-25)
 - The reading speed and the graphs about speed, time, length and difficulty use only the words chosen at random. The words chosen on purpose (reading 1.7.0) would change the measure.
 - "Recuperate": how many words that were wrong at least once were right the last two times.
@@ -34,6 +40,11 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 - An estimate of the reading speed: up to how many syllables per second 8 words out of 10 are right. It needs at least 30 words, and it says so when there are fewer.
 - Send the results as a file, for example by mail, and open it on another device. Opening the same file twice counts nothing twice.
 - A table for Excel, every answer of every game, and buttons to delete.
+
+## reading 1.8.0 (2026-12-25)
+- Writing a word and saying it are now followed as two skills. A game with the microphone brings back the words that were not understood, even when they are written well. Before, those were ignored.
+- A word that was said, not understood, and then written with the keyboard still has to be won with the voice.
+- When a sound is hard (GN, GLI, CH, doubles and others), the game also proposes new words with the same sound, the gentlest first. The same words keep coming back too. The limits for difficult words stay as they were.
 
 ## reading 1.7.0 (2026-12-25)
 - The game now chooses the words by how well they go. The first 30 are random, as before. After that it knows which words are always wrong, sometimes wrong and always right.
