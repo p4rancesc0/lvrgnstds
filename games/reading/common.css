@@ -170,3 +170,10 @@ body:is([data-scr="game"],[data-scr="countdown"]) .retro-sun { opacity:.14; }
 [data-theme="snes"] .btn-coral { color:#fff; background:#b02a4c; }
 
 @media (prefers-reduced-motion:reduce) { .mic-btn.listening::after { animation:none; opacity:.6; } }
+
+/* ── a word won (win.js): the letters light up, nothing moves ── */
+.win-word { animation:none; white-space:nowrap; letter-spacing:.04em; margin:6px 0 18px; }
+.win-word span { color:var(--dim); }
+.win-word span.lit { color:var(--gold); }
+.win-label { animation:none; visibility:hidden; font-size:clamp(17px,3.8vw,36px); }
+.win-label.lit { visibility:visible; }

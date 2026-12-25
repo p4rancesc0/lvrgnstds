@@ -141,7 +141,13 @@ const Choose = (() => {
     items.forEach((x, k) => { if (k >= next && k < list.length) list[k] = x.word; });
   }
 
+  // was this word wrong the last time it was written, or the last time it was said? Ask before the new answer is added
+  function lost(word, time, speaking) {
+    const w = memory(answers.filter(a => (a.by === 'mic') === speaking), time).get(word);
+    return !!w && !w.last[0];
+  }
+
   load();
   addEventListener('pageshow', e => { if (e.persisted) load(); });
-  return { words, why, answered, load, plan, memory, form, hardSounds, arrange, both, START, MIX };
+  return { words, why, answered, load, plan, memory, form, hardSounds, arrange, both, lost, START, MIX };
 })();

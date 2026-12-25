@@ -12,9 +12,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
-<script src="../../shared/player.js?v=1.8.0"></script>
-<script src="../../shared/results.js?v=1.8.0"></script>
-<script src="../../shared/sounds.js?v=1.8.0"></script>
+<script src="../../shared/player.js?v=1.9.0"></script>
+<script src="../../shared/results.js?v=1.9.0"></script>
+<script src="../../shared/sounds.js?v=1.9.0"></script>
 <style>
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 
@@ -317,7 +317,7 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
 .mic-status { font-family:var(--arc); font-size:clamp(9px,1.8vw,12px); line-height:1.9; text-align:center; color:var(--dim); min-height:3.8em; max-width:540px; }
 .mic-status.err { color:var(--coral); }
 </style>
-<link rel="stylesheet" href="common.css?v=1.8.0">
+<link rel="stylesheet" href="common.css?v=1.9.0">
 </head>
 <body>
 
@@ -331,7 +331,7 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
 <div id="crt-vignette"></div>
 
 <a class="home-link" href="../../index.html" aria-label="Torna alla sala giochi">🏠</a>
-<div class="app-version">v1.8.0</div>
+<div class="app-version">v1.9.0</div>
 
 <!-- ══ COIN ══════════════════════════════════ -->
 <div id="screen-coin" class="screen active">
@@ -488,10 +488,10 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
   </div>
 </div>
 
-<script src="words.js?v=1.8.0"></script>
-<script src="sound.js?v=1.8.0"></script>
-<script src="music.js?v=1.8.0"></script>
-<script src="icons.js?v=1.8.0"></script>
+<script src="words.js?v=1.9.0"></script>
+<script src="sound.js?v=1.9.0"></script>
+<script src="music.js?v=1.9.0"></script>
+<script src="icons.js?v=1.9.0"></script>
 <script>
 'use strict';
 
@@ -823,20 +823,23 @@ function updateBoxes(typed){
 
 /* ════ CHECK ════ */
 function checkAnswer(){
-  if(G.phase!=='input'||!G.typed) return;
+  if(G.phase!=='input'||(!G.typed&&!emptyCounts())) return;      // see answer-modes.js
   G.phase='feedback';
   micAbort();
   ri.blur();
 
   const ok = stripAccents(G.typed.toUpperCase()) === stripAccents(G.cword.toUpperCase());
-  if(ok){ G.score++; SFX.ok(); fx.party(55, 22); }
+  const won = ok && Choose.lost(G.cword, G.dt * 1000, G.im === 'mic');
+  if(won) G.score++;                               // Win has its own sound and stars
+  else if(ok){ G.score++; SFX.ok(); fx.party(55, 22); }
   else  { SFX.wrong(); }
 
   G.results.push({ w:G.cword, ok, typed:G.typed, im:G.im });
   Record.answer(ok);
   updateHUD();
-  showFB(ok, G.cword);
-  setTimeout(()=>{ hideFB(); G.idx++; getReady(); }, 2400);
+  let ms = 2400;
+  if(won) ms = Win.show(G.cword); else showFB(ok, G.cword);
+  setTimeout(()=>{ hideFB(); G.idx++; getReady(); }, ms);
 }
 
 /* ════ FEEDBACK ════ */
@@ -1255,13 +1258,14 @@ function musicClose(){
 }
 
 </script>
-<script src="../../shared/mic.js?v=1.8.0"></script>
-<script src="effects.js?v=1.8.0"></script>
-<script src="settings.js?v=1.8.0"></script>
-<script src="choose.js?v=1.8.0"></script>
-<script src="record.js?v=1.8.0"></script>
-<script src="flash.js?v=1.8.0"></script>
-<script src="ready.js?v=1.8.0"></script>
-<script src="answer-modes.js?v=1.8.0"></script>
+<script src="../../shared/mic.js?v=1.9.0"></script>
+<script src="effects.js?v=1.9.0"></script>
+<script src="settings.js?v=1.9.0"></script>
+<script src="choose.js?v=1.9.0"></script>
+<script src="win.js?v=1.9.0"></script>
+<script src="record.js?v=1.9.0"></script>
+<script src="flash.js?v=1.9.0"></script>
+<script src="ready.js?v=1.9.0"></script>
+<script src="answer-modes.js?v=1.9.0"></script>
 </body>
 </html>

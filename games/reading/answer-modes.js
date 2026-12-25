@@ -81,6 +81,11 @@ document.addEventListener('keydown', e => {
   }
 });
 
+/* Stuck, or the word was not seen: CONFERMA with empty boxes is an answer too, a wrong one, and the game goes on.
+   Not while the device is listening, and not in the first moment, when a stray tap could arrive. */
+const EMPTY_AFTER_MS = 1000;
+const emptyCounts = () => !Mic.listening() && !!G.shown && performance.now() - G.shown.gone > EMPTY_AFTER_MS;
+
 /* ── microphone during the game ── */
 const MIC_PROMPT = "Tocca il microfono e di' la parola";
 
