@@ -393,6 +393,38 @@ async function soundAfterMic(browser, t, kind) {
   await page.context().close();
 }
 
+// The word is there or it is not: never half visible, for the chosen time, also the first word of a game. The game knows the real time
+async function exactTime(browser, t) {
+  const page = await open(browser, t, { viewport: { width: 1180, height: 746 } });
+  let calm = 0;
+  for (const [round, dt] of [.1, .3, .7].entries()) {
+    await page.evaluate(([dt, round]) => {
+      if (!round) { window.log = []; const w = document.getElementById('word-display'), stage = document.getElementById('word-stage');
+        const after = new MessageChannel();                    // looks when everything of this refresh is done
+        after.port1.onmessage = ({ data }) => { let o = w.textContent ? 1 : 0;
+          for (let e = w; o && e; e = e.parentElement) { const c = getComputedStyle(e); o *= c.visibility === 'hidden' ? 0 : +c.opacity; }
+          log.push([data, o, G.idx, Math.round(stage.getBoundingClientRect().top)]); };
+        requestAnimationFrame(function look(now) { after.port2.postMessage(now); requestAnimationFrame(look); }); }
+      log.length = 0; show('settings'); G.dt = dt; G.wc = 5; G.readyMs = 60; startGame(); G.words.length = 3; }, [dt, round]);
+    const seen = [];
+    for (let i = 0; i < 3; i++) {
+      await page.waitForFunction(i => G.phase === 'input' && G.idx === i, i); seen.push(await page.evaluate(() => ({ ...G.shown, left: document.getElementById('word-display').textContent })));
+      await page.evaluate(() => { G.typed = 'X'; checkAnswer(); });
+    }
+    const real = await page.evaluate(() => [0, 1, 2].map(i => { const f = log.map((l, k) => [l[1], (log[k + 1] || l)[0] - l[0], l[2], l[3]]).filter(l => l[2] === i && l[0] > 0);
+      return { ms: f.reduce((a, l) => a + l[1], 0), steps: f.map(l => Math.round(l[1])), faint: f.filter(l => l[0] < 1).length, places: new Set(f.map(l => l[3])).size }; }));
+    const all = `${t}, ${dt} s: game ${JSON.stringify(seen)}, screen ${JSON.stringify(real)}`;
+    check(real.every(r => r.faint === 0 && r.places === 1), `the word fades or its box moves. ${all}`);
+    check(real.every((r, i) => Math.abs(r.ms - seen[i].ms) < 3 && seen[i].left === ''), `the measured time is wrong. ${all}`);
+    // it disappears on the refresh nearest to the chosen time. When the computer is too busy to refresh regularly, on the first one that comes
+    real.forEach((r, i) => { const long = Math.max(...r.steps), regular = long < 1.6 * seen[i].frame; calm += regular;
+      check(seen[i].ms > dt * 1000 - long && (regular ? seen[i].ms < dt * 1000 + long : r.ms - r.steps.at(-1) < dt * 1000), `wrong time, word ${i + 1}. ${all}`); });
+    await page.waitForFunction(() => G.scr === 'final');
+  }
+  check(calm > 0, `${t}: this computer was too busy to check the time of the word`);
+  await page.context().close();
+}
+
 // The song of the final screen fits the result, changes every time, and stops when a new game starts
 async function endings(browser, t) {
   const page = await open(browser, t, { viewport: { width: 1180, height: 746 } }, true, 'interrupted'); await toSettings(page);
@@ -440,7 +472,7 @@ async function longWords(browser, t) {
 (async () => {
   const part = (process.env.PART || '1/1').split('/').map(Number);
   const browser = process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
-  const jobs = [micOnIpad, countdown, smooth, gameLayout, icons, endings].flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
+  const jobs = [micOnIpad, countdown, smooth, gameLayout, icons, endings, exactTime].flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
   jobs.push(...['boss', 'trance', 'turbo', 'arena', 'station', 'punk', 'dance', 'rain', 'waltz', 'disaster'].map(n => () => songs(browser, n)));
   jobs.unshift(...THEMES.map(t => () => soundAfterMic(browser, t, 'interrupted')), ...['stuck', 'dead'].map(k => () => soundAfterMic(browser, 'original', k)));
   jobs.push(...THEMES.flatMap(t => [

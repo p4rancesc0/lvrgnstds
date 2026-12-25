@@ -95,6 +95,10 @@ body[data-scr="countdown"] .app-version, body[data-scr="game"] .app-version { di
 @keyframes mic-ring { 0% { transform:scale(1); opacity:.85; } 100% { transform:scale(1.22); opacity:0; } }
 #mic-zone { gap:clamp(32px,5vh,40px); margin-top:clamp(22px,4vh,32px); }
 
+/* ── the word is there or it is not: no fade, or its time would not be exact (flash.js) ── */
+#word-display { opacity:0; will-change:opacity; }
+#word-display.visible { opacity:1; }
+
 /* ── countdown before the next word: a closed area above everything, far from the place of the word.
       It takes no space in the layout, so nothing moves when it comes and goes ── */
 .game-inner { position:relative; }

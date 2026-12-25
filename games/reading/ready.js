@@ -18,12 +18,7 @@ function getReady(){
   el('word-num').textContent = G.idx + 1;
   el('hud-cat').textContent  = categoryLabel(next);
   el('boxes-area').style.display = 'none';
-  // the box opens at once, not sliding: the player must find it in its final place
-  const stage = el('word-stage');
-  stage.style.transition = 'none';
-  stage.classList.remove('collapsed', 'warning');
-  void stage.offsetHeight;
-  stage.style.transition = '';
+  openStage();
   setPhaseLbl('👀 PRONTI…', 'show');
   el('timer-fill').style.transform = 'scaleX(0)';
 

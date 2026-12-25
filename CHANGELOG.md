@@ -11,6 +11,11 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 ## landing 1.0.0 (2026-12-23)
 - First version: asks the player's name and opens the games.
 
+## reading 1.5.1 (2026-12-25)
+- The word now stays on screen for exactly the chosen time. Before, it faded in and out: with 0.1 s chosen it was visible for about 0.2 s, and the first word of a game never reached full strength.
+- The word appears and disappears on a refresh of the screen, and the game measures how long it was really visible.
+- The first word waits until the screen is still, so it is as easy to find as the others.
+
 ## reading 1.5.0 (2026-12-23)
 - Ten new songs for the final screen, played live by a small synthesizer in the style of the old consoles. The three old songs are still there.
 - 10 out of 10: metal, trance, hardcore and speedcore, 80s rock. From 7 to 9: space synth, punk, 90s dance. From 1 to 6: two sad songs with some hope at the end. 0: a funny disaster.

@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
-<script src="../../shared/player.js?v=1.5.0"></script>
+<script src="../../shared/player.js?v=1.5.1"></script>
 <style>
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 
@@ -61,8 +61,6 @@ body::after { content:''; position:absolute; inset:0; background:repeating-linea
 @keyframes box-in    { 0%{transform:scale(.3);opacity:0} 60%{transform:scale(1.12)} 100%{transform:scale(1);opacity:1} }
 @keyframes pulse-box { 0%,100%{box-shadow:0 0 0 2px rgba(15,56,15,.25)} 50%{box-shadow:0 0 0 3px rgba(15,56,15,.6)} }
 @keyframes score-ping{ 0%{transform:scale(1)} 50%{transform:scale(1.45);color:var(--gold)} 100%{transform:scale(1)} }
-@keyframes word-in   { 0%{opacity:0} 100%{opacity:1} }
-@keyframes word-out  { 0%{opacity:1} 100%{opacity:0} }
 .word-stage.warning { border-color:rgba(122,50,38,.95) !important; }   /* steady: nothing blinks while reading */
 #effects-layer{position:fixed;inset:0;pointer-events:none;z-index:195;overflow:hidden;contain:strict}
 
@@ -154,10 +152,7 @@ input[type="range"].g-slider::-webkit-slider-thumb { -webkit-appearance:none; wi
   text-align: center;
   padding: 28px 32px;
   text-shadow: 2px 2px 0 rgba(15,56,15,.2);
-  /* no transitions, no animations by default */
 }
-#word-display.visible { animation: word-in .1s ease-out forwards; }
-#word-display.hiding  { animation: word-out .12s ease-in forwards; }
 
 .phase-lbl { font-family:var(--arc); font-size:clamp(11px,2.2vw,16px); color:var(--dim); text-align:center; height:24px; transition:color .2s; }
 
@@ -238,7 +233,7 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
 .mic-status { font-family:var(--arc); font-size:clamp(9px,1.8vw,12px); line-height:1.9; text-align:center; color:var(--dim); min-height:3.8em; max-width:540px; }
 .mic-status.err { color:var(--coral); }
 </style>
-<link rel="stylesheet" href="common.css?v=1.5.0">
+<link rel="stylesheet" href="common.css?v=1.5.1">
 </head>
 <body>
 
@@ -246,7 +241,7 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
 <div id="effects-layer"></div>
 
 <a class="home-link" href="../../index.html" aria-label="Torna alla sala giochi">🏠</a>
-<div class="app-version">v1.5.0</div>
+<div class="app-version">v1.5.1</div>
 
 <!-- ══ COIN ══════════════════════════════════ -->
 <div id="screen-coin" class="screen active">
@@ -400,10 +395,10 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
   </div>
 </div>
 
-<script src="words.js?v=1.5.0"></script>
-<script src="sound.js?v=1.5.0"></script>
-<script src="music.js?v=1.5.0"></script>
-<script src="icons.js?v=1.5.0"></script>
+<script src="words.js?v=1.5.1"></script>
+<script src="sound.js?v=1.5.1"></script>
+<script src="music.js?v=1.5.1"></script>
+<script src="icons.js?v=1.5.1"></script>
 <script>
 'use strict';
 
@@ -587,63 +582,7 @@ function runCountdown(){
   tick();
 }
 
-/* ════════════════════════════════════════════════
-   NEXT WORD
-   The word MUST:
-   • appear instantly and completely
-   • stay perfectly fixed for exactly G.dt seconds
-   • then disappear immediately
-   No letter-by-letter reveal, no staggering, no emoji.
-════════════════════════════════════════════════ */
-let _showTo = null;
-function nextWord(){
-  if(G.idx >= G.words.length){ showFinal(); return; }
-
-  const wd = G.words[G.idx];
-  G.cword  = wd.w;
-  G.typed  = '';
-  G.phase  = 'showing';
-
-  el('word-num').textContent = G.idx+1;
-  el('hud-cat').textContent  = categoryLabel(wd);
-
-  el('boxes-area').style.display = 'none';
-  el('word-stage').classList.remove('warning');
-  el('word-stage').classList.remove('collapsed'); // expand back for the new word
-  setPhaseLbl('👀 GUARDA LA PAROLA!','show');
-
-  // ── Scale font by word length ──
-  const wdEl = el('word-display');
-  const len  = wd.w.length;
-  const fs   = len<=4 ? 'clamp(70px,13vw,108px)' :
-               len<=5 ? 'clamp(64px,11.5vw,96px)' :
-               len<=6 ? 'clamp(56px,10vw,86px)' :
-               len<=7 ? 'clamp(48px,8.5vw,74px)' : 'clamp(40px,7vw,62px)';
-
-  // Clear → set text → show: all synchronous inside one RAF so the
-  // browser never shows an empty or transitioning state
-  wdEl.className    = '';
-  wdEl.textContent  = '';
-  wdEl.style.fontSize = fs;
-
-  requestAnimationFrame(() => {
-    wdEl.textContent = wd.w;     // word set
-    wdEl.className   = 'visible'; // fade-in: 100ms, barely perceptible
-
-    startTimer(G.dt);
-
-    // After exactly G.dt seconds → hide and start input
-    _showTo = setTimeout(() => {
-      wdEl.className = 'hiding';  // 120ms fade-out
-      stopTimer();
-      setTimeout(() => {
-        wdEl.textContent = '';
-        wdEl.className   = '';
-        showInput(wd.w);
-      }, 120);
-    }, G.dt * 1000);
-  });
-}
+/* nextWord() is in flash.js: the word appears and disappears at once, for exactly G.dt seconds */
 
 /* ════ SCROLL BOXES INTO VIEW (mobile keyboard) ════ */
 function scrollBoxesIntoView(){
@@ -1193,10 +1132,11 @@ function musicClose(){
 }
 
 </script>
-<script src="../../shared/mic.js?v=1.5.0"></script>
-<script src="effects.js?v=1.5.0"></script>
-<script src="settings.js?v=1.5.0"></script>
-<script src="ready.js?v=1.5.0"></script>
-<script src="answer-modes.js?v=1.5.0"></script>
+<script src="../../shared/mic.js?v=1.5.1"></script>
+<script src="effects.js?v=1.5.1"></script>
+<script src="settings.js?v=1.5.1"></script>
+<script src="flash.js?v=1.5.1"></script>
+<script src="ready.js?v=1.5.1"></script>
+<script src="answer-modes.js?v=1.5.1"></script>
 </body>
 </html>
