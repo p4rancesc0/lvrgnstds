@@ -25,17 +25,10 @@
   // answers that make sense for this page. A file can contain anything
   const sound = a => typeof a.word === 'string' && /^[A-ZÀ-Ù]{2,30}$/.test(a.word) && typeof a.ok === 'boolean' && Number.isFinite(a.shown) && a.shown > 0 && a.by in BY;
 
-  /* ════ WHO AND WHERE ════
-     A player is a name without capitals, accents and extra spaces. "same" joins two different names: { 'NINA': 'ANNA' } shows the games
-     of Nina together with those of Anna. Only this page knows it: the recorded games keep the name that was used. */
-  const SAME = 'lvrgnstds.same-player', key = name => Analysis.plain(name).replace(/\s+/g, ' ').trim();
-  let same = new Map();
-  try { same = new Map(Object.entries(JSON.parse(localStorage.getItem(SAME)) || {})); } catch { /* nothing joined */ }
-  const keepSame = () => { try { localStorage.setItem(SAME, JSON.stringify(Object.fromEntries(same))); } catch { /* until the page closes */ } };
-  const who = g => same.get(key(g.player)) || key(g.player);
+  /* ════ WHO AND WHERE ════ the names are in shared/results.js */
+  const { key } = Results, who = g => Results.person(g.player);
   const player = () => el('f-player').value;
   const label = k => { const own = games.filter(g => key(g.player) === k); return own.length ? own.at(-1).player : games.filter(g => who(g) === k).at(-1).player; };
-  function join(k, to) { for (const [a, b] of same) if (b === k) same.set(a, to); same.set(k, to); same.delete(to); keepSame(); }
 
   // two devices of the same kind are told apart by browser and screen, whichever way they are held
   const deviceKey = g => { const d = g.device || {}; return [d.kind, d.browser, String(d.screen).split('x').map(Number).sort((a, b) => a - b).join('x')].join(' '); };
@@ -61,7 +54,7 @@
   // the devices of this player, and the names that can be joined
   function places() {
     if (!games.length) { el('sources').hidden = el('same').hidden = true; return; }
-    const list = devices(mine()), me = label(player()), others = [...new Set(games.map(who))].filter(k => k !== player()), joined = [...same].filter(([a, b]) => b === player() && games.some(g => key(g.player) === a)).map(([a]) => a);
+    const list = devices(mine()), me = label(player()), others = [...new Set(games.map(who))].filter(k => k !== player()), joined = Results.joinedTo(player()).filter(a => games.some(g => key(g.player) === a));
     fill('f-device', [['', 'Tutti'], ...list.map(d => [d.k, d.name])], el('f-device').value);
     el('w-device').hidden = list.length < 2;
     el('sources').hidden = false;
@@ -72,7 +65,7 @@
     el('same-do').textContent = `👥 è ${me}`;
     el('same-list').replaceChildren(...joined.map(k => {
       const b = html('button', '', `Separa ${games.filter(g => key(g.player) === k).at(-1).player} da ${me}`); b.type = 'button';
-      b.addEventListener('click', () => { same.delete(k); keepSame(); players(); draw(); say('Separati.'); }); return b;
+      b.addEventListener('click', () => { Results.separate(k); players(); draw(); say('Separati.'); }); return b;
     }));
   }
   function players() {
@@ -102,7 +95,7 @@
     const tile = (k, v, d, by) => { const t = html('div', 'tile'), key = html('div', 'k'); if (by) { const i = html('i', 'key'); i.style.setProperty('--c', `var(--${by})`); key.append(i); } key.append(k); t.append(key, html('div', 'v', v), html('div', 'd', d)); return t; };
     const out = [tile('Parole lette', answers.length.toLocaleString('it-IT'), `in ${count(list.length, 'partita', 'partite')}`)];
     for (const s of sides) { const a = side(answers, s), right = a.filter(x => x.ok).length, maybe = a.filter(Analysis.unsure).length; out.push(tile(`Giuste, ${s.name.toLowerCase()}`, percent(right / a.length), `${right} su ${a.length}${maybe ? `, ${count(maybe, 'incerta', 'incerte')}` : ''}`, s.by)); }
-    for (const s of sides) { const r = Analysis.reading(side(answers, s)); out.push(tile(`Velocità, ${s.name.toLowerCase()}`, r.kind === 'few' ? '–' : it(r.v), says[r.kind](r), s.by)); }
+    for (const s of sides) { const r = Analysis.reading(side(answers, s).filter(Analysis.fair)); out.push(tile(`Velocità, ${s.name.toLowerCase()}`, r.kind === 'few' ? '–' : it(r.v), says[r.kind](r), s.by)); }
     const fixed = answers.filter(a => a.ok && typeof a.keys === 'string' && a.keys.includes('<')).length;
     if (sides.some(s => s.by === 'keyboard')) out.push(tile('Errori corretti subito', String(fixed), fixed === 1 ? 'parola sistemata prima di confermare' : 'parole sistemate prima di confermare'));
     el('tiles').classList.toggle('six', out.length === 6);
@@ -112,6 +105,8 @@
   /* ════ WORDS ════ */
   const row = (cells, tag = 'td') => { const tr = html('tr'); cells.forEach(([text, cls]) => { const c = html(tag, cls); c.append(text); tr.append(c); }); return tr; };
   function wordTable(answers) {
+    const r = Analysis.recovered(answers);
+    el('recovered').hidden = !r.was; el('recovered').textContent = `Recuperate: ${r.now} su ${r.was}. Sono parole sbagliate almeno una volta e giuste le ultime due.`;
     const list = Analysis.words(answers).filter(w => w.wrong), shown = allWords ? list : list.slice(0, 12);
     const part = ([wrong, n]) => n ? `${wrong} su ${n}` : '–';
     el('words').replaceChildren(row([['Parola'], ['Al suo posto'], ['Tastiera', 'num'], ['Microfono', 'num'], ['Ultima volta', 'num']], 'th'), ...shown.map(w => {
@@ -137,6 +132,13 @@
     Charts.lines(el('days'), { label: 'Percentuale di parole giuste per giorno', dayName, series: sides.map(s => {
       const map = new Map(); for (const a of side(answers, s)) { const p = map.get(a.day) || { day: a.day, n: 0, right: 0 }; p.n++; p.right += a.ok; map.set(a.day, p); }
       return { ...s, points: [...map.values()].sort((a, b) => a.day < b.day ? -1 : 1) }; }) });
+
+    // from here on only the words chosen at random
+    const chosenWords = answers.length; answers = answers.filter(Analysis.fair); sides = sides.filter(s => side(answers, s).length);
+    for (const c of ['speeds', 'times', 'lengths']) el(c).closest('.card').hidden = !answers.length;
+    el('fair').hidden = answers.length === chosenWords;
+    el('fair').textContent = `Nei grafici qui sotto ci sono solo le ${answers.length} parole scelte a caso. Le altre ${chosenWords - answers.length} erano scelte apposta, difficili o facili: cambierebbero la misura.`;
+    if (!answers.length) return;
 
     const cut = (limits, names, measure) => {                       // only the groups between the first and the last with answers
       const all = sides.map(s => ({ ...s, bins: Analysis.bins(side(answers, s), measure, limits) })), used = names.map((_, i) => all.some(s => s.bins[i].n)), a = used.indexOf(true), b = used.lastIndexOf(true) + 1;
@@ -173,6 +175,7 @@
         const t = html('table'), box = html('div', 'scroll');
         t.append(row([['Parola'], ['Risposta'], ['Visibile', 'num'], ['Sill/s', 'num'], ['Inizio', 'num'], ['Conferma', 'num'], ['Come']], 'th'), ...answers.map(a => {
           const got = html('span', a.ok ? '' : 'no', `${a.ok ? '✓' : '✗'} ${a.got || '—'}`), how = html('span', 'syl', BY[a.by]);
+          if (Object.hasOwn(Analysis.PRACTICE, a.why)) how.append(`, ${Analysis.PRACTICE[a.why]}`);
           if (typeof a.keys === 'string' && a.keys.includes('<')) how.append(`, tasti ${a.keys.replaceAll('<', '⌫')}`);
           if (Array.isArray(a.mic)) { const heard = a.mic.flatMap(m => m && Array.isArray(m.guesses) ? m.guesses.map(String) : []); if (heard.length) how.append(`, sentito: ${[...new Set(heard)].join(' / ')}${Analysis.unsure(a) ? ' (incerta)' : ''}`); }
           return row([[Analysis.syllables(a.word).join('-')], [got], [`${it(a.shown / 1000, 2)} s`, 'num'], [it(Analysis.speed(a)), 'num'], [seconds(a.first), 'num'], [seconds(a.total), 'num'], [how]]);
@@ -219,10 +222,10 @@
   // for Italian Excel: semicolons, decimal commas, and nothing that starts like a formula
   function table() {
     const cell = v => { let s = v === null || v === undefined ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`; return /[";\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; };
-    const head = ['data', 'ora', 'giocatore', 'dispositivo', 'versione', 'tema', 'livello scelto', 'parola', 'divisione', 'sillabe', 'categoria', 'livello parola', 'tempo scelto ms', 'tempo misurato ms', 'aggiornamenti schermo', 'sillabe al secondo', 'modo', 'risposta', 'giusta', 'tipo di errore', 'inizio ms', 'conferma ms', 'tasti', 'sentito dal microfono', 'microfono incerto'];
+    const head = ['data', 'ora', 'giocatore', 'dispositivo', 'versione', 'tema', 'livello scelto', 'parola', 'divisione', 'sillabe', 'categoria', 'livello parola', 'tempo scelto ms', 'tempo misurato ms', 'aggiornamenti schermo', 'sillabe al secondo', 'modo', 'risposta', 'giusta', 'tipo di errore', 'inizio ms', 'conferma ms', 'tasti', 'sentito dal microfono', 'microfono incerto', 'scelta'];
     const lines = mine().filter(g => g.exercise === READING).flatMap(g => g.answers.filter(sound).map(a => { const s = Analysis.syllables(a.word);
       return [day(g), g.start.slice(11, 19), g.player, g.device && g.device.kind, g.app, THEMES[g.settings.theme], g.settings.level, a.word, s.join('-'), s.length, a.cat, a.level, a.want, a.shown, a.frames, Analysis.speed(a), BY[a.by], a.got, a.ok ? 'sì' : 'no',
-        a.ok ? '' : Analysis.mistakes(a.word, a.got).map(k => Analysis.KINDS[k].replace(/ \(.*/, '')).join(', '), a.first, a.total, a.keys, Array.isArray(a.mic) ? a.mic.map(m => m && (Array.isArray(m.guesses) ? m.guesses.join(' / ') : m.error)).filter(Boolean).join(' | ') : '', a.by === 'mic' ? Analysis.unsure(a) ? 'sì' : 'no' : '']; }));
+        a.ok ? '' : Analysis.mistakes(a.word, a.got).map(k => Analysis.KINDS[k].replace(/ \(.*/, '')).join(', '), a.first, a.total, a.keys, Array.isArray(a.mic) ? a.mic.map(m => m && (Array.isArray(m.guesses) ? m.guesses.join(' / ') : m.error)).filter(Boolean).join(' | ') : '', a.by === 'mic' ? Analysis.unsure(a) ? 'sì' : 'no' : '', Object.hasOwn(Analysis.PRACTICE, a.why) ? Analysis.PRACTICE[a.why] : 'a caso']; }));
     return new File(['\ufeff' + [head, ...lines].map(l => l.map(cell).join(';')).join('\r\n')], fileName('csv'), { type: 'text/csv' });
   }
 
@@ -240,7 +243,7 @@
   el('same-do').addEventListener('click', () => {
     const k = el('same-who').value, name = label(k), me = label(player());
     if (!confirm(`${name} e ${me} sono la stessa persona? Le loro partite si vedranno insieme.`)) return;
-    join(k, player()); players(); draw(); say(`Le partite di ${name} ora sono insieme a quelle di ${me}.`);
+    Results.join(k, player()); players(); draw(); say(`Le partite di ${name} ora sono insieme a quelle di ${me}.`);
   });
   el('words-more').addEventListener('click', () => { allWords = !allWords; draw(); });
   el('games-more').addEventListener('click', () => { allGames = !allGames; draw(); });

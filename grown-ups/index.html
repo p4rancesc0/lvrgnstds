@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Per i grandi</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📈</text></svg>">
-<link rel="stylesheet" href="page.css?v=1.1.0">
+<link rel="stylesheet" href="page.css?v=1.2.0">
 </head>
 <body>
 <header class="top">
@@ -36,6 +36,7 @@
     <section class="card">
       <h2>Parole da ripassare</h2>
       <p class="hint">Le più sbagliate per prime, con quello che è stato scritto o sentito (🎤) al loro posto.</p>
+      <p id="recovered" hidden></p>
       <div class="scroll"><table id="words"></table></div>
       <button type="button" class="more" id="words-more" hidden></button>
     </section>
@@ -48,8 +49,11 @@
 
     <section class="card">
       <h2>Parole giuste, giorno per giorno</h2>
+      <p class="hint">Ci sono tutte le parole. Quando va bene il gioco ne propone di più difficili, quindi la percentuale può scendere anche se la lettura migliora.</p>
       <div id="days"></div>
     </section>
+
+    <p class="message" id="fair" hidden></p>
 
     <section class="card">
       <h2>Parole giuste e velocità</h2>
@@ -77,6 +81,7 @@
         <li><b>Tastiera e microfono sono due cose diverse.</b> Con la tastiera un errore può essere di lettura, di scrittura o solo di dita. Il microfono restituisce quasi sempre parole che esistono: a volte sbaglia lui.</li>
         <li><b>Che cosa vuol dire “incerta”.</b> Il microfono propone fino a 5 parole. Se una è quella giusta, il gioco la accetta. Se però non era la prima, qui la risposta è segnata come incerta: forse è stata detta un'altra parola.</li>
         <li><b>Qualche aiuto c'è.</b> La categoria e il numero delle caselle si vedono mentre si risponde.</li>
+        <li><b>Come sceglie le parole il gioco.</b> Le prime 30 sono a caso. Poi, su 10 parole, da 1 a 4 sono difficili (sbagliate spesso), di più quando va bene e di meno quando va male. Almeno 3 sono sempre a caso. Le altre sono facili.</li>
         <li><b>Il tempo è preciso a un aggiornamento dello schermo</b>, circa 0,017 secondi.</li>
       </ul>
     </section>
@@ -114,12 +119,12 @@
     </div>
     <input type="file" id="file" accept=".txt,.json,text/plain,application/json" multiple hidden>
   </section>
-  <p class="app-version">v1.1.0</p>
+  <p class="app-version">v1.2.0</p>
 </main>
 <div id="tip" role="tooltip" hidden></div>
-<script src="../shared/results.js?v=1.1.0"></script>
-<script src="analysis.js?v=1.1.0"></script>
-<script src="charts.js?v=1.1.0"></script>
-<script src="page.js?v=1.1.0"></script>
+<script src="../shared/results.js?v=1.2.0"></script>
+<script src="analysis.js?v=1.2.0"></script>
+<script src="charts.js?v=1.2.0"></script>
+<script src="page.js?v=1.2.0"></script>
 </body>
 </html>

@@ -126,6 +126,18 @@ const Analysis = (() => {
     return { kind: 'about', v: a.v + (b.v - a.v) * (a.p - GOAL) / (a.p - b.p), n };
   }
 
+  // Words chosen at random: only they measure the reading, the others were difficult or easy on purpose (see games/reading/choose.js)
+  const fair = a => a.why === undefined || a.why === 'random';
+  const PRACTICE = { again: 'ripasso', shaky: 'ripasso', sure: 'facile apposta', new: 'mai vista' };
+
+  // of the words that were wrong at least once, how many were right the last two times. answers: the oldest first
+  function recovered(answers) {
+    const m = new Map();
+    for (const a of answers) m.set(a.word, [...(m.get(a.word) || []), a.ok]);
+    const was = [...m.values()].filter(l => l.includes(false));
+    return { was: was.length, now: was.filter(l => l.length > 2 && l.at(-1) && l.at(-2)).length };
+  }
+
   /* ════ WORDS ════ */
   const byMic = a => a.by === 'mic';
   function words(answers) {
@@ -152,5 +164,5 @@ const Analysis = (() => {
     return !first.includes(word) && first.join('') !== word;
   }
 
-  return { unsure, plain, syllables, speed, KINDS, mistakes, range, bins, SPEEDS, GOAL, ENOUGH, reading, byMic, words };
+  return { fair, PRACTICE, recovered, unsure, plain, syllables, speed, KINDS, mistakes, range, bins, SPEEDS, GOAL, ENOUGH, reading, byMic, words };
 })();
