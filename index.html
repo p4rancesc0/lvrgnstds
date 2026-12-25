@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
-<script src="shared/player.js?v=1.1.1"></script>
+<script src="shared/player.js?v=1.2.0"></script>
 <style>
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 [hidden] { display:none !important; }
@@ -107,6 +107,10 @@ header p { margin-top:8px; font-size:20px; color:var(--soft); }
 .themes .t-lcd   { background:#9bbc0f; color:#0f380f; border-color:#0f380f; }
 .themes .t-candy { background:#fff0f6; color:#7a3b6b; border-color:#ff9ecd; border-radius:22px; }
 
+.grown { position:relative; overflow:hidden; display:block; margin:18px auto 0; min-height:48px; padding:10px 20px; font:inherit; font-size:15px; color:var(--soft); background:none; border:0; border-radius:24px; cursor:pointer;
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
+.grown::before { content:''; position:absolute; inset:0; background:var(--line); transform:scaleX(0); transform-origin:left; transition:transform .15s; z-index:-1; }
+.grown.held::before { transform:scaleX(1); transition:transform 3s linear; }
 .rename { display:block; margin:28px auto 0; min-height:48px; padding:10px 20px; font:inherit; font-size:16px; color:var(--soft); background:none; border:2px solid var(--line); border-radius:24px; cursor:pointer; }
 
 @media (max-width:700px) { .games { grid-template-columns:1fr; } }
@@ -127,7 +131,7 @@ header p { margin-top:8px; font-size:20px; color:var(--soft); }
       <label><input type="radio" name="cheer" value="brava"><span>BRAVA!</span></label>
     </fieldset>
     <button class="btn" type="submit">▶ ENTRA</button>
-    <p class="note">🔒 Resta tutto solo su questo dispositivo.</p>
+    <p class="note">🔒 Resta tutto su questo dispositivo.</p>
   </form>
 
   <div id="hall" hidden>
@@ -159,9 +163,10 @@ header p { margin-top:8px; font-size:20px; color:var(--soft); }
     </div>
 
     <button class="rename" id="rename" type="button">✏️ Cambia nome o tifo</button>
+    <button class="grown" id="grown" type="button">Per i grandi</button>
   </div>
 
-  <p class="app-version">v1.1.1</p>
+  <p class="app-version">v1.2.0</p>
 
 </main>
 <script>
@@ -202,6 +207,21 @@ el('ask').addEventListener('submit', e => {
 
 // focus() runs inside the tap, so the iPad keyboard opens
 el('rename').addEventListener('click', () => { showAsk(); el('name').focus(); });
+
+// The page for grown-ups opens only after a press of 3 seconds, so that nobody lands there by accident
+(function grownUps() {
+  const b = el('grown'), HOLD_MS = 3000;
+  let timer = null, touched = false;
+  const open = () => { location.href = 'grown-ups/index.html'; };
+  const press = () => { if (timer) return; touched = true; b.textContent = 'Tieni premuto…'; b.classList.add('held'); timer = setTimeout(open, HOLD_MS); };
+  const leave = () => { if (!timer) return; clearTimeout(timer); timer = null; b.classList.remove('held'); b.textContent = 'Tieni premuto per 3 secondi'; };
+  b.addEventListener('pointerdown', press);
+  for (const e of ['pointerup', 'pointerleave', 'pointercancel', 'blur', 'keyup']) b.addEventListener(e, leave);
+  b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(); } });
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('click', () => { if (!touched) open(); });      // a screen reader cannot hold
+  addEventListener('pageshow', () => { leave(); b.textContent = 'Per i grandi'; });
+})();
 
 Player.get() ? showHall() : showAsk();
 </script>
