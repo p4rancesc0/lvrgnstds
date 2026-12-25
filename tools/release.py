@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 READING = [f'games/reading/{t}.html' for t in ('original', 'neon-arcade', 'gameboy', 'snes')]
 PARTS = {   # name: (title, pages that show the version, everything the part is made of)
     'landing': ('Landing page', ['index.html'], ['index.html', 'shared/player.js']),
-    'reading': ('Reading game', READING, ['games/reading', 'shared/player.js', 'shared/mic.js']),
+    'reading': ('Reading game', READING, ['games/reading', 'shared/player.js', 'shared/mic.js', 'shared/results.js']),
     'times-tables': ('Il Giro delle Tabelline', ['games/times-tables/index.html'],
                      ['games/times-tables', 'shared/player.js']),
 }

@@ -69,7 +69,7 @@ async function siteCheck(browser, base) {
     await page.evaluate(() => { hideFB(); show('game'); });
     check(!await page.isVisible('.home-link'), `${base} ${t}: home link must hide while playing`);
     await page.evaluate(() => show('settings'));
-    await page.click('.home-link');
+    await page.click('.home-link'); await page.waitForLoadState();
     check(await page.isVisible('#hall'), `${base} ${t}: home link does not return to the hall`);
   }
 

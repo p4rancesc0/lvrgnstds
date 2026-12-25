@@ -106,6 +106,7 @@ const words = text => stripAccents(text.toUpperCase()).replace(/[^A-Z\s]/g, ' ')
 
 function micHeard(guesses){
   micLight('');
+  Record.heard(guesses);
   if(G.phase !== 'input' || G.im !== 'mic') return;
   const target = stripAccents(G.cword.toUpperCase());
   const lists = guesses.map(words).filter(ws => ws.length);
@@ -121,6 +122,7 @@ function micHeard(guesses){
 
 function micFailed(code){
   micLight('');
+  Record.failed(code);
   const { kid, adult } = Mic.explain(code);
   micStatus(adult ? kid + '\n' + adult : kid, 'err');
 }
@@ -130,8 +132,9 @@ el('mic-btn').addEventListener('click', () => {
   G.typed = ''; updateBoxes('');
   micLight('opening');
   micStatus('Aspetta…');
+  Record.listen();
   Mic.listen({
-    onOpen: () => { micLight('listening'); micStatus('PARLA!', 'on'); },
+    onOpen: () => { Record.opened(); micLight('listening'); micStatus('PARLA!', 'on'); },
     onHeard: micHeard,
     onFail: micFailed,
   });

@@ -394,7 +394,7 @@ async function soundAfterMic(browser, t, kind) {
 }
 
 // The word is there or it is not: never half visible, for the chosen time, also the first word of a game. The game knows the real time
-async function exactTime(browser, t) {
+async function exactTime(browser, t, again = 3) {
   const page = await open(browser, t, { viewport: { width: 1180, height: 746 } });
   let calm = 0;
   for (const [round, dt] of [.1, .3, .7].entries()) {
@@ -421,7 +421,52 @@ async function exactTime(browser, t) {
       check(seen[i].ms > dt * 1000 - long && (regular ? seen[i].ms < dt * 1000 + long : r.ms - r.steps.at(-1) < dt * 1000), `wrong time, word ${i + 1}. ${all}`); });
     await page.waitForFunction(() => G.scr === 'final');
   }
+  await page.context().close();
+  if (!calm && again) return exactTime(browser, t, again - 1);       // the other checks keep the computer busy: try again
   check(calm > 0, `${t}: this computer was too busy to check the time of the word`);
+}
+
+// Every answer is written down with its times, for the keyboard, the drawn keyboard and the microphone, and the player sees nothing of it
+async function recording(browser, t) {
+  const page = await open(browser, t, { viewport: { width: 1180, height: 746 } }, true);
+  const saved = () => page.evaluate(() => Results.all());
+  await page.evaluate(() => { Player.set('Anna Prova'); G.readyMs = 60; }); await toSettings(page);
+  await page.evaluate(() => { const s = document.getElementById('time-slider'); s.value = 3; s.dispatchEvent(new Event('input')); });
+  await page.click('#btn-start'); await page.evaluate(() => { G.words = ['CASA', 'CAFFÈ', 'LUNA'].map(w => BANK.find(b => b.w === w)); });
+
+  await waitInput(page); await page.waitForTimeout(400);
+  await page.keyboard.type('CASO', { delay: 60 }); await page.keyboard.press('Backspace'); await page.waitForTimeout(150); await page.keyboard.type('E'); await page.keyboard.press('Enter');
+  await page.waitForFunction(() => G.results.length === 1); await page.waitForTimeout(150);
+  let [g, ...more] = await saved(), a = g?.answers[0];
+  check(more.length === 0 && g?.answers.length === 1 && g.end === null, `${t}: an answer is not saved at once: ${JSON.stringify(g)}`);
+  check(g.v === 1 && g.exercise === 'reading/flash' && /^\d+\.\d+\.\d+$/.test(g.app) && g.player === 'Anna Prova' && Math.abs(Date.parse(g.start) - Date.now()) < 30000 && /[+-]\d\d:\d\d$/.test(g.start), `${t}: wrong envelope: ${JSON.stringify({ ...g, answers: 0 })}`);
+  check(JSON.stringify(g.settings) === JSON.stringify({ theme: t, level: 1, category: 'all', words: 10, time: 300, input: 'keyboard' }), `${t}: wrong settings: ${JSON.stringify(g.settings)}`);
+  const all = JSON.stringify(a);
+  check(a.word === 'CASA' && a.cat === 'casa' && a.level === 1 && a.got === 'CASE' && a.ok === false && a.by === 'keyboard' && a.keys === 'CASO<E' && a.key_at.length === 6, `${t}: wrong answer: ${all}`);
+  check(a.want === 300 && a.shown > 250 && a.frames > 0 && a.first === a.key_at[0] && a.first > 380 && a.first < 1500 && a.total >= a.key_at[5] && a.key_at.every((x, i) => !i || x >= a.key_at[i - 1]) && a.key_at[5] - a.key_at[4] > 120 && a.at > 3000, `${t}: wrong times: ${all}`);
+
+  await waitInput(page); await page.keyboard.type('caffe'); await page.keyboard.press('Enter'); await page.waitForFunction(() => G.results.length === 2); await page.waitForFunction(() => G.scr === 'game' && G.phase === 'input' && G.idx === 2);
+  await page.reload(); g = (await saved())[0];
+  check(g.answers.length === 2 && g.answers[1].ok && g.answers[1].word === 'CAFFÈ' && g.end === null, `${t}: a game left halfway is lost: ${JSON.stringify(g.answers[1])}`);
+
+  await page.evaluate(() => { G.readyMs = 60; }); await toSettings(page); await fast(page); await page.click('#im-mic'); await page.click('#btn-start'); await page.evaluate(() => { G.words = ['CASA', 'LUNA'].map(w => BANK.find(b => b.w === w)); fakeMic.error = 'no-speech'; });
+  await waitInput(page); await page.click('#mic-btn'); await page.waitForFunction(() => !Mic.listening());
+  await page.evaluate(() => { fakeMic.error = null; fakeMic.fresh = true; fakeMic.answer = 'la cassa'; }); await page.click('#mic-btn'); await page.waitForFunction(() => G.typed); await page.click('#btn-confirm');
+  await waitInput(page); await page.click('#mode-switch'); await page.keyboard.type('LUNA'); await page.keyboard.press('Enter');
+  await page.waitForFunction(() => G.scr === 'final'); await page.waitForTimeout(200);
+  g = (await saved())[1]; const [m, k] = g.answers, both = JSON.stringify(g.answers);
+  check(g.end && g.settings.input === 'mic' && m.by === 'mic' && m.got === 'CASSA' && !m.ok && !m.keys && m.mic.length === 2 && m.mic[0].error === 'no-speech' && m.mic[1].guesses[0] === 'la cassa' && m.mic[1].open > 0 && m.mic[1].end > m.mic[1].open && m.first === m.mic[1].end, `${t}: wrong record of the microphone: ${both}`);
+  check(k.by === 'screen' && k.ok && k.keys === 'LUNA' && k.before.join() === 'mic', `${t}: wrong record after the switch to the keyboard: ${both}`);
+
+  // to a file and back: nothing counts twice, the longer copy wins, a wrong file changes nothing
+  const r = await page.evaluate(async () => {
+    const games = await Results.all(), text = Results.toText(games), again = await Results.fromText(text), half = structuredClone(games); half[0].answers.length = 1;
+    await Results.remove(games.map(g => g.id)); const empty = (await Results.all()).length;
+    const first = await Results.fromText(Results.toText([...half, { v: 1, id: 'x' }])), second = await Results.fromText(text), same = JSON.stringify(await Results.all()) === JSON.stringify(games);
+    const no = []; for (const x of ['', '{}', '[]', 'null', '{"format":"other","games":[]}', '{"format":"lvrgnstds-results","v":2,"games":[]}']) await Results.fromText(x).then(() => no.push('taken'), e => no.push(e.message));
+    return { again, empty, first, second, same, no };
+  });
+  check(JSON.stringify(r) === JSON.stringify({ again: { added: 0, known: 2, broken: 0 }, empty: 0, first: { added: 2, known: 0, broken: 1 }, second: { added: 1, known: 1, broken: 0 }, same: true, no: [...Array(5).fill('not-a-results-file'), 'newer-version'] }), `${t}: export and import: ${JSON.stringify(r)}`);
   await page.context().close();
 }
 
@@ -472,7 +517,7 @@ async function longWords(browser, t) {
 (async () => {
   const part = (process.env.PART || '1/1').split('/').map(Number);
   const browser = process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
-  const jobs = [micOnIpad, countdown, smooth, gameLayout, icons, endings, exactTime].flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
+  const jobs = [micOnIpad, countdown, smooth, gameLayout, icons, endings, exactTime, recording].flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
   jobs.push(...['boss', 'trance', 'turbo', 'arena', 'station', 'punk', 'dance', 'rain', 'waltz', 'disaster'].map(n => () => songs(browser, n)));
   jobs.unshift(...THEMES.map(t => () => soundAfterMic(browser, t, 'interrupted')), ...['stuck', 'dead'].map(k => () => soundAfterMic(browser, 'original', k)));
   jobs.push(...THEMES.flatMap(t => [
@@ -480,7 +525,8 @@ async function longWords(browser, t) {
     ...Object.keys(VIEWS).map(v => () => settingsLayout(browser, t, v)),
     ...['native', 'drawn', 'mic'].map(m => () => enterKey(browser, t, m)),
   ]));
-  const mine = jobs.filter((_, i) => i % part[1] === part[0] - 1);
+  // ONLY=recording runs just that group of checks
+  const mine = process.env.ONLY ? THEMES.map(t => () => eval(process.env.ONLY)(browser, t)) : jobs.filter((_, i) => i % part[1] === part[0] - 1);
   await Promise.all(Array.from({ length: Math.ceil(14 / part[1]) }, async () => { while (mine.length) { const j = mine.shift(); await j().catch(e => fails.push(String(e.stack).split('\n').filter(l => /Error|reading_review/.test(l)).slice(0, 2).join(' '))); } }));
   await browser.close();
   console.log(`Reading game${part[1] > 1 ? ' part ' + part.join('/') : ''}: ${passed} checks passed, ${fails.length} failed.`);

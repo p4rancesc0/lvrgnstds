@@ -7,7 +7,7 @@
    G.shown tells how long it was really visible. It is longer than the chosen time if the device was too busy. */
 'use strict';
 
-G.shown = null;         // { ms: measured time, frames: refreshes, frame: length of one refresh in ms }
+G.shown = null;         // { ms: measured time, frames: refreshes, frame: length of one refresh in ms, on and gone: when it appeared and disappeared }
 
 const FIRST_LOOK_MS = 400;                       // time to find the empty box before the first word; later the countdown does this
 const AFTER_WORD_MS = 120;                       // the box stays empty for a moment before the letter boxes come
@@ -54,7 +54,7 @@ function flash(ms, done){
       if(now - on < ms - half){ requestAnimationFrame(look); return; }
       word.className = '';
       stopTimer();
-      G.shown = { ms: Math.round((now - on) * 10) / 10, frames, frame: Math.round(frameMs() * 10) / 10 };
+      G.shown = { ms: Math.round((now - on) * 10) / 10, frames, frame: Math.round(frameMs() * 10) / 10, on, gone: now };
       setTimeout(done, AFTER_WORD_MS);
     });
   });

@@ -11,6 +11,11 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 ## landing 1.0.0 (2026-12-23)
 - First version: asks the player's name and opens the games.
 
+## reading 1.6.0 (2026-12-25)
+- Every answer is now written down inside the browser, for a page for grown-ups that comes next. The player sees nothing of it.
+- For each word: the chosen and the measured time, the answer key by key with its times, keyboard and microphone kept apart, and everything the recognizer understood.
+- A game left halfway is kept too. Nothing leaves the device.
+
 ## reading 1.5.1 (2026-12-25)
 - The word now stays on screen for exactly the chosen time. Before, it faded in and out: with 0.1 s chosen it was visible for about 0.2 s, and the first word of a game never reached full strength.
 - The word appears and disappears on a refresh of the screen, and the game measures how long it was really visible.
