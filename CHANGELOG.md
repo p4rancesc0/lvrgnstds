@@ -14,6 +14,10 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 ## landing 1.0.0 (2026-12-23)
 - First version: asks the player's name and opens the games.
 
+## grown-ups 1.0.1 (2026-12-25)
+- A word and its syllables no longer stick together in the table of words.
+- The page now says how many microphone answers were unsure: the recognizer offers up to 5 guesses, the game accepts the word if one of them is right, and here it was not the first one.
+
 ## grown-ups 1.0.0 (2026-12-25)
 - First version of the page for grown-ups: the words that go wrong most often with what was written instead, and the kinds of mistakes.
 - Right answers by day, by time on screen, by syllables per second, by length and by difficulty. Keyboard and microphone are never mixed.
