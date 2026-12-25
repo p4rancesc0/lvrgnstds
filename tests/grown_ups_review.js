@@ -80,8 +80,8 @@ async function rules(browser) {
 
 async function numbers(browser) {
   const page = await open(browser);
-  check((await page.innerText('#message')) === '5 partite nuove.', `import says: ${await page.innerText('#message')}`);
-  same(await page.$$eval('#f-player option', l => l.map(o => o.value)), ['Anna Prova', 'Bruno Prova'], 'players');
+  check((await page.innerText('#message')) === '5 partite nuove. Ora ci sono 5 partite da iPad.', `import says: ${await page.innerText('#message')}`);
+  same(await page.$$eval('#f-player option', l => l.map(o => o.textContent)), ['Anna Prova', 'Bruno Prova'], 'players');
   same(await tiles(page), { 'Parole lette': '8 | in 2 partite', 'Giuste, tastiera': '40% | 2 su 5', 'Giuste, microfono': '67% | 2 su 3, 1 incerta', 'Velocità, tastiera': '– | ancora 25 parole per una stima', 'Velocità, microfono': '– | ancora 27 parole per una stima', 'Errori corretti subito': '1 | parola sistemata prima di confermare' }, 'tiles');
   same(await rows(page), ['CASA CA-SA | CASO ×2, 🎤 CASSA | 2 su 3 | 1 su 1', 'GATTO GAT-TO | GATO | 1 su 1 | –'], 'words');
   same(await page.$$eval('#kinds .bar', l => l.map(b => b.children[0].textContent.split(' (')[0] + ' ' + [...b.querySelectorAll('.row span')].map(s => s.textContent).join('/'))), ['Doppie 1/1', 'Vocale cambiata 2/0'], 'kinds');
@@ -117,7 +117,7 @@ async function files(browser) {
 
   // the same file on another device, twice
   const other = await open(browser, {}, null); await other.waitForSelector('#empty'); check(!await other.isVisible('#results') && !await other.isVisible('#filters'), 'the empty page shows something');
-  check(await load(other, fs.readFileSync(await d.path(), 'utf8')) === '4 partite nuove.' && await load(other, text) === '0 partite nuove, 4 già qui.', 'the second time counts again');
+  check(await load(other, fs.readFileSync(await d.path(), 'utf8')) === '4 partite nuove. Ora ci sono 4 partite da iPad.' && await load(other, text) === '0 partite nuove, 4 già qui. Ora ci sono 4 partite da iPad.', 'the second time counts again');
   same((await rows(other)).length, 2, 'words on the other device');
   for (const bad of ['ciao', '{}', 'PK\u0003\u0004', '[1,2]']) check((await load(other, bad, 'foto.txt')).includes('foto.txt: non è un file di questo gioco'), `a wrong file is accepted: ${bad}`);
   check((await load(other, JSON.stringify({ format: 'lvrgnstds-results', v: 9, games: [] }))).includes('versione più nuova'), 'a newer file is not explained');
@@ -135,9 +135,31 @@ async function files(browser) {
   await page.context().close(); await other.context().close();
 }
 
+// The same player on two devices, with the name written in another way, and once with another name
+async function merge(browser) {
+  const pc = { device: { kind: 'Windows', browser: 'Chrome', screen: '2560x1440' } }, sent = async page => { const [d] = await Promise.all([page.waitForEvent('download'), page.click('#save')]); return fs.readFileSync(await d.path(), 'utf8'); };
+  const names = page => page.$$eval('#f-player option', l => l.map(o => o.textContent)), words = async page => (await tiles(page))['Parole lette'], done = (page, text) => page.waitForFunction(t => document.getElementById('message').textContent.startsWith(t), text);
+  const a = await open(browser, {}, [game([answer('CASA', 'CASO')], { player: 'Anna Prova', days: 3 }), game([answer('LUNA', 'LUNA')], { player: 'Anna Prova', days: 2, device: { kind: 'iPad', browser: 'Safari', screen: '1180x820' } })]);
+  check(!await a.isVisible('#w-device') && !await a.isVisible('#same'), 'one device and one name, but the page offers to choose or to join');
+  const b = await open(browser, {}, [game([answer('CASA', 'CASA')], { player: 'anna pròva', days: 1, ...pc }), game([answer('SOLE', 'SOLO')], { player: 'Nina', days: 4, ...pc })]);
+  same(await names(b), ['anna pròva', 'Nina'], 'names before the merge');
+  check(await load(b, await sent(a)) === '2 partite nuove. Ora ci sono 4 partite da iPad e Windows.' || (await b.innerText('#message')) === '2 partite nuove. Ora ci sono 4 partite da Windows e iPad.', `merge says: ${await b.innerText('#message')}`);
+  same([await names(b), await words(b)], [['anna pròva', 'Nina'], '3 | in 3 partite'], 'the same name written in another way');
+  same(await b.$$eval('#f-device option', l => l.map(o => o.textContent)), ['Tutti', 'iPad', 'Windows'], 'devices');
+  check(/^Qui ci sono 3 partite di anna pròva: 2 da iPad \(ultima .*\), 1 da Windows \(ultima .*\)\.$/.test(await b.innerText('#sources')), `sources: ${await b.innerText('#sources')}`);
+  await b.selectOption('#f-device', 'iPad Safari 820x1180'); same(await words(b), '2 | in 2 partite', 'only one device'); await b.selectOption('#f-device', '');
+  b.once('dialog', d => d.dismiss()); await b.click('#same-do'); same(await names(b), ['anna pròva', 'Nina'], 'names after a no');
+  b.once('dialog', d => d.accept()); await b.click('#same-do'); await done(b, 'Le partite di Nina ora sono insieme');
+  same([await names(b), await words(b)], [['anna pròva'], '4 | in 4 partite'], 'two names joined'); await b.reload(); await b.waitForSelector('.tile'); same(await words(b), '4 | in 4 partite', 'the join is forgotten');
+  const back = await sent(b); same([...new Set(JSON.parse(back).games.map(g => g.player))], ['anna pròva'], 'names in the file');
+  await load(a, back); same([await names(a), await words(a), (await rows(a)).length], [['anna pròva'], '4 | in 4 partite', 2], 'the first device after the way back');
+  await b.click('#same-list button'); await done(b, 'Separati'); same([await names(b), await words(b)], [['anna pròva', 'Nina'], '3 | in 3 partite'], 'separated again');
+  await a.context().close(); await b.context().close();
+}
+
 async function layout(browser) {
   const words = 'SOLE LUNA CASA PANE CANE TOPO NAVE MELA GATTO PESCE CHIAVE FOGLIA FARFALLA CASTELLO MONTAGNA CONCHIGLIA'.split(' ');
-  const many = Array.from({ length: 26 }, (_, k) => game(Array.from({ length: 10 }, (_, i) => { const w = words[(k * 7 + i * 3) % words.length]; return answer(w, (k + i) % 4 ? w : w.slice(0, -1) + 'X', k % 3 ? 'keyboard' : 'mic', [100, 200, 300, 500, 700, 1000, 1500, 2000, 4000][(k + i) % 9]); }), { days: k }));
+  const many = Array.from({ length: 26 }, (_, k) => game(Array.from({ length: 10 }, (_, i) => { const w = words[(k * 7 + i * 3) % words.length]; return answer(w, (k + i) % 4 ? w : w.slice(0, -1) + 'X', k % 3 ? 'keyboard' : 'mic', [100, 200, 300, 500, 700, 1000, 1500, 2000, 4000][(k + i) % 9]); }), { days: k, player: k === 25 ? 'Nina' : 'Anna Prova', ...(k % 2 && { device: { kind: 'Windows', browser: 'Chrome', screen: '2560x1440' } }) }));
   await Promise.all([['ipad', { ...devices['iPad Pro 11'] }], ['ipad_dark', { ...devices['iPad Pro 11 landscape'], colorScheme: 'dark' }], ['phone', { ...devices['Pixel 7'] }], ['desktop', { viewport: { width: 1600, height: 900 } }]].map(async ([n, opts]) => {
     delete opts.defaultBrowserType; const page = await open(browser, opts, many); await page.locator('.game summary').first().click(); await page.waitForTimeout(200);
     const r = await page.evaluate(() => {
@@ -177,7 +199,7 @@ async function family(browser) {
 (async () => {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok)); base = `http://127.0.0.1:${server.address().port}/`;
   const browser = process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch();
-  await Promise.all([rules, numbers, files, layout, family].map(f => f(browser).catch(e => fails.push(`${f.name}: ${String(e.stack).split('\n').slice(0, 6).join(' ')}`))));
+  await Promise.all([rules, numbers, files, merge, layout, family].map(f => f(browser).catch(e => fails.push(`${f.name}: ${String(e.stack).split('\n').slice(0, 6).join(' ')}`))));
   await browser.close(); server.close();
   console.log(`Page for grown-ups: ${passed} checks passed, ${fails.length} failed.`);
   fails.forEach(f => console.log(' -', f.slice(0, 1200)));

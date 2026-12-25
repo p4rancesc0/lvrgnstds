@@ -24,19 +24,61 @@
   /* ════ WHAT TO SHOW ════ */
   // answers that make sense for this page. A file can contain anything
   const sound = a => typeof a.word === 'string' && /^[A-ZÀ-Ù]{2,30}$/.test(a.word) && typeof a.ok === 'boolean' && Number.isFinite(a.shown) && a.shown > 0 && a.by in BY;
+
+  /* ════ WHO AND WHERE ════
+     A player is a name without capitals, accents and extra spaces. "same" joins two different names: { 'NINA': 'ANNA' } shows the games
+     of Nina together with those of Anna. Only this page knows it: the recorded games keep the name that was used. */
+  const SAME = 'lvrgnstds.same-player', key = name => Analysis.plain(name).replace(/\s+/g, ' ').trim();
+  let same = new Map();
+  try { same = new Map(Object.entries(JSON.parse(localStorage.getItem(SAME)) || {})); } catch { /* nothing joined */ }
+  const keepSame = () => { try { localStorage.setItem(SAME, JSON.stringify(Object.fromEntries(same))); } catch { /* until the page closes */ } };
+  const who = g => same.get(key(g.player)) || key(g.player);
   const player = () => el('f-player').value;
+  const label = k => { const own = games.filter(g => key(g.player) === k); return own.length ? own.at(-1).player : games.filter(g => who(g) === k).at(-1).player; };
+  function join(k, to) { for (const [a, b] of same) if (b === k) same.set(a, to); same.set(k, to); same.delete(to); keepSame(); }
+
+  // two devices of the same kind are told apart by browser and screen, whichever way they are held
+  const deviceKey = g => { const d = g.device || {}; return [d.kind, d.browser, String(d.screen).split('x').map(Number).sort((a, b) => a - b).join('x')].join(' '); };
+  function devices(list) {
+    const map = new Map();
+    for (const g of list) { const k = deviceKey(g), d = map.get(k) || { k, kind: String((g.device || {}).kind || '?'), n: 0 }; d.n++; d.last = day(g); map.set(k, d); }
+    const l = [...map.values()].sort((a, b) => b.n - a.n);
+    for (const d of l) d.name = l.filter(x => x.kind === d.kind).length > 1 ? d.k : d.kind;
+    return l;
+  }
   function chosen() {
     const days = Number(el('f-days').value), by = el('f-by').value, from = days ? Results.now(new Date(Date.now() - (days - 1) * 864e5)).slice(0, 10) : '';
-    const mine = games.filter(g => g.exercise === READING && g.player === player() && day(g) >= from);
+    const where = el('f-device').value, mine = games.filter(g => g.exercise === READING && who(g) === player() && day(g) >= from && (!where || deviceKey(g) === where));
     const list = mine.map(g => ({ g, answers: g.answers.filter(sound).filter(a => !by || (a.by === 'mic') === (by === 'mic')).map(a => ({ ...a, day: day(g) })) })).filter(x => x.answers.length);
     return { list, answers: list.flatMap(x => x.answers), sides: SIDES.filter(s => !by || s.by === by) };
   }
   const side = (answers, s) => answers.filter(a => (a.by === 'mic') === (s.by === 'mic'));
 
+  function fill(id, options, before) {
+    el(id).replaceChildren(...options.map(([value, text]) => { const o = html('option', '', text); o.value = value; return o; }));
+    if (options.some(([value]) => value === before)) el(id).value = before;
+  }
+  // the devices of this player, and the names that can be joined
+  function places() {
+    if (!games.length) { el('sources').hidden = el('same').hidden = true; return; }
+    const list = devices(mine()), me = label(player()), others = [...new Set(games.map(who))].filter(k => k !== player()), joined = [...same].filter(([a, b]) => b === player() && games.some(g => key(g.player) === a)).map(([a]) => a);
+    fill('f-device', [['', 'Tutti'], ...list.map(d => [d.k, d.name])], el('f-device').value);
+    el('w-device').hidden = list.length < 2;
+    el('sources').hidden = false;
+    el('sources').textContent = `Qui ci sono ${count(mine().length, 'partita', 'partite')} di ${me}: ${list.map(d => `${d.n} da ${d.name} (ultima ${dayName(d.last)})`).join(', ')}.`;
+    el('same').hidden = !others.length && !joined.length;
+    el('same-join').hidden = !others.length;
+    fill('same-who', others.map(k => [k, label(k)]));
+    el('same-do').textContent = `👥 è ${me}`;
+    el('same-list').replaceChildren(...joined.map(k => {
+      const b = html('button', '', `Separa ${games.filter(g => key(g.player) === k).at(-1).player} da ${me}`); b.type = 'button';
+      b.addEventListener('click', () => { same.delete(k); keepSame(); players(); draw(); say('Separati.'); }); return b;
+    }));
+  }
   function players() {
-    const last = new Map(games.map(g => [g.player, g.start])), before = player();
-    el('f-player').replaceChildren(...[...last].sort((a, b) => Date.parse(b[1]) - Date.parse(a[1])).map(([p]) => { const o = html('option', '', p); o.value = p; return o; }));
-    if (last.has(before)) el('f-player').value = before;
+    const last = new Map(games.map(g => [who(g), g.start])), before = player();
+    fill('f-player', [...last].sort((a, b) => Date.parse(b[1]) - Date.parse(a[1])).map(([k]) => [k, label(k)]), before);
+    places();
   }
 
   async function load() { games = await Results.all(); players(); draw(); }
@@ -47,7 +89,7 @@
     el('results').hidden = !answers.length;
     el('empty').hidden = answers.length > 0;
     el('empty-why').textContent = any ? 'Con queste scelte non ci sono parole. Prova con un periodo più lungo.'
-      : 'Qui compaiono le parole lette nel gioco, da adesso in poi. Se si gioca su un altro dispositivo, apri questa pagina là e tocca Invia, poi qui tocca Apri un file.';
+      : 'Qui compaiono le parole lette nel gioco, da adesso in poi. Se si gioca su un altro dispositivo, apri questa pagina là e tocca Invia, poi qui tocca Unisci un file.';
     for (const b of ['send', 'save', 'csv', 'wipe']) el(b).disabled = !any;
     if (!answers.length) return;
     const present = sides.filter(s => side(answers, s).length);
@@ -145,10 +187,11 @@
   }
 
   /* ════ FILES ════ */
-  const mine = () => games.filter(g => g.player === player());
-  const fileName = end => `lettura-${player().toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'dati'}-${Results.now().slice(0, 10)}.${end}`;
+  const mine = () => games.filter(g => who(g) === player());
+  const fileName = end => `lettura-${label(player()).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'dati'}-${Results.now().slice(0, 10)}.${end}`;
   // .txt and not .json: Android refuses to share a file with a name it does not know
-  const dataFile = () => new File([Results.toText(mine())], fileName('txt'), { type: 'text/plain' });
+  // joined names leave under one name: the other device needs no joining
+  const dataFile = () => new File([Results.toText(mine().map(g => ({ ...g, player: label(player()) })))], fileName('txt'), { type: 'text/plain' });
   function download(file) {
     const a = html('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
@@ -157,7 +200,7 @@
   async function send() {
     const file = dataFile();                                         // ready at once: sharing is allowed only right after the tap
     if (!navigator.canShare || !navigator.canShare({ files: [file] })) { download(file); say(`Qui non si può inviare direttamente. Ho salvato il file ${file.name}: allegalo a una mail.`); return; }
-    try { await navigator.share({ files: [file] }); say('Fatto. Sul computer apri questa pagina e tocca Apri un file.'); }
+    try { await navigator.share({ files: [file] }); say('Fatto. Sul computer apri questa pagina e tocca Unisci un file.'); }
     catch (e) { if (e.name !== 'AbortError') { download(file); say(`L'invio non è riuscito. Ho salvato il file ${file.name}: allegalo a una mail.`); } }
   }
   async function receive(files) {
@@ -169,7 +212,8 @@
     await load();
     const parts = [];
     if (files.length > bad.length) { parts.push(count(sum.added, 'partita nuova', 'partite nuove')); if (sum.known) parts.push(`${sum.known} già qui`); if (sum.broken) parts.push(`${sum.broken} illeggibili`); }
-    say([parts.length ? parts.join(', ') + '.' : '', ...bad].filter(Boolean).join(' '), bad.length > 0);
+    const from = devices(games);
+    say([parts.length ? parts.join(', ') + '.' : '', parts.length && games.length ? `Ora ${games.length === 1 ? "c'è" : 'ci sono'} ${count(games.length, 'partita', 'partite')} da ${from.map(d => d.name).join(' e ')}.` : '', ...bad].filter(Boolean).join(' '), bad.length > 0);
     scrollTo({ top: 0 });
   }
   // for Italian Excel: semicolons, decimal commas, and nothing that starts like a formula
@@ -189,10 +233,15 @@
   el('file').addEventListener('change', async () => { const f = [...el('file').files]; el('file').value = ''; if (f.length) await receive(f); });
   el('wipe').addEventListener('click', async () => {
     const list = mine();
-    if (!confirm(`Cancellare per sempre da questo dispositivo ${list.length === 1 ? 'la partita' : `tutte le ${list.length} partite`} di ${player()}? Se ti servono, prima tocca Salva il file.`)) return;
+    if (!confirm(`Cancellare per sempre da questo dispositivo ${list.length === 1 ? 'la partita' : `tutte le ${list.length} partite`} di ${label(player())}? Se ti servono, prima tocca Salva il file.`)) return;
     await Results.remove(list.map(g => g.id)); await load(); say('Cancellato.');
   });
-  for (const f of ['f-days', 'f-player', 'f-by']) el(f).addEventListener('change', () => { say(''); draw(); });
+  for (const f of ['f-days', 'f-player', 'f-by', 'f-device']) el(f).addEventListener('change', () => { say(''); if (f === 'f-player') { el('f-device').value = ''; places(); } draw(); });
+  el('same-do').addEventListener('click', () => {
+    const k = el('same-who').value, name = label(k), me = label(player());
+    if (!confirm(`${name} e ${me} sono la stessa persona? Le loro partite si vedranno insieme.`)) return;
+    join(k, player()); players(); draw(); say(`Le partite di ${name} ora sono insieme a quelle di ${me}.`);
+  });
   el('words-more').addEventListener('click', () => { allWords = !allWords; draw(); });
   el('games-more').addEventListener('click', () => { allGames = !allGames; draw(); });
 

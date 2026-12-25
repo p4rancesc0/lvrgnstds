@@ -20,7 +20,7 @@ a { color:var(--accent); }
 .back { display:inline-flex; align-items:center; min-height:44px; }
 
 .filters { display:flex; flex-wrap:wrap; gap:12px 20px; margin:16px 0; }
-.filters label { display:grid; gap:4px; font-size:14px; color:var(--soft); }
+.filters label:not([hidden]) { display:grid; gap:4px; font-size:14px; color:var(--soft); }
 select, button { font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:10px; min-height:44px; padding:8px 14px; }
 button { cursor:pointer; }
 button:hover, select:hover { border-color:var(--soft); }
@@ -80,6 +80,9 @@ summary { cursor:pointer; color:var(--accent); min-height:32px; padding:4px 0; f
 .buttons { display:flex; flex-wrap:wrap; gap:10px; }
 .buttons .main { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
 @media (prefers-color-scheme:dark) { .buttons .main { color:#101010; } }
+.same { margin-top:20px; padding-top:16px; border-top:1px solid var(--grid); }
+.same h3 { margin:0 0 4px; font-size:16px; } .same label { display:inline-flex; align-items:center; gap:8px; }
+.same .buttons + .buttons { margin-top:10px; }
 .danger { color:var(--danger); }
 .app-version { color:var(--soft); font-size:14px; text-align:center; }
 #tip { position:fixed; z-index:9; pointer-events:none; max-width:280px; padding:9px 12px; border-radius:10px; background:var(--card); color:var(--ink); border:1px solid var(--line); box-shadow:0 6px 20px rgba(0,0,0,.18); font-size:14px; }
