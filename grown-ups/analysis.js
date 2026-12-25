@@ -128,15 +128,17 @@ const Analysis = (() => {
 
   // Words chosen at random: only they measure the reading, the others were difficult or easy on purpose (see games/reading/choose.js)
   const fair = a => a.why === undefined || a.why === 'random';
-  const PRACTICE = { again: 'ripasso', shaky: 'ripasso', sure: 'facile apposta', new: 'mai vista' };
+  const PRACTICE = { again: 'ripasso', shaky: 'ripasso', sure: 'facile apposta', new: 'mai vista', alike: 'stesso suono' };
 
-  // of the words that were wrong at least once, how many were right the last two times. answers: the oldest first
-  function recovered(answers) {
+  // words that were wrong at least once and right the last two times: won. answers: the oldest first, all written or all said
+  function won(answers) {
     const m = new Map();
-    for (const a of answers) m.set(a.word, [...(m.get(a.word) || []), a.ok]);
-    const was = [...m.values()].filter(l => l.includes(false));
-    return { was: was.length, now: was.filter(l => l.length > 2 && l.at(-1) && l.at(-2)).length };
+    for (const a of answers) m.set(a.word, [...(m.get(a.word) || []), a]);
+    const was = [...m].filter(([, l]) => l.some(a => !a.ok));
+    return { was: was.length, words: was.filter(([, l]) => l.length > 2 && l.at(-1).ok && l.at(-2).ok).map(([word, l]) => ({ word, wrong: l.filter(a => !a.ok).length, day: l.at(-1).day })).sort((a, b) => a.day < b.day ? 1 : -1) };
   }
+  // how many times the player spoke before the device understood
+  const tries = a => Array.isArray(a.mic) ? a.mic.filter(m => m && Array.isArray(m.guesses) && m.guesses.length).length : 0;
 
   /* ════ WORDS ════ */
   const byMic = a => a.by === 'mic';
@@ -164,5 +166,5 @@ const Analysis = (() => {
     return !first.includes(word) && first.join('') !== word;
   }
 
-  return { fair, PRACTICE, recovered, unsure, plain, syllables, speed, KINDS, mistakes, range, bins, SPEEDS, GOAL, ENOUGH, reading, byMic, words };
+  return { fair, PRACTICE, won, tries, unsure, plain, syllables, speed, KINDS, mistakes, range, bins, SPEEDS, GOAL, ENOUGH, reading, byMic, words };
 })();

@@ -86,7 +86,7 @@
     for (const b of ['send', 'save', 'csv', 'wipe']) el(b).disabled = !any;
     if (!answers.length) return;
     const present = sides.filter(s => side(answers, s).length);
-    tiles(list, answers, present); wordTable(answers); kinds(answers, present); charts(answers, present); gameList(list);
+    tiles(list, answers, present); wordTable(answers); wins(answers, present); kinds(answers, present); charts(answers, present); gameList(list);
   }
 
   /* ════ IN SHORT ════ */
@@ -96,6 +96,8 @@
     const out = [tile('Parole lette', answers.length.toLocaleString('it-IT'), `in ${count(list.length, 'partita', 'partite')}`)];
     for (const s of sides) { const a = side(answers, s), right = a.filter(x => x.ok).length, maybe = a.filter(Analysis.unsure).length; out.push(tile(`Giuste, ${s.name.toLowerCase()}`, percent(right / a.length), `${right} su ${a.length}${maybe ? `, ${count(maybe, 'incerta', 'incerte')}` : ''}`, s.by)); }
     for (const s of sides) { const r = Analysis.reading(side(answers, s).filter(Analysis.fair)); out.push(tile(`Velocità, ${s.name.toLowerCase()}`, r.kind === 'few' ? '–' : it(r.v), says[r.kind](r), s.by)); }
+    const said = answers.filter(a => a.by === 'mic' && a.ok), once = said.filter(a => Analysis.tries(a) === 1).length;
+    if (said.length) out.push(tile('Capite al primo tentativo', String(once), `delle ${said.length} dette e capite`, 'mic'));
     const fixed = answers.filter(a => a.ok && typeof a.keys === 'string' && a.keys.includes('<')).length;
     if (sides.some(s => s.by === 'keyboard')) out.push(tile('Errori corretti subito', String(fixed), fixed === 1 ? 'parola sistemata prima di confermare' : 'parole sistemate prima di confermare'));
     el('tiles').classList.toggle('six', out.length === 6);
@@ -105,8 +107,6 @@
   /* ════ WORDS ════ */
   const row = (cells, tag = 'td') => { const tr = html('tr'); cells.forEach(([text, cls]) => { const c = html(tag, cls); c.append(text); tr.append(c); }); return tr; };
   function wordTable(answers) {
-    const r = Analysis.recovered(answers);
-    el('recovered').hidden = !r.was; el('recovered').textContent = `Recuperate: ${r.now} su ${r.was}. Sono parole sbagliate almeno una volta e giuste le ultime due.`;
     const list = Analysis.words(answers).filter(w => w.wrong), shown = allWords ? list : list.slice(0, 12);
     const part = ([wrong, n]) => n ? `${wrong} su ${n}` : '–';
     el('words').replaceChildren(row([['Parola'], ['Al suo posto'], ['Tastiera', 'num'], ['Microfono', 'num'], ['Ultima volta', 'num']], 'th'), ...shown.map(w => {
@@ -115,6 +115,19 @@
     }));
     if (!list.length) el('words').replaceChildren(row([['Nessun errore. Tutte giuste!']]));
     el('words-more').hidden = list.length <= 12; el('words-more').textContent = allWords ? 'Mostra solo le prime 12' : `Mostra tutte (${list.length})`;
+  }
+
+  // the words that were won, apart for writing and for saying
+  function wins(answers, sides) {
+    el('wins').replaceChildren(...sides.flatMap(s => {
+      const r = Analysis.won(side(answers, s)), box = html('div'), list = html('p', 'won');
+      if (!r.was) return [];
+      box.append(html('h3', '', s.by === 'mic' ? `🎤 Dette e capite: ${r.words.length} su ${r.was}` : `⌨️ Scritte bene: ${r.words.length} su ${r.was}`));
+      for (const w of r.words) { const i = html('span', 'win', w.word); i.title = `${count(w.wrong, 'volta sbagliata', 'volte sbagliata')} prima, giusta il ${dayName(w.day)}`; list.append(i, ' '); }
+      if (!r.words.length) list.textContent = 'Ancora nessuna: servono due volte giuste di seguito.';
+      box.append(list); return [box];
+    }));
+    el('wins').closest('.card').hidden = !el('wins').children.length;
   }
 
   function kinds(answers, sides) {
@@ -135,7 +148,7 @@
 
     // from here on only the words chosen at random
     const chosenWords = answers.length; answers = answers.filter(Analysis.fair); sides = sides.filter(s => side(answers, s).length);
-    for (const c of ['speeds', 'times', 'lengths']) el(c).closest('.card').hidden = !answers.length;
+    for (const c of ['speeds', 'times', 'lengths', 'sounds']) el(c).closest('.card').hidden = !answers.length;
     el('fair').hidden = answers.length === chosenWords;
     el('fair').textContent = `Nei grafici qui sotto ci sono solo le ${answers.length} parole scelte a caso. Le altre ${chosenWords - answers.length} erano scelte apposta, difficili o facili: cambierebbero la misura.`;
     if (!answers.length) return;
@@ -158,6 +171,9 @@
     };
     const long = a => Analysis.syllables(a.word).length;
     share('Sillabe della parola', el('lengths'), k => `${k} sillabe`, [...new Set(answers.map(long))].sort((a, b) => a - b), long);
+    const sounds = Sounds.all.filter(k => answers.some(a => Sounds.of(a.word).includes(k))), rate = k => { const l = answers.filter(a => Sounds.of(a.word).includes(k)); return l.filter(a => a.ok).length / l.length; };
+    const rows = sounds.sort((a, b) => rate(a) - rate(b)).map(k => ({ name: Sounds.name(k), values: sides.map(s => { const a = side(answers, s).filter(x => Sounds.of(x.word).includes(k)), right = a.filter(x => x.ok).length; return a.length ? { by: s.by, size: right / a.length, text: `${percent(right / a.length)} (${right} su ${a.length})` } : null; }).filter(Boolean) }));
+    Charts.bars(el('sounds'), { rows, series: sides }); el('sounds').closest('.card').hidden = !rows.length;
     share('Difficoltà della parola', el('levels'), k => LEVELS[k] || String(k), [1, 2, 3], a => a.level);
   }
 
@@ -177,7 +193,7 @@
           const got = html('span', a.ok ? '' : 'no', `${a.ok ? '✓' : '✗'} ${a.got || '—'}`), how = html('span', 'syl', BY[a.by]);
           if (Object.hasOwn(Analysis.PRACTICE, a.why)) how.append(`, ${Analysis.PRACTICE[a.why]}`);
           if (typeof a.keys === 'string' && a.keys.includes('<')) how.append(`, tasti ${a.keys.replaceAll('<', '⌫')}`);
-          if (Array.isArray(a.mic)) { const heard = a.mic.flatMap(m => m && Array.isArray(m.guesses) ? m.guesses.map(String) : []); if (heard.length) how.append(`, sentito: ${[...new Set(heard)].join(' / ')}${Analysis.unsure(a) ? ' (incerta)' : ''}`); }
+          if (Array.isArray(a.mic)) { const heard = a.mic.flatMap(m => m && Array.isArray(m.guesses) ? m.guesses.map(String) : []); if (heard.length) how.append(`, sentito: ${[...new Set(heard)].join(' / ')}${Analysis.unsure(a) ? ' (incerta)' : ''}`); if (Analysis.tries(a) > 1) how.append(`, ${Analysis.tries(a)} tentativi`); }
           return row([[Analysis.syllables(a.word).join('-')], [got], [`${it(a.shown / 1000, 2)} s`, 'num'], [it(Analysis.speed(a)), 'num'], [seconds(a.first), 'num'], [seconds(a.total), 'num'], [how]]);
         }));
         const del = html('button', 'danger more', '🗑 Cancella questa partita'); del.type = 'button';
@@ -222,10 +238,10 @@
   // for Italian Excel: semicolons, decimal commas, and nothing that starts like a formula
   function table() {
     const cell = v => { let s = v === null || v === undefined ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`; return /[";\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; };
-    const head = ['data', 'ora', 'giocatore', 'dispositivo', 'versione', 'tema', 'livello scelto', 'parola', 'divisione', 'sillabe', 'categoria', 'livello parola', 'tempo scelto ms', 'tempo misurato ms', 'aggiornamenti schermo', 'sillabe al secondo', 'modo', 'risposta', 'giusta', 'tipo di errore', 'inizio ms', 'conferma ms', 'tasti', 'sentito dal microfono', 'microfono incerto', 'scelta'];
+    const head = ['data', 'ora', 'giocatore', 'dispositivo', 'versione', 'tema', 'livello scelto', 'parola', 'divisione', 'sillabe', 'categoria', 'livello parola', 'tempo scelto ms', 'tempo misurato ms', 'aggiornamenti schermo', 'sillabe al secondo', 'modo', 'risposta', 'giusta', 'tipo di errore', 'inizio ms', 'conferma ms', 'tasti', 'sentito dal microfono', 'microfono incerto', 'tentativi a voce', 'scelta'];
     const lines = mine().filter(g => g.exercise === READING).flatMap(g => g.answers.filter(sound).map(a => { const s = Analysis.syllables(a.word);
       return [day(g), g.start.slice(11, 19), g.player, g.device && g.device.kind, g.app, THEMES[g.settings.theme], g.settings.level, a.word, s.join('-'), s.length, a.cat, a.level, a.want, a.shown, a.frames, Analysis.speed(a), BY[a.by], a.got, a.ok ? 'sì' : 'no',
-        a.ok ? '' : Analysis.mistakes(a.word, a.got).map(k => Analysis.KINDS[k].replace(/ \(.*/, '')).join(', '), a.first, a.total, a.keys, Array.isArray(a.mic) ? a.mic.map(m => m && (Array.isArray(m.guesses) ? m.guesses.join(' / ') : m.error)).filter(Boolean).join(' | ') : '', a.by === 'mic' ? Analysis.unsure(a) ? 'sì' : 'no' : '', Object.hasOwn(Analysis.PRACTICE, a.why) ? Analysis.PRACTICE[a.why] : 'a caso']; }));
+        a.ok ? '' : Analysis.mistakes(a.word, a.got).map(k => Analysis.KINDS[k].replace(/ \(.*/, '')).join(', '), a.first, a.total, a.keys, Array.isArray(a.mic) ? a.mic.map(m => m && (Array.isArray(m.guesses) ? m.guesses.join(' / ') : m.error)).filter(Boolean).join(' | ') : '', a.by === 'mic' ? Analysis.unsure(a) ? 'sì' : 'no' : '', a.by === 'mic' ? Analysis.tries(a) : '', Object.hasOwn(Analysis.PRACTICE, a.why) ? Analysis.PRACTICE[a.why] : 'a caso']; }));
     return new File(['\ufeff' + [head, ...lines].map(l => l.map(cell).join(';')).join('\r\n')], fileName('csv'), { type: 'text/csv' });
   }
 

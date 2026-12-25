@@ -45,6 +45,8 @@ th { color:var(--soft); font-weight:600; font-size:14px; white-space:nowrap; }
 .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
 td b { letter-spacing:.02em; }
 .syl { display:inline-block; color:var(--soft); font-size:14px; }
+.won { margin:4px 0 14px; } .win { display:inline-block; margin:0 4px 6px 0; padding:4px 10px; border:1px solid var(--line); border-radius:8px; font-weight:650; letter-spacing:.02em; }
+#wins h3 { margin:0; font-size:16px; }
 .more { margin-top:12px; }
 
 .legend { display:flex; flex-wrap:wrap; gap:6px 18px; margin:4px 0 8px; font-size:14px; color:var(--soft); }
@@ -63,7 +65,7 @@ svg .err { stroke:var(--ink); stroke-width:1; opacity:.55; }
 .bar .rows { display:grid; gap:2px; }
 .bar .row { display:flex; align-items:center; gap:8px; min-height:18px; font-variant-numeric:tabular-nums; font-size:14px; }
 .bar .row span { white-space:nowrap; }
-.bar .fill { height:14px; border-radius:0 4px 4px 0; background:var(--c); }
+.bar .fill { height:14px; min-width:3px; border-radius:0 4px 4px 0; background:var(--c); }
 @media (max-width:560px) { .bar { grid-template-columns:1fr; } }
 details { margin-top:10px; }
 summary { cursor:pointer; color:var(--accent); min-height:32px; padding:4px 0; font-size:15px; }

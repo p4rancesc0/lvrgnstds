@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Per i grandi</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📈</text></svg>">
-<link rel="stylesheet" href="page.css?v=1.2.0">
+<link rel="stylesheet" href="page.css?v=1.3.0">
 </head>
 <body>
 <header class="top">
@@ -36,9 +36,14 @@
     <section class="card">
       <h2>Parole da ripassare</h2>
       <p class="hint">Le più sbagliate per prime, con quello che è stato scritto o sentito (🎤) al loro posto.</p>
-      <p id="recovered" hidden></p>
       <div class="scroll"><table id="words"></table></div>
       <button type="button" class="more" id="words-more" hidden></button>
+    </section>
+
+    <section class="card">
+      <h2>Parole conquistate</h2>
+      <p class="hint">Prima sbagliate, poi giuste due volte di seguito. Dirla e scriverla sono due conquiste diverse.</p>
+      <div id="wins"></div>
     </section>
 
     <section class="card">
@@ -69,6 +74,12 @@
     </section>
 
     <section class="card">
+      <h2>Suoni e gruppi di lettere</h2>
+      <p class="hint">I più difficili per primi. Il gioco propone anche parole nuove con i suoni che vanno peggio, le più semplici per prime.</p>
+      <div id="sounds"></div>
+    </section>
+
+    <section class="card">
       <h2>Per lunghezza e per difficoltà</h2>
       <div class="pair"><div id="lengths"></div><div id="levels"></div></div>
     </section>
@@ -78,10 +89,10 @@
       <ul class="notes">
         <li><b>Non è un test clinico.</b> Le sillabe al secondo dicono quanto in fretta è passata la parola, non quanto in fretta viene letto un testo ad alta voce. Non vanno confrontate con i valori di una visita.</li>
         <li><b>Poche parole dicono poco.</b> La riga sottile sopra ogni colonna mostra dove sta probabilmente il valore vero: più è lunga, meno ci si può fidare.</li>
-        <li><b>Tastiera e microfono sono due cose diverse.</b> Con la tastiera un errore può essere di lettura, di scrittura o solo di dita. Il microfono restituisce quasi sempre parole che esistono: a volte sbaglia lui.</li>
-        <li><b>Che cosa vuol dire “incerta”.</b> Il microfono propone fino a 5 parole. Se una è quella giusta, il gioco la accetta. Se però non era la prima, qui la risposta è segnata come incerta: forse è stata detta un'altra parola.</li>
+        <li><b>Tastiera e microfono sono due cose diverse.</b> Con la tastiera si vede se la parola è stata letta e scritta bene: un errore può essere anche solo di dita. Con il microfono si vede se è stata detta in modo che il dispositivo la capisca, ed è un traguardo a sé. Se non la capisce, può essere stata letta bene lo stesso.</li>
+        <li><b>Che cosa vuol dire “incerta”.</b> Il microfono propone fino a 5 parole. Se una è quella giusta, la parola è stata capita e vale. “Incerta” dice solo che non era la sua prima proposta.</li>
         <li><b>Qualche aiuto c'è.</b> La categoria e il numero delle caselle si vedono mentre si risponde.</li>
-        <li><b>Come sceglie le parole il gioco.</b> Le prime 30 sono a caso. Poi, su 10 parole, da 1 a 4 sono difficili (sbagliate spesso), di più quando va bene e di meno quando va male. Almeno 3 sono sempre a caso. Le altre sono facili.</li>
+        <li><b>Come sceglie le parole il gioco.</b> Le prime 30 sono a caso. Poi, su 10 parole, da 1 a 4 sono difficili (sbagliate spesso), di più quando va bene e di meno quando va male. Almeno 3 sono sempre a caso. Le altre sono facili. Per la voce e per la tastiera guarda due storie separate: una parola scritta bene può essere ancora difficile da dire.</li>
         <li><b>Il tempo è preciso a un aggiornamento dello schermo</b>, circa 0,017 secondi.</li>
       </ul>
     </section>
@@ -119,12 +130,13 @@
     </div>
     <input type="file" id="file" accept=".txt,.json,text/plain,application/json" multiple hidden>
   </section>
-  <p class="app-version">v1.2.0</p>
+  <p class="app-version">v1.3.0</p>
 </main>
 <div id="tip" role="tooltip" hidden></div>
-<script src="../shared/results.js?v=1.2.0"></script>
-<script src="analysis.js?v=1.2.0"></script>
-<script src="charts.js?v=1.2.0"></script>
-<script src="page.js?v=1.2.0"></script>
+<script src="../shared/results.js?v=1.3.0"></script>
+<script src="../shared/sounds.js?v=1.3.0"></script>
+<script src="analysis.js?v=1.3.0"></script>
+<script src="charts.js?v=1.3.0"></script>
+<script src="page.js?v=1.3.0"></script>
 </body>
 </html>
