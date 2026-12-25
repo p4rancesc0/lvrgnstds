@@ -9,7 +9,7 @@
      first, total         time to the first letter (or to the word heard), and to CONFERMA
      keys, key_at         every key in order, '<' deletes. CASO<A means that CASO became CASA
      mic                  one entry for each try: open (the device really listens), end, and guesses (best first) or error
-     why                  why this word was chosen: 'random', 'again' and 'shaky' (difficult words to practise), 'sure' (easy on purpose) or 'new' (never seen), see choose.js.
+     why                  why this word was chosen: 'random', 'again' and 'shaky' (difficult words to practise), 'sure' (easy on purpose) 'new' (never seen) or 'alike' (never seen, with a sound that is hard for this player), see choose.js.
                           Only the random ones measure the reading. Without it (before 1.7.0) all words were random
      before               ways of answering that were left with the switch, for example ['mic'] */
 'use strict';
