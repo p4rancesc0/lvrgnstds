@@ -59,6 +59,18 @@
     };
   }
 
+  /* A player is a name without capitals, accents and extra spaces. A grown-up can join two different names: { NINA: 'ANNA' } means that
+     the games of Nina belong to Anna too. The games keep the name that was used. */
+  const SAME = 'lvrgnstds.same-player', key = name => String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+  let same = new Map();
+  const readSame = () => { try { same = new Map(Object.entries(JSON.parse(localStorage.getItem(SAME)) || {})); } catch { /* as it was */ } };
+  const keepSame = () => { try { localStorage.setItem(SAME, JSON.stringify(Object.fromEntries(same))); } catch { /* until the page closes */ } };
+  readSame(); addEventListener('storage', readSame);
+  const person = name => same.get(key(name)) || key(name);
+  function join(from, to) { for (const [a, b] of same) if (b === from) same.set(a, to); same.set(from, to); same.delete(to); keepSame(); }
+  function separate(from) { same.delete(from); keepSame(); }
+  const joinedTo = to => [...same].filter(([, b]) => b === to).map(([a]) => a);
+
   // a new game, not saved yet
   const create = (exercise, app, player, settings) =>
     ({ v: V, id: newId(), exercise, app, player, start: now(), end: null, device: device(), settings, answers: [] });
@@ -101,5 +113,5 @@
     return count;
   }
 
-  window.Results = { create, save, all, remove, toText, fromText, valid, now };
+  window.Results = { create, save, all, remove, toText, fromText, valid, now, key, person, join, separate, joinedTo };
 })();

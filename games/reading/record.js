@@ -9,6 +9,8 @@
      first, total         time to the first letter (or to the word heard), and to CONFERMA
      keys, key_at         every key in order, '<' deletes. CASO<A means that CASO became CASA
      mic                  one entry for each try: open (the device really listens), end, and guesses (best first) or error
+     why                  why this word was chosen: 'random', 'again' and 'shaky' (difficult words to practise), 'sure' (easy on purpose) or 'new' (never seen), see choose.js.
+                          Only the random ones measure the reading. Without it (before 1.7.0) all words were random
      before               ways of answering that were left with the switch, for example ['mic'] */
 'use strict';
 
@@ -49,11 +51,13 @@ const Record = (() => {
     if(!game || !now) return;
     const { w: word, cat, diff: level } = G.words[G.idx], { ms: shown, frames, frame, on } = G.shown;
     const a = { word, cat, level, at: Math.round(on - t0), want: Math.round(G.dt * 1000), shown, frames, by: now.by, got: G.typed, ok, first: now.first, total: since(now.gone) };
+    const why = Choose.why(G.idx); if(why) a.why = why;
     if(now.keys){ a.keys = now.keys; a.key_at = now.key_at; }
     if(now.mic.length) a.mic = now.mic;
     if(now.before.length) a.before = now.before;
     game.device.frame = frame;
     game.answers.push(a); now = null;
+    Choose.answered(a, G.idx);
     save();                                        // at every word: a game left halfway counts too
   }
   function end(){ if(!game || !game.answers.length) return; game.end = Results.now(); save(); game = null; }
