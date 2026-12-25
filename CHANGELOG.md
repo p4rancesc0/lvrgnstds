@@ -14,6 +14,9 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 ## landing 1.0.0 (2026-12-23)
 - First version: asks the player's name and opens the games.
 
+## grown-ups 1.4.0 (2026-12-25)
+- An answer confirmed with empty boxes has a kind of its own, "Nessuna risposta": the word was not seen, or the player did not know what to say.
+
 ## grown-ups 1.3.0 (2026-12-25)
 - "Parole conquistate": the words that went wrong before and were right the last two times, one list for writing and one for saying them.
 - Sounds and letter groups (GN, GLI, SCI, CH, QU, doubles, groups with R and S), the hardest first.
@@ -40,6 +43,11 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 - An estimate of the reading speed: up to how many syllables per second 8 words out of 10 are right. It needs at least 30 words, and it says so when there are fewer.
 - Send the results as a file, for example by mail, and open it on another device. Opening the same file twice counts nothing twice.
 - A table for Excel, every answer of every game, and buttons to delete.
+
+## reading 1.9.0 (2026-12-25)
+- "Parola conquistata!": when a word that was wrong the last time is right, its letters light up one after the other with rising notes, then a trophy, a short fanfare and a rain of stars. Writing a word and saying it are celebrated apart.
+- CONFERMA works with empty boxes too. It counts as a wrong answer, the word is shown, and the game goes on. Not while the microphone is listening, and not in the first second, so that a stray tap is not an answer.
+- New word: GNOMO, medium.
 
 ## reading 1.8.0 (2026-12-25)
 - Writing a word and saying it are now followed as two skills. A game with the microphone brings back the words that were not understood, even when they are written well. Before, those were ignored.
