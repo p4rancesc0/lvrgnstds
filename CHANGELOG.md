@@ -14,6 +14,11 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 ## landing 1.0.0 (2026-12-23)
 - First version: asks the player's name and opens the games.
 
+## grown-ups 1.2.0 (2026-12-25)
+- The reading speed and the graphs about speed, time, length and difficulty use only the words chosen at random. The words chosen on purpose (reading 1.7.0) would change the measure.
+- "Recuperate": how many words that were wrong at least once were right the last two times.
+- The details of a game and the table for Excel say why a word was there: at random, to practise, or easy on purpose.
+
 ## grown-ups 1.1.0 (2026-12-25)
 - Merge the results of several devices, with the steps on the page. After opening a file the page tells how many games there are now and from which devices.
 - Look at all devices together or at one of them.
@@ -29,6 +34,14 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 - An estimate of the reading speed: up to how many syllables per second 8 words out of 10 are right. It needs at least 30 words, and it says so when there are fewer.
 - Send the results as a file, for example by mail, and open it on another device. Opening the same file twice counts nothing twice.
 - A table for Excel, every answer of every game, and buttons to delete.
+
+## reading 1.7.0 (2026-12-25)
+- The game now chooses the words by how well they go. The first 30 are random, as before. After that it knows which words are always wrong, sometimes wrong and always right.
+- Out of 10 words, 1 to 4 are difficult ones: more when the last 20 answers went well, fewer when they did not. At least 3 are always random, the others are easy.
+- No frustration: easy words at the start and at the end, difficult ones never side by side, and an easy one after two mistakes in a row or after a mistake with a difficult word.
+- It practises six difficult words at a time. A word that is wrong four times in a row rests for a while.
+- A mistake does not count when the word was shown much faster than now, or when only the microphone failed with a word that the keyboard got right. Results from another device count too, once they are merged.
+- The player sees no difference on the screen.
 
 ## reading 1.6.0 (2026-12-25)
 - Every answer is now written down inside the browser, for a page for grown-ups that comes next. The player sees nothing of it.

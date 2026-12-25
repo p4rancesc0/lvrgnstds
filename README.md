@@ -21,6 +21,7 @@ They are stored only in the browser (`shared/player.js`). There are no accounts 
 keyboard and microphone apart, right answers by exposure time and by syllables per second. It opens from the landing page with a press of 3 seconds.
 
 - The reading game shows a word for exactly the chosen time and measures it (`games/reading/flash.js`). Every answer is written to a database inside the browser (`shared/results.js`).
+- The game uses these answers to choose the next words (`games/reading/choose.js`): a few difficult ones, more when it goes well, always with random and easy ones.
 - Nothing leaves the device by itself. A grown-up can send the results as a file and open it on another device. The games of both are merged, and none counts twice.
 - The numbers help to see progress. They are not a clinical test.
 
