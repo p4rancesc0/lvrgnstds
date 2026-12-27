@@ -2,6 +2,26 @@
 
 Each part has its own version. The git tag is `<part>-v<version>`.
 
+## landing 1.4.0 (2026-12-27)
+- The whole site in English too. Two buttons at the bottom, Italiano and English, change everything at once: texts, words and microphone. The choice is remembered.
+- The first visit takes the language of the browser. Who already plays stays in Italian.
+- English has its own cheers: Awesome, Well done, You rock.
+
+## reading 1.10.0 (2026-12-27)
+- In English: 394 English words with their own three levels, and the microphone listens in English. Words that sound the same count as right: a microphone writes SEE for SEA.
+- The choice of the words never mixes two languages, not even PIZZA.
+- On small phones the button for the microphone no longer sticks out of its card.
+
+## grown-ups 1.7.0 (2026-12-27)
+- In English, with English rules for syllables, sounds and mistakes, and an example with English words.
+- The page shows the games in its own language. When there are games in another one, a button leads to them. A saved file always holds all of them.
+
+## times-tables 2.2.0 (2026-12-27)
+- In English: Times Table Trail.
+
+## syllables 1.0.3 (2026-12-27)
+- Stays in Italian, also when the rest of the site is in English.
+
 ## landing 1.3.1 (2026-12-27)
 - Nothing new to see: the Italian texts are in `lang/it/` now, so that other languages can follow.
 
