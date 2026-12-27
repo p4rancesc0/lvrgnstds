@@ -33,10 +33,13 @@ async function speak(page, hears) {
   const before = await page.innerText('#count') + await shown(page);
   await page.evaluate(h => {
     Object.assign(fakeMic, { guesses: Array.isArray(h) ? h : null, error: Array.isArray(h) ? null : h }); if (!Mic.isIOS) fakeMic.fresh = true;      // only iPads and iPhones go deaf
-    if (!window.lights) { window.lights = []; new MutationObserver(() => { const m = document.getElementById('mic-btn'); if (m.classList.contains('listening')) lights.push(document.getElementById('status').textContent); }).observe(document.getElementById('say'), { subtree: true, childList: true, attributes: true, characterData: true }); }
+    window.after = '';
+    if (!window.lights) { window.lights = []; new MutationObserver(() => { const m = document.getElementById('mic-btn'); const s = document.getElementById('status').textContent; if (m.classList.contains('listening')) lights.push(s); if (s.startsWith('Preso')) window.after ||= document.getElementById('say').innerText; }).observe(document.getElementById('say'), { subtree: true, childList: true, attributes: true, characterData: true }); }
   }, hears);
   await page.click('#mic-btn'); return before;
 }
+// everything on the screen right after an answer, before the pause changes it
+const answered = async page => (await page.waitForFunction(() => window.after)).jsonValue();
 const moved = (page, before) => page.waitForFunction(b => { const s = document.getElementById('syllable').innerText; return document.getElementById('say').hidden || s && document.getElementById('count').innerText + s !== b; }, before);
 
 async function sounds(browser) {
@@ -57,8 +60,8 @@ async function sounds(browser) {
 async function way(browser) {
   const page = await open(browser, { ...devices['iPad Pro 11'] });
   await page.click('.who label:has-text("CHI GIOCA")'); await group(page, 'VOCALI'); same([await shown(page), await page.innerText('#count')], ['A', '1 di 5'], 'the first vowel');
-  let b = await speak(page, ['ha', 'a']); await page.waitForFunction(() => document.getElementById('status').textContent.startsWith('Preso')); same(await page.evaluate(() => [...new Set(lights)]), ['PARLA!'], 'what the page says while the light is on'); const right = await page.innerText('#say'); await moved(page, b);
-  b = await speak(page, ['i']); await page.waitForFunction(() => document.getElementById('status').textContent.startsWith('Preso')); const wrong = await page.innerText('#say'); await moved(page, b);
+  let b = await speak(page, ['ha', 'a']); const right = await answered(page); same(await page.evaluate(() => [...new Set(lights)]), ['PARLA!'], 'what the page says while the light is on'); await moved(page, b);
+  b = await speak(page, ['i']); const wrong = await answered(page); await moved(page, b);
   same(wrong.replace('E', 'A').replace('2 di', '1 di'), right, 'the player sees a difference between understood and not understood');
   b = await speak(page, 'no-speech'); await page.waitForFunction(() => /Non ho sentito/.test(document.getElementById('status').textContent)); check(await shown(page) === 'I', 'one silence is enough to go on');
   await speak(page, 'no-speech'); await moved(page, b); check(await shown(page) === 'O', 'two silences do not go on');
