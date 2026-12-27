@@ -21,33 +21,7 @@ const VIEWS = { ipadP: [820, 1106], ipadL: [1180, 746], ipad9L: [1080, 720], min
 const fails = []; let passed = 0;
 const check = (cond, msg) => { cond ? passed++ : fails.push(msg); };
 
-const FAKE_MIC = () => {
-  const m = window.fakeMic = { cuts: 0, sessions: 0, phrases: 0, fresh: false, error: null, answer: null, permission: 'granted', asked: 0, loud: 0, running: 0 };
-  class Rec {
-    start() {
-      m.sessions++;
-      const deaf = m.cuts > 0 || (m.sessions > 1 && !m.fresh);
-      m.fresh = false; this.on = true; m.running++; m.lastStart = performance.now();
-      setTimeout(() => { if (this.on && !m.error) { m.hears = true; this.onaudiostart?.(); } }, 300);
-      setTimeout(() => {
-        if (!this.on) return;
-        if (m.error) { this.onerror?.({ error: m.error, message: 'fake' }); this.end(); return; }
-        if (deaf) return;                                   // no result, no error, no end
-        m.hears = false;
-        const text = m.answer ?? G.cword.toLowerCase();
-        this.onresult?.({ results: [Object.assign([{ transcript: text }], { isFinal: true })] });
-        setTimeout(() => this.end(), 60);
-      }, 700);
-    }
-    end() { if (this.on) { this.on = false; m.running--; this.onend?.(); } }
-    stop() { if (this.on) { m.cuts++; this.end(); } }
-    abort() { this.stop(); }
-  }
-  window.SpeechRecognition = window.webkitSpeechRecognition = Rec;
-  window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
-  Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { if (u.volume !== 0) m.loud++; const quiet = !m.running; setTimeout(() => { m.phrases++; if (quiet) m.fresh = true; u.onend?.(); }, 60); } } });
-  Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => { m.asked++; if (m.permission !== 'granted') throw Object.assign(new Error('no'), { name: 'NotAllowedError' }); return { getTracks: () => [{ stop() {} }] }; } } });
-};
+const { FAKE_MIC } = require('./fake_mic');
 
 // Sound that iOS takes away whenever the microphone opens or the device speaks. Three ways, from mild to bad:
 //   interrupted: resume() works, but only with the microphone closed
