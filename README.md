@@ -25,6 +25,17 @@ keyboard and microphone apart, right answers by exposure time and by syllables p
 - Nothing leaves the device by itself. A grown-up can send the results as a file and open it on another device. The games of both are merged, and none counts twice.
 - The numbers help to see progress. They are not a clinical test.
 
+### See it with data in it
+
+Add `?example` to the address, or tap "Guarda un esempio" at the top of the page:
+
+- live: <https://p4rancesc0.github.io/lvrgnstds/grown-ups/?example>
+- on your computer: <http://localhost:8000/grown-ups/?example> (see "Run it locally")
+
+The page fills with 60 invented games of a player called ESEMPIO, played on two devices in the last 80 days (`grown-ups/example.js`).
+A note at the top says that it is an example. The real games of the browser are neither read nor changed, and nothing is saved:
+sending, merging and deleting are switched off. "Torna alle partite vere" goes back.
+
 ## The microphone
 
 The microphone mode uses the browser's own speech recognition (`shared/mic.js`).

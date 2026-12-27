@@ -10,6 +10,9 @@
   const TIMES = [0, .15, .25, .35, .45, .55, .75, 1.05, 1.55, 2.05, 3.05, Infinity], TIME_NAMES = ['0–0,1', '0,2', '0,3', '0,4', '0,5', '0,6–0,7', '0,8–1', '1,1–1,5', '1,6–2', '2,1–3', '3+'];
   const SPEED_NAMES = ['0–1', '1–2', '2–3', '3–4', '4–5', '5–6', '6–8', '8–10', '10–15', '15–20', '20+'];
 
+  // "?example" in the address: invented games (example.js). The archive is not even opened, and nothing can be sent, merged or deleted
+  const EXAMPLE = new URLSearchParams(location.search).has('example');
+
   const it = (n, digits = 1) => n.toLocaleString('it-IT', { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const count = (n, one, many) => `${n.toLocaleString('it-IT')} ${n === 1 ? one : many}`;
   // the date and time on the clock of the device that was used, not of this one
@@ -74,7 +77,7 @@
     places();
   }
 
-  async function load() { games = await Results.all(); players(); draw(); }
+  async function load() { games = EXAMPLE ? Example.games() : await Results.all(); players(); draw(); }
 
   function draw() {
     const any = games.length > 0, { list, answers, sides } = any ? chosen() : { list: [], answers: [], sides: [] };
@@ -82,8 +85,8 @@
     el('results').hidden = !answers.length;
     el('empty').hidden = answers.length > 0;
     el('empty-why').textContent = any ? 'Con queste scelte non ci sono parole. Prova con un periodo più lungo.'
-      : 'Qui compaiono le parole lette nel gioco, da adesso in poi. Se si gioca su un altro dispositivo, apri questa pagina là e tocca Invia, poi qui tocca Unisci un file.';
-    for (const b of ['send', 'save', 'csv', 'wipe']) el(b).disabled = !any;
+      : 'Qui compaiono le parole lette nel gioco, da adesso in poi. Se si gioca su un altro dispositivo, apri questa pagina là e tocca Invia, poi qui tocca Unisci un file. Per vedere com’è la pagina quando ci sono dei dati, tocca Guarda un esempio.';
+    for (const b of ['send', 'save', 'csv', 'wipe']) el(b).disabled = !any || EXAMPLE && b !== 'csv';
     if (!answers.length) return;
     const present = sides.filter(s => side(answers, s).length);
     tiles(list, answers, present); wordTable(answers); wins(answers, present); kinds(answers, present); charts(answers, present); gameList(list);
@@ -198,7 +201,7 @@
         }));
         const del = html('button', 'danger more', '🗑 Cancella questa partita'); del.type = 'button';
         del.addEventListener('click', async () => { if (!confirm('Cancellare questa partita da questo dispositivo?')) return; await Results.remove([g.id]); await load(); say('Partita cancellata.'); });
-        box.append(t); d.append(box, html('p', 'hint', 'Inizio: dalla scomparsa della parola alla prima lettera, o alla parola sentita dal microfono. Conferma: fino al tasto CONFERMA.'), del);
+        box.append(t); d.append(box, html('p', 'hint', 'Inizio: dalla scomparsa della parola alla prima lettera, o alla parola sentita dal microfono. Conferma: fino al tasto CONFERMA.')); if (!EXAMPLE) d.append(del);
       });
       return d;
     }));
@@ -223,6 +226,7 @@
     catch (e) { if (e.name !== 'AbortError') { download(file); say(`L'invio non è riuscito. Ho salvato il file ${file.name}: allegalo a una mail.`); } }
   }
   async function receive(files) {
+    if (EXAMPLE) { say('Questo è un esempio. Per unire un file tocca prima Torna alle partite vere.', true); scrollTo({ top: 0 }); return; }
     const sum = { added: 0, known: 0, broken: 0 }, bad = [];
     for (const f of files) {
       try { const r = await Results.fromText(await f.text()); for (const k in sum) sum[k] += r[k]; }
@@ -275,7 +279,8 @@
   addEventListener('pageshow', e => { if (e.persisted) load(); });
 
   // ask the browser not to throw the archive away when it needs room. Firefox would open a question, the others decide alone
-  if (navigator.storage && navigator.storage.persist && !/Firefox/.test(navigator.userAgent)) navigator.storage.persist().catch(() => {});
+  if (!EXAMPLE && navigator.storage && navigator.storage.persist && !/Firefox/.test(navigator.userAgent)) navigator.storage.persist().catch(() => {});
 
+  el('example').hidden = !EXAMPLE; el('to-example').hidden = EXAMPLE; el('open').disabled = EXAMPLE;
   load().catch(() => say('Non riesco a leggere i dati in questo browser. Se la finestra è anonima o privata, aprila normalmente.', true));
 })();

@@ -7,15 +7,17 @@
 <meta name="color-scheme" content="light dark">
 <title>Per i grandi</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📈</text></svg>">
-<link rel="stylesheet" href="page.css?v=1.4.0">
+<link rel="stylesheet" href="page.css?v=1.5.0">
 </head>
 <body>
 <header class="top">
-  <a class="back" href="../index.html">← Sala giochi</a>
+  <nav><a class="back" href="../index.html">← Sala giochi</a> <a class="back" id="to-example" href="?example">👀 Guarda un esempio</a></nav>
   <h1>Per i grandi</h1>
   <p>Come va la lettura, parola per parola. I dati sono solo in questo browser.</p>
 </header>
 <main>
+  <p class="message" id="example" hidden><span><b>👀 Questo è un esempio.</b> Chi gioca e tutti i numeri sono inventati. Le partite vere non cambiano e qui non si salva niente.</span> <a class="back" id="from-example" href="index.html">Torna alle partite vere</a></p>
+
   <section class="filters" id="filters" aria-label="Che cosa mostrare" hidden>
     <label>Periodo <select id="f-days"><option value="7">Ultimi 7 giorni</option><option value="30" selected>Ultimi 30 giorni</option><option value="90">Ultimi 90 giorni</option><option value="0">Tutto</option></select></label>
     <label>Chi gioca <select id="f-player"></select></label>
@@ -130,13 +132,14 @@
     </div>
     <input type="file" id="file" accept=".txt,.json,text/plain,application/json" multiple hidden>
   </section>
-  <p class="app-version">v1.4.0</p>
+  <p class="app-version">v1.5.0</p>
 </main>
 <div id="tip" role="tooltip" hidden></div>
-<script src="../shared/results.js?v=1.4.0"></script>
-<script src="../shared/sounds.js?v=1.4.0"></script>
-<script src="analysis.js?v=1.4.0"></script>
-<script src="charts.js?v=1.4.0"></script>
-<script src="page.js?v=1.4.0"></script>
+<script src="../shared/results.js?v=1.5.0"></script>
+<script src="../shared/sounds.js?v=1.5.0"></script>
+<script src="analysis.js?v=1.5.0"></script>
+<script src="charts.js?v=1.5.0"></script>
+<script src="example.js?v=1.5.0"></script>
+<script src="page.js?v=1.5.0"></script>
 </body>
 </html>
