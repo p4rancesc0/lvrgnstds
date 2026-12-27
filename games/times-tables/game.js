@@ -1,14 +1,13 @@
 /* Il Giro delle Tabelline: roll the die, answer the multiplication of the square, reach the castle first.
    One or two players on one screen. In one-player games the computer is the second.
 
-   After a mistake nobody goes back: the right result is shown, the player writes it and stays there. A mistake
-   costs a few seconds, not the way already done, and the result is seen, read and written once more.
-   Only the computer goes back when it is wrong. */
+   The rule is the same for everybody, computer included: a right answer keeps the square, a wrong one goes back to
+   the square before. The right result is shown first, long enough to read it. */
 (() => {
   'use strict';
 
   const el = id => document.getElementById(id), { PLACES, LAST } = Board;
-  const HINTS = 5, STEP_MS = 170, CPU_RIGHT = .7;
+  const HINTS = 5, STEP_MS = 170, READ_MS = 3000, CPU_RIGHT = .7;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   // the first player has the name from the landing page (see shared/player.js)
@@ -36,7 +35,7 @@
   /* ════ THE GAME ════ */
   let squares = [], players = [FIRST, COMPUTER], alone = true, at = [0, 0], hints = [HINTS, HINTS], turn = 0;
   let phase = 'roll';                     // roll, rolling, moving, ask, end
-  let sum = null, typed = '', told = false, die = 0, says = '', round = 0;
+  let sum = null, typed = '', helped = false, from = 0, die = 0, says = '', round = 0;
 
   const computer = () => alone && turn === 1;
   // a new game forgets everything the old one still wanted to do
@@ -55,13 +54,13 @@
     el('pawns').replaceChildren(...[1, 0].map(pawn)); scene('game'); next(0);
   }
   function next(who) {
-    turn = who; phase = 'roll'; sum = null; typed = ''; told = false; says = '';
+    turn = who; phase = 'roll'; sum = null; typed = ''; helped = false; says = '';
     draw(); if (computer()) later(roll, 900);
   }
 
   function roll() {
     if (phase !== 'roll') return;
-    phase = 'rolling'; SFX.roll(); let n = 0;
+    phase = 'rolling'; from = at[turn]; SFX.roll(); let n = 0;
     (function spin() {
       die = 1 + Math.floor(Math.random() * 6); draw();
       if (++n < 10) later(spin, 60); else later(() => move(Math.min(at[turn] + die, LAST), arrive), 350);
@@ -80,9 +79,9 @@
   function arrive() {
     const here = at[turn];
     if (here === LAST) { SFX.win(); says = '🏰'; draw(); return later(won, 700); }
-    if (Board.golden(here)) { SFX.bonus(); says = '⭐ Bonus! Avanti di 3 caselle'; draw(); return later(() => move(here + 3, arrive), 1100); }
-    const [a, b] = squares[here]; sum = { a, b, result: a * b, from: here - die };
-    phase = 'ask'; typed = ''; told = false; says = computer() ? 'Il computer sta pensando…' : 'Quanto fa?'; draw();
+    if (Board.golden(here)) { from = here; SFX.bonus(); says = '⭐ Bonus! Avanti di 3 caselle'; draw(); return later(() => move(here + 3, arrive), 1100); }
+    const [a, b] = squares[here]; sum = { a, b, result: a * b };
+    phase = 'ask'; typed = ''; helped = false; says = computer() ? 'Il computer sta pensando…' : 'Quanto fa?'; draw();
     if (computer()) later(think, 1300);
   }
 
@@ -91,9 +90,9 @@
     const right = Math.random() < CPU_RIGHT;
     phase = 'end'; typed = String(sum.result);
     if (right) { SFX.right(); says = 'Il computer ha risposto bene'; draw(); return later(() => next(0), 1700); }
-    SFX.almost(); says = 'Il computer ha sbagliato: torna indietro!'; draw();
-    const back = Math.max(0, sum.from); later(() => move(back, () => next(0)), 1700);
+    SFX.almost(); says = 'Il computer ha sbagliato: torna indietro!'; draw(); goBack(1700);
   }
+  const goBack = ms => later(() => move(from, () => next(1 - turn)), ms);
   function press(key) {
     if (phase !== 'ask' || computer()) return;
     if (key === '✓') return confirm();
@@ -101,16 +100,16 @@
   }
   function confirm() {
     if (!typed) return;
+    phase = 'end';
     if (Number(typed) !== sum.result) {
-      SFX.almost(); says = told ? `Guarda bene: fa ${sum.result}. Scrivilo!` : `Quasi! Fa ${sum.result}. Scrivilo e resti qui!`;
-      told = true; typed = ''; return draw();
+      SFX.almost(); typed = String(sum.result); says = `Quasi! Fa ${sum.result}. Torna indietro!`; draw(); return goBack(READ_MS);
     }
-    SFX.right(); phase = 'end'; says = told ? '👍 Ora la sai!' : `✅ Giusto! ${turn === 0 ? Player.cheer().great : 'Fantastico!'}`; draw();
+    SFX.right(); says = `✅ Giusto! ${turn === 0 ? Player.cheer().great : 'Fantastico!'}`; draw();
     later(() => next(1 - turn), 1600);
   }
   function hint() {
-    if (phase !== 'ask' || computer() || told || !hints[turn]) return;
-    hints[turn]--; told = true; says = `💡 Fa ${sum.result}`; draw();
+    if (phase !== 'ask' || computer() || helped || !hints[turn]) return;
+    hints[turn]--; helped = true; says = `💡 Fa ${sum.result}`; draw();
   }
 
   function won() {
@@ -146,8 +145,8 @@
     if (asking) {
       el('times').textContent = `${sum.a} × ${sum.b} =`; el('answer').textContent = typed || '?';
       el('answer').className = phase === 'end' ? 'right' : typed ? '' : 'empty';
-      el('keys').classList.toggle('off', computer() || phase === 'end'); el('hint').classList.toggle('off', computer());
-      el('hint').disabled = phase !== 'ask' || told || !hints[turn]; el('hint').textContent = `💡 Aiuto (${hints[turn]} ${hints[turn] === 1 ? 'rimasto' : 'rimasti'})`;
+      el('keys').classList.toggle('off', computer() || phase === 'end'); el('hint').classList.toggle('off', computer() || phase === 'end');
+      el('hint').disabled = phase !== 'ask' || helped || !hints[turn]; el('hint').textContent = `💡 Aiuto (${hints[turn]} ${hints[turn] === 1 ? 'rimasto' : 'rimasti'})`;
     } else {
       if (el('die').dataset.n !== String(die)) { el('die').dataset.n = die; el('die').innerHTML = Icons.die(die); }
       el('roll').disabled = phase !== 'roll'; el('roll').classList.toggle('off', computer());
