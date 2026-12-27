@@ -552,10 +552,12 @@ async function wordWon(browser, t) {
     await page.click('#btn-start'); await page.evaluate(() => { G.words = ['GNOMO', 'RAGNO', 'CANE'].map(w => BANK.find(b => b.w === w)); }); };
   const party = () => page.evaluate(() => new Promise(done => {                   // looks at the whole feedback, refresh by refresh
     const t0 = performance.now(), lit = new Set(), at = new Set(), before = window.notes || 0; let label = 0, stars = 0, icon = '', fits = true;
+    const letters = () => { const w = document.querySelector('.win-word'); if (w) lit.add(w.querySelectorAll('.lit').length); }, watch = new MutationObserver(letters);      // every step, also when a busy computer skips refreshes
+    watch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); letters();
     requestAnimationFrame(function look() {
       const w = document.querySelector('.win-word'), l = document.querySelector('.win-label');
-      if (G.phase !== 'feedback') return done({ won: !!w, lit: [...lit].join(), places: at.size, label: label && Math.round(label), stars, icon, fits, ms: Math.round(performance.now() - t0), notes: (window.notes || 0) - before });
-      if (w) { const r = w.getBoundingClientRect(), q = l.getBoundingClientRect(); at.add(`${Math.round(r.left)} ${Math.round(r.top)}`); lit.add(w.querySelectorAll('.lit').length); fits = fits && r.left >= 0 && r.right <= innerWidth && q.bottom <= innerHeight && q.left >= 0; if (!label && getComputedStyle(l).visibility === 'visible') label = performance.now() - t0; }
+      if (G.phase !== 'feedback') { watch.disconnect(); return done({ won: !!w, lit: [...lit].join(), places: at.size, label: label && Math.round(label), stars, icon, fits, ms: Math.round(performance.now() - t0), notes: (window.notes || 0) - before }); }
+      if (w) { const r = w.getBoundingClientRect(), q = l.getBoundingClientRect(); at.add(`${Math.round(r.left)} ${Math.round(r.top)}`); fits = fits && r.left >= 0 && r.right <= innerWidth && q.bottom <= innerHeight && q.left >= 0; if (!label && getComputedStyle(l).visibility === 'visible') label = performance.now() - t0; }
       stars = Math.max(stars, fx.count()); icon = document.querySelector('#fb-icon img')?.alt || icon; requestAnimationFrame(look);
     });
   }));
