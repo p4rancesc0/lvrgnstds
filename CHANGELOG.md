@@ -13,14 +13,17 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 - On small phones the button for the microphone no longer sticks out of its card.
 
 ## grown-ups 1.7.0 (2026-12-27)
-- In English, with English rules for syllables, sounds and mistakes, and an example with English words.
+- In English, with English rules for syllables, sounds and mistakes, and an example with English words and syllables.
 - The page shows the games in its own language. When there are games in another one, a button leads to them. A saved file always holds all of them.
 
 ## times-tables 2.2.0 (2026-12-27)
 - In English: Times Table Trail.
 
-## syllables 1.0.3 (2026-12-27)
-- Stays in Italian, also when the rest of the site is in English.
+## syllables 1.1.0 (2026-12-27)
+- In English too: 225 vowels and syllables of its own, in six categories and three levels. They are short words that sound like they are written: BAD and PAD, HAT and HOT, SHIP and CHIP, CRAB and GRAB, STRAP and TRAP.
+- As in Italian, syllables that can be mistaken for each other have the same letters on the mini keyboard.
+- The microphone listens in English and the sound counts: KNOT is a good answer for NOT.
+- The page to test the microphone is in English too.
 
 ## landing 1.3.1 (2026-12-27)
 - Nothing new to see: the Italian texts are in `lang/it/` now, so that other languages can follow.

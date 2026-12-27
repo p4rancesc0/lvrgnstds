@@ -10,7 +10,7 @@ The site is in Italian and in English. It targets iPad, Android Chrome and Windo
 | Game | Folder | What it trains |
 |---|---|---|
 | Reading (4 visual themes) | `games/reading/` | A word appears, disappears, and the player writes or says it |
-| Letters and syllables | `games/syllables/` | Vowels and syllables that look or sound alike (CHI, CI, GHI, GI). They flash and disappear, then the player says them or writes them with a mini keyboard of six letters. Same four worlds and same code as the reading game: `tools/syllable_pages.py` makes the pages. `mic-test.html` shows what the microphone of a device understands. Only in Italian |
+| Letters and syllables | `games/syllables/` | Vowels and syllables that look or sound alike (CHI, CI, GHI, GI, in English SHIP, CHIP). They flash and disappear, then the player says them or writes them with a mini keyboard of six letters. Same four worlds and same code as the reading game: `tools/syllable_pages.py` makes the pages. `mic-test.html` shows what the microphone of a device understands |
 | Il Giro delle Tabelline (Times Table Trail) | `games/times-tables/` | Times tables on a dice-and-castle board, 1 or 2 players |
 
 The landing page asks for the player's name and favourite cheer, and the games use both.
@@ -49,7 +49,7 @@ Everything that depends on the language is in one folder per language: `lang/it/
 | `shared.js`, `microphone.js` | Cheers, and what the pages say about the microphone |
 | `landing.js`, `reading.js`, `times-tables.js`, `grown-ups.js` | The texts of each part |
 | `words.js` | The words of the reading game, by category and level |
-| `syllables.js` | The letters and syllables, and the texts that differ from the reading game. Only in Italian: the pairs that are easily confused are Italian ones |
+| `syllables.js` | The letters and syllables, how they sound, and the texts that differ from the reading game |
 | `rules.js` | How words are divided into syllables, which sounds are hard, and which letters are easily mixed up |
 | `example.js` | The words and mistakes of the invented player |
 
@@ -57,6 +57,7 @@ Everything that depends on the language is in one folder per language: `lang/it/
 
 A new language gets its own words, not translated ones: a word that is easy to read in one language can be hard in another.
 The English levels are three letters (CAT), one syllable (SHIP), and longer words or silent letters (RABBIT, KNIGHT).
+The same goes for the syllables: an open syllable such as BA has no single sound in English, so the English ones are short words that sound like they are written (BAD, SHIP, STRAP).
 
 To add a language: copy `lang/en/`, translate the texts, choose the words, write the rules, and load the new files next to the English ones in the pages.
 
