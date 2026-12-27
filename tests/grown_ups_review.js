@@ -128,11 +128,43 @@ async function files(browser) {
   check(await other.evaluate(() => !window.hacked && !document.querySelector('main img')) && (await other.innerText('#words')).includes('<img'), 'a text from a file becomes part of the page');
   [d] = await Promise.all([other.waitForEvent('download'), other.click('#csv')]);
   const csv = fs.readFileSync(await d.path(), 'utf8'), lines = csv.trim().split('\r\n');
-  check(csv.startsWith('\ufeff') && lines.length === 5 && !/(^|;)[=+@-]/m.test(csv) && lines[0].split(';').length === 27, `table for Excel: ${csv.slice(0, 900)}`);
+  check(csv.startsWith('\ufeff') && lines.length === 5 && !/(^|;)[=+@-]/m.test(csv) && lines[0].split(';').length === 28, `table for Excel: ${csv.slice(0, 900)}`);
   await page.selectOption('#f-player', 'Anna Prova'); [d] = await Promise.all([page.waitForEvent('download'), page.click('#csv')]);
   const line = fs.readFileSync(await d.path(), 'utf8').split('\r\n').find(l => l.includes('GATO'));
-  check(/;GATTO;GAT-TO;2;casa;1;500;500;30;4;tastiera;GATO;no;Doppie;900;2500;GATO;;;;a caso$/.test(line), `line for Excel: ${line}`);
+  check(/;GATTO;GAT-TO;2;casa;1;500;500;30;4;tastiera;GATO;no;Doppie;900;2500;GATO;;;;a caso;parole$/.test(line), `line for Excel: ${line}`);
   await page.context().close(); await other.context().close();
+}
+
+// The game with letters and syllables: never mixed with the words, and what takes the place of what
+async function syllables(browser) {
+  const S = (word, got, by = 'screen', more = {}) => answer(word, got, by, 500, { cat: 'c-g', level: 2, ...more }), said = (word, got, ...guesses) => S(word, got, 'mic', { mic: [{ open: 300, end: 900, guesses }] });
+  const syll = (answers, more) => ({ ...game(answers, more), exercise: 'syllables/flash', settings: { theme: 'snes', level: 2, category: 'c-g', words: 10, time: 500, input: 'screen' } });
+  const page = await open(browser, {}, [...GAMES,
+    syll([S('CHI', 'CI'), S('CHI', 'CI'), S('CHE', 'CE'), S('GHI', 'CHI'), S('A', 'E', 'screen', { cat: 'vowels', level: 1 }), S('CIA', 'CA'), S('STRA', ''), S('CI', 'CI', 'screen', { keys: 'CH<I', key_at: [1, 2, 3, 4] })], { days: 1 }),
+    syll([said('CE', 'CE', "c'è"), said('SCHI', 'SCHI', 'sci', 'ski'), said('DA', 'TA', 'ta'), said('SCU', 'SCUSA', 'scusa')], { days: 0 })]);
+  same([await page.isVisible('#w-game'), await page.$$eval('#f-game option', l => l.map(o => o.textContent)), await page.inputValue('#f-game')], [true, ['Parole', 'Lettere e sillabe'], 'syllables/flash'], 'the choice, at first the last game played');
+  const t = await tiles(page); same(t, { 'Sillabe lette': '12 | in 2 partite', 'Giuste, tastiera': '13% | 1 su 8', 'Giuste, microfono': '50% | 2 su 4, 1 incerta', 'Capite al primo tentativo': '2 | delle 2 dette e capite', 'Errori corretti subito': '1 | sillaba sistemata prima di confermare', 'Scambio più frequente': 'CH → C | 3 volte' }, 'tiles of the syllables');
+  same(await page.$$eval('#mixed tr', l => l.slice(1).map(r => [...r.children].slice(0, 4).map(c => c.textContent).join(' | '))), ['CH → C | CHI → CI ×2, CHE → CE | 3 | –', 'A → E | A → E | 1 | –', 'CI → C | CIA → CA | 1 | –', 'D → T | DA → TA | – | 1', 'GH → CH | GHI → CHI | 1 | –'], 'what is mixed up');
+  check((await page.innerText('#mixed-others')).startsWith('2 altre risposte sbagliate non sono qui'), `the others: ${await page.innerText('#mixed-others')}`); check((await rows(page))[0] === 'CHI | CI ×2 | 2 su 2 | –', `the first syllable: ${await rows(page)}`);
+  const heads = () => page.$$eval('#results h2', l => l.filter(h => h.checkVisibility()).map(h => h.textContent)), mine = await heads(); check(!mine.some(h => /parol|velocità|lunghezza/i.test(h)) && mine.includes('Che cosa si scambia') && mine.includes('Per categoria e per difficoltà'), `titles: ${mine}`);
+  check(!/sillabe al secondo|sill\/s/i.test(await page.innerText('#results')), 'syllables per second for one syllable');
+  const first = page.locator('.game').first(); await first.locator('summary').click(); await first.locator('table').waitFor(); const text = (await first.innerText()).replace(/\s+/g, ' ');
+  check(/2 su 4 SNES/.test(text) && /sentito: c'è(?! \()/.test(text) && /sentito: sci \/ ski \(incerta\)/.test(text), `details: ${text}`);
+  const [d] = await Promise.all([page.waitForEvent('download'), page.click('#csv')]), csv = fs.readFileSync(await d.path(), 'utf8').trim().split('\r\n');
+  check(csv.filter(l => /;lettere e sillabe$/.test(l)).length === 12 && csv.filter(l => /;parole$/.test(l)).length === 9 && csv.some(l => /;CHI;CHI;1;C · G;2;.*;mini tastiera;CI;no;/.test(l)), `both games in the table for Excel: ${csv[1]}`);
+  // the words are the same as without the syllables
+  await page.selectOption('#f-game', 'reading/flash'); const alone = await open(browser); same([await tiles(page), await rows(page), await heads()], [await tiles(alone), await rows(alone), await heads()], 'the words next to the syllables');
+  check(!await alone.isVisible('#w-game') && !await page.isVisible('#mixed'), 'the choice shows without syllables'); check(!(await heads()).includes('Che cosa si scambia'), 'the syllables part shows for the words');
+  await page.selectOption('#f-player', 'Bruno Prova'); check(!await page.isVisible('#w-game') && (await tiles(page))['Parole lette'].startsWith('1 '), 'a player without syllables'); await page.selectOption('#f-player', 'Anna Prova'); check(await page.inputValue('#f-game') === 'syllables/flash', 'back to the player with syllables');
+  // the categories have the same names here and in the game, and the example speaks of syllables that exist
+  const list = fs.readFileSync(path.join(ROOT, 'games/syllables/list.js'), 'utf8'), r = await page.evaluate(list => {
+    const { BANK, CATEGORIES } = new Function('stripAccents', 'Hear', 'document', `${list}; return { BANK, CATEGORIES };`)(s => s, Hear, { createElement: () => ({ dataset: {} }), getElementById: () => ({ appendChild() {} }) }), g = Example.games().filter(x => x.exercise === 'syllables/flash');
+    return { names: Object.values(CATEGORIES), unknown: Example.SYLLABLES.filter(w => !BANK.some(b => b.w === w.word && b.cat === w.cat && b.diff === w.level)).map(w => w.word), impossible: g.flatMap(x => x.answers).filter(a => a.by === 'screen' && (a.got.length > a.word.length || [...a.keys || ''].some(c => c !== '<' && !BANK.find(b => b.w === a.word).keys.includes(c)))).map(a => `${a.word} ${a.keys}`), n: g.length };
+  }, list);
+  same([r.unknown, r.impossible, r.n], [[], [], 40], 'syllables of the example'); check(fs.readFileSync(path.join(ROOT, 'grown-ups/page.js'), 'utf8').includes(`{ ${list.match(/CATEGORIES = \{ (.*) \};/)[1]} }`), 'the categories have other names in the game');
+  for (const [name, opts] of [['phone', { viewport: { width: 390, height: 664 } }], ['ipad', { viewport: { width: 820, height: 1106 }, colorScheme: 'dark' }]]) { const p = await open(browser, opts, null); await p.goto(`${base}grown-ups/index.html?example`); await p.waitForSelector('.tile'); await p.selectOption('#f-game', 'syllables/flash');
+    check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: the page is too wide`); same(await p.$$eval('#results .card', l => l.filter(c => !c.checkVisibility() && c.dataset.only !== 'words').map(c => c.querySelector('h2').textContent)), [], `${name}: empty parts`); await p.screenshot({ path: path.join(SHOTS, `syllables_${name}.png`), fullPage: true }); await p.context().close(); }
+  await page.context().close(); await alone.context().close();
 }
 
 // The same player on two devices, with the name written in another way, and once with another name
@@ -206,13 +238,13 @@ async function example(browser) {
   same(await page.$$eval('#files button', l => l.filter(b => b.checkVisibility() && !b.disabled).map(b => b.id)), ['csv'], 'buttons that work in the example');
   const bank = fs.readFileSync(path.join(ROOT, 'games/reading/words.js'), 'utf8'), r = await page.evaluate(bank => {
     const words = new Function('stripAccents', 'document', `${bank}; return BANK;`)(s => s, { createElement: () => ({ dataset: {} }), getElementById: () => ({ appendChild() {} }) }), g = Example.games(), all = g.flatMap(x => x.answers);
-    return { again: JSON.stringify(g) === JSON.stringify(Example.games()), valid: g.length === 60 && g.every(Results.valid) && new Set(g.map(x => x.id)).size === 60, future: g.some(x => Date.parse(x.start) > Date.now()), order: g.every((x, i) => !i || Date.parse(x.start) > Date.parse(g[i - 1].start)),
+    return { again: JSON.stringify(g) === JSON.stringify(Example.games()), valid: g.length === 100 && g.every(Results.valid) && new Set(g.map(x => x.id)).size === 100, future: g.some(x => Date.parse(x.start) > Date.now()), order: g.every((x, i) => !i || Date.parse(x.start) > Date.parse(g[i - 1].start)),
       unknown: Example.WORDS.filter(w => !words.some(b => b.w === w.word && b.cat === w.cat && b.diff === w.level)).map(w => w.word), odd: Example.WORDS.filter(w => !w.wrong.length || w.wrong.some(x => !Analysis.mistakes(w.word, x).length)).map(w => w.word),
       twice: g.some(x => new Set(x.answers.map(a => a.word)).size !== x.answers.length), sum: all.every(a => a.ok === (a.got === a.word) && a.total >= (a.first || 0) && (!a.keys || [...a.keys].reduce((t, c) => c === '<' ? t.slice(0, -1) : t + c, '') === a.got)), empty: all.some(a => a.got === '') };
   }, bank);
   same(r, { again: true, valid: true, future: false, order: true, unknown: [], odd: [], twice: false, sum: true, empty: true }, 'invented games');
   for (const days of ['7', '30', '90', '0']) {                       // every part of the page has something to show
-    await page.selectOption('#f-days', days); const t = await tiles(page), hidden = await page.$$eval('#results .card', l => l.filter(c => !c.checkVisibility()).map(c => c.querySelector('h2').textContent));
+    await page.selectOption('#f-days', days); const t = await tiles(page), hidden = await page.$$eval('#results .card', l => l.filter(c => !c.checkVisibility() && c.dataset.only !== 'syllables').map(c => c.querySelector('h2').textContent));
     same(hidden, [], `empty parts in the last ${days} days`); for (const s of ['tastiera', 'microfono']) { const p = parseInt(t[`Giuste, ${s}`], 10); check(p >= 50 && p <= 90, `${s}, ${days} days: ${p}% right`); check(days === '7' || !t[`Velocità, ${s}`].startsWith('–'), `no speed for ${s} in ${days} days`); }
   }
   // the four worlds have the same names here and on the buttons of the landing page
@@ -248,7 +280,7 @@ async function family(browser) {
 (async () => {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok)); base = `http://127.0.0.1:${server.address().port}/`;
   const browser = process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch();
-  const groups = [rules, numbers, files, merge, honest, example, layout, family].filter(f => !process.env.ONLY || process.env.ONLY.split(',').includes(f.name));
+  const groups = [rules, numbers, files, merge, honest, example, syllables, layout, family].filter(f => !process.env.ONLY || process.env.ONLY.split(',').includes(f.name));
   await Promise.all(groups.map(f => f(browser).catch(e => fails.push(`${f.name}: ${String(e.stack).split('\n').slice(0, 6).join(' ')}`))));
   await browser.close(); server.close();
   console.log(`Page for grown-ups: ${passed} checks passed, ${fails.length} failed.`);
