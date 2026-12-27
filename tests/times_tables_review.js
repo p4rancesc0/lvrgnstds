@@ -69,14 +69,14 @@ async function rules(browser) {
 async function board(browser) {
   const page = await open(browser);
   same(await page.evaluate(() => [Board.PLACES.length, [...document.querySelectorAll('#squares circle')].flatMap((c, i, all) => c.getAttribute('r') === '14.7' && c.getAttribute('fill') === '#FADFA8' ? [all.filter(x => x.getAttribute('r') === '14.7').indexOf(c) + 1] : []), Board.PLACES.flatMap((_, i) => Board.golden(i) ? [i + 1] : [])]), [64, [8, 22, 39, 51], [8, 22, 39, 51]], 'golden squares');
-  await page.click('#two'); const seen = new Map(); let turns = 0;
+  await page.click('#two'); const seen = new Map(); let turns = 0, last = 0;
   while (await page.evaluate(() => document.body.dataset.scene) === 'game' && ++turns < 60) {
     await roll(page, 1 + turns % 3); await wait(page, 2200); if (await page.evaluate(() => document.body.dataset.scene) !== 'game') break;
     if (!await asking(page)) { fails.push(`turn ${turns}: no question on ${await where(page)}`); break; }
-    const t = await text(page, '#times'), at = (await where(page))[+(await turn(page)).at(-1)]; if (seen.has(at)) check(seen.get(at) === t, `square ${at} changes its question`); else { check(![...seen.values()].includes(t), `${t} is there twice`); seen.set(at, t); }
+    const t = await text(page, '#times'), at = (await where(page))[+(await turn(page)).at(-1)]; if (at === 64) last++; else if (seen.has(at)) check(seen.get(at) === t, `square ${at} changes its question`); else { check(![...seen.values()].includes(t), `${t} is there twice`); seen.set(at, t); }
     check(/^[2-9] × [2-9] =$/.test(t), `question ${t}`); await write(page, await result(page)); await wait(page, 1700);
   }
-  same([await page.evaluate(() => document.body.dataset.scene), await text(page, '.won'), await text(page, '#win-hello')], ['win', '★ Ha vinto! ★', 'Complimenti!'], `the end after ${turns} turns`); check(['Anna', 'P2'].includes(await text(page, '#win-name')) && seen.size > 20, `who has won, ${seen.size} questions`);
+  same([await page.evaluate(() => document.body.dataset.scene), await text(page, '.won'), await text(page, '#win-hello')], ['win', '★ Ha vinto! ★', 'Complimenti!'], `the end after ${turns} turns`); same(last, 1, 'questions at the castle'); check(['Anna', 'P2'].includes(await text(page, '#win-name')) && seen.size > 20, `who has won, ${seen.size} questions`);
   await page.screenshot({ path: path.join(SHOTS, 'win.png') });
   await page.click('#again'); same([await where(page), await turn(page), await page.$$eval('.hints', l => l.map(e => e.textContent))], [[1, 1], 'player-0', ['💡 ×5', '💡 ×5']], 'a new game');
   await page.context().close();
@@ -90,8 +90,32 @@ async function computer(browser) {
   await wait(page, 900 + 1000 + 3 * 170 + 300); same([await where(page), await text(page, '#say'), await page.isVisible('#keys button'), await page.isVisible('#hint')], [[2, 4], 'Il computer sta pensando…', false, false], 'the computer thinks'); await page.keyboard.press('7'); same(await text(page, '#answer'), '?', 'a digit while the computer thinks');
   await wait(page, 1400); same([await text(page, '#say'), await text(page, '#answer')], ['Il computer ha risposto bene', String(await result(page))], 'the computer is right'); await wait(page, 1800); same([await turn(page), await where(page)], ['player-0', [2, 4]], 'after the computer');
   await roll(page, 1); await write(page, await result(page)); await wait(page, 1700); await page.evaluate(() => { window.chance = 4.5 / 6; });
-  await wait(page, 900 + 1000 + 5 * 170 + 300 + 1400); same([await where(page), await text(page, '#say')], [[3, 9], 'Il computer ha sbagliato: torna indietro!'], 'the computer is wrong'); await wait(page, 1700 + 5 * 170 + 400); same([await turn(page), await where(page)], ['player-0', [3, 4]], 'the computer goes back');
+  await wait(page, 900 + 1000 + 5 * 170 + 300 + 1400); const shown = () => page.$eval('#answer', e => [Number(e.textContent), e.className]), r = await result(page), [n, look] = await shown();
+  same([await where(page), await text(page, '#say'), look], [[3, 9], 'Il computer ha sbagliato!', 'wrong'], 'the computer is wrong'); const [a, b] = (await text(page, '#times')).match(/\d+/g).map(Number); check([a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b].includes(n), `the wrong number for ${a} × ${b}: ${n}`);
+  await wait(page, 1600); same([await shown(), await text(page, '#say'), await where(page)], [[r, 'right'], `Fa ${r}. Il computer torna indietro!`, [3, 9]], 'then the right result'); await wait(page, 2700); same(await shown(), [r, 'right'], 'the right result is gone too early'); await wait(page, 300 + 5 * 170 + 400); same([await turn(page), await where(page)], ['player-0', [3, 4]], 'the computer goes back');
   await page.context().close();
+}
+
+// Arriving at the castle is not enough: the last question must be right. It is a new one every time
+async function castle(browser) {
+  const page = await open(browser, { size: [320, 568] }), high = () => page.$eval('#say', e => e.getBoundingClientRect().height), scene = () => page.evaluate(() => document.body.dataset.scene); await page.click('#two'); const line = await high(), board = new Set();
+  for (let i = 0; i < 20; i++) { await roll(page, 6); board.add(await text(page, '#times')); await write(page, await result(page)); await wait(page, 1700); }
+  same(await where(page), [61, 61], 'before the castle'); const asked = [];
+  for (let i = 0; i < 4; i++) {
+    await roll(page, 6); same([await where(page), await asking(page), await text(page, '#say'), await scene(), await high()], [i % 2 ? [61, 64] : [64, 61], true, '🏰 Ultima domanda: quanto fa?', 'game', line], 'the castle asks'); asked.push(await text(page, '#times'));
+    const r = await result(page); await write(page, 999); same([await text(page, '#say'), await text(page, '#answer')], [`Quasi! Fa ${r}. Torna indietro!`, String(r)], 'a mistake at the castle'); await wait(page, 3000 + 3 * 170 + 400); same([await where(page), await turn(page), await scene()], [[61, 61], `player-${1 - i % 2}`, 'game'], 'back from the castle');
+  }
+  same([new Set(asked).size, asked.filter(t => board.has(t))], [4, []], `new questions at the castle: ${asked}`);
+  await roll(page, 6); await write(page, await result(page)); same([await scene(), await text(page, '#say')], ['game', '✅ Giusto! Fantastico!'], 'the last answer can be read'); await wait(page, 1700); same([await scene(), await text(page, '#win-name'), await text(page, '#win-hello')], ['win', 'Anna', 'Complimenti!'], 'a right answer at the castle wins');
+  await page.context().close();
+
+  // the computer has to answer too
+  const pc = await open(browser, { size: [320, 568] }), chance = n => pc.evaluate(c => { window.chance = c; }, (n - .5) / 6), its = () => pc.evaluate(() => document.body.dataset.scene); await pc.click('#one'); let turns = 0;
+  const mine = async () => { await roll(pc, 1); await write(pc, 999); await wait(pc, 3000 + 170 + 300); };
+  while (++turns < 30) { await mine(); await chance(3); if ((await where(pc))[1] === 61) break; await wait(pc, 900 + 1000 + 4 * 170 + 1300 + 1200 + 3 * 170 + 1900); if (await turn(pc) !== 'player-0') { fails.push(`the computer is slow: ${await where(pc)}`); break; } }
+  await chance(5); await wait(pc, 900 + 1000 + 3 * 170 + 300); same([await where(pc), await text(pc, '#say')], [[1, 64], 'Il computer sta pensando…'], 'the computer at the castle'); await wait(pc, 1400); same([await text(pc, '#say')], ['Il computer ha sbagliato!'], 'it is wrong there');
+  await wait(pc, 1600); check(await pc.$eval('#say', e => e.getBoundingClientRect().height) === line, 'the text about the computer needs a second line'); await wait(pc, 3000 + 3 * 170 + 400); same([await where(pc), await its()], [[1, 61], 'game'], 'the computer goes back from the castle');
+  await mine(); await chance(3); await wait(pc, 900 + 1000 + 3 * 170 + 300 + 1400); same([await where(pc), await its()], [[1, 64], 'game'], 'it is right there'); await wait(pc, 1800); same([await its(), await text(pc, '#win-name'), await text(pc, '#win-hello')], ['win', 'CPU', 'Che bella corsa!'], 'the computer wins'); await pc.context().close();
 }
 
 async function keyboard(browser) {
@@ -154,7 +178,7 @@ async function alone(browser) {
 (async () => {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok)); base = `http://127.0.0.1:${server.address().port}/`;
   const browser = process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch();
-  const groups = [rules, board, computer, keyboard, layout, alone].filter(f => !process.env.ONLY || process.env.ONLY.split(',').includes(f.name));
+  const groups = [rules, board, computer, castle, keyboard, layout, alone].filter(f => !process.env.ONLY || process.env.ONLY.split(',').includes(f.name));
   await Promise.all(groups.map(f => f(browser).catch(e => fails.push(`${f.name}: ${String(e.stack).split('\n').slice(0, 6).join(' ')}`))));
   await browser.close(); server.close();
   console.log(`Times tables: ${passed} checks passed, ${fails.length} failed.`);
