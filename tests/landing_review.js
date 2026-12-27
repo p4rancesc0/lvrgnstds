@@ -58,12 +58,12 @@ async function siteCheck(browser, base) {
   await page.reload();
   check(await page.isVisible('#hall'), `${base}: the name must survive a reload`);
 
-  for (const t of THEMES) {
-    await page.click(`a[href$="${t}.html"]`);
+  for (const [game, title, name] of [['reading', 'ANNA LEGGE!', 'Anna legge!'], ['syllables', 'ANNA SILLABE!', 'Anna: sillabe!']]) for (const t of THEMES) {
+    await page.click(`a[href="games/${game}/${t}.html"]`);
     await page.waitForLoadState();     // the name is written by a script at the end of the page
     check((await page.innerText('#coin-hello')).includes('CIAO ANNA!'), `${base} ${t}: start screen has no name`);
-    check((await page.innerText('.coin-title')).replace(/\s+/g, ' ') === 'ANNA LEGGE!', `${base} ${t}: title has no name`);
-    check((await page.title()) === 'Anna legge!', `${base} ${t}: page title has no name`);
+    check((await page.innerText('.coin-title')).replace(/\s+/g, ' ') === title, `${base} ${game} ${t}: title has no name`);
+    check((await page.title()) === name, `${base} ${game} ${t}: page title has no name`);
     await page.evaluate(() => showFB(true, 'LUNA'));
     check((await page.innerText('#fb-text')) === 'BRAVA ANNA!', `${base} ${t}: praise has no name`);
     await page.evaluate(() => { hideFB(); show('game'); });
@@ -117,14 +117,14 @@ async function edgeCheck(browser) {
 
     await p.click('#rename'); await p.fill('#name', WIDEST); await p.keyboard.press('Enter');
     check(!await overflow(p, '#hall-title'), `${view}: long name overflows the hall`);
-    for (const t of THEMES) {
-      await p.goto(`${url}games/reading/${t}.html`); await p.evaluate(() => document.fonts.ready);
+    for (const t of THEMES.flatMap(t => [`reading/${t}`, `syllables/${t}`])) {
+      await p.goto(`${url}games/${t}.html`); await p.evaluate(() => document.fonts.ready);
       const wide = await p.evaluate(() => {
         const frame = document.querySelector('.coin-frame').getBoundingClientRect(), name = document.getElementById('coin-name').getBoundingClientRect();
         return Math.round(Math.max(frame.left - name.left, name.right - frame.right));
       });
       check(wide <= 0, `${view} ${t}: long name leaves the frame by ${wide}px`);
-      await p.screenshot({ path: path.join(SHOTS, `${view}_long_${t}.png`) });
+      await p.screenshot({ path: path.join(SHOTS, `${view}_long_${t.replace('/', '_')}.png`) });
       await p.evaluate(() => { showFB(true, 'LUNA'); return Promise.all(document.getElementById('fb-text').getAnimations().map(a => a.finished)); });
       check(!await overflow(p, '#fb-text'), `${view} ${t}: long name overflows the praise`);
     }
