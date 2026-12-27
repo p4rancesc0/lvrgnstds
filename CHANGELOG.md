@@ -2,6 +2,9 @@
 
 Each part has its own version. The git tag is `<part>-v<version>`.
 
+## landing 1.2.1 (2026-12-27)
+- New names for the four worlds: COSMO, ARCADE, GAMEBOY and SNES.
+
 ## landing 1.2.0 (2026-12-25)
 - "Per i grandi" at the bottom opens the page for grown-ups with a press of 3 seconds. A short tap only explains how.
 
@@ -13,6 +16,9 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 
 ## landing 1.0.0 (2026-12-23)
 - First version: asks the player's name and opens the games.
+
+## grown-ups 1.5.1 (2026-12-27)
+- The list of games and the table for Excel use the new names of the four worlds. The recorded games do not change.
 
 ## grown-ups 1.5.0 (2026-12-27)
 - "Guarda un esempio" shows the page full of invented games, also with `?example` at the end of the address. The real games are neither read nor changed.
