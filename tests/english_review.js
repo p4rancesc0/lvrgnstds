@@ -44,7 +44,7 @@ async function open(browser, where = '', { store = {}, mic = false, ...opts } = 
   const page = await ctx.newPage(); page.on('pageerror', e => { if (!/start the audio device/.test(e.message)) fails.push(`${where}: JS error ${e.message}`); });
   page.on('response', r => { if (r.url().startsWith(base) && r.status() >= 400) fails.push(`did not load: ${r.url()}`); });
   if (mic) await page.addInitScript(FAKE_MIC);
-  if (Object.keys(store).length) { await page.goto(`${base}README.md`); await page.evaluate(s => { for (const k in s) localStorage.setItem(k, s[k]); }, store); }
+  if (Object.keys(store).length) { await page.goto(`${base}lang/en/shared.js`); await page.evaluate(s => { for (const k in s) localStorage.setItem(k, s[k]); }, store); }
   await page.goto(base + where); return page;
 }
 const pressed = page => page.$$eval('#languages button', l => l.map(b => `${b.textContent}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`).join(' '));
@@ -90,13 +90,13 @@ const saved = page => page.evaluate(async () => (await Results.all()).map(g => (
 
 /* ── one whole short game in every world ── */
 async function games(browser, world) {
-  const page = await open(browser, `games/reading/${world}.html`, { store: ENGLISH, ...devices['iPad Pro 11 landscape'] }); await seen(page, `${world}, first screen`);
+  const page = await open(browser, `games/reading/${world}.html`, { store: ENGLISH, viewport: { width: 1180, height: 746 } }); await seen(page, `${world}, first screen`);
   const bank = await page.evaluate(() => ({ n: BANK.length, odd: BANK.filter(b => !/^[A-Z]{3,10}$/.test(b.w)).map(b => b.w), cats: [...document.querySelectorAll('.cat-pill')].map(p => p.textContent) }));
   same([bank.odd, bank.cats.length, bank.cats.includes('ANIMALS')], [[], 11, true], `${world}: words`); check(bank.n >= 300, `${world}: only ${bank.n} words`);
   await begin(page); await page.evaluate(() => { G.words.length = 3; G.readyMs = 300; });
   for (const answer of ['right', 'wrong', 'empty']) {
     await input(page); await seen(page, `${world}, input`); if (answer === 'empty') await page.waitForTimeout(1100);
-    await page.keyboard.type(answer === 'right' ? await page.evaluate(() => G.cword) : answer === 'wrong' ? 'XXX' : ''); await page.keyboard.press('Enter');
+    await page.keyboard.type(answer === 'right' ? await page.evaluate(() => G.cword) : answer === 'wrong' ? 'X' : ''); await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.getElementById('fb-layer').classList.contains('show')); const text = await page.innerText('#fb-layer'); check((answer === 'right' ? /AWESOME SAM!/i : /YOU CAN DO IT!/i).test(text), `${world}: after a ${answer} answer: ${text}`); await seen(page, `${world}, ${answer}`);
   }
   await page.waitForFunction(() => G.scr === 'final'); await seen(page, `${world}, end`); await page.screenshot({ path: path.join(SHOTS, `${world}_end.png`) });
@@ -173,7 +173,7 @@ async function tables(browser) {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok)); base = `http://127.0.0.1:${server.address().port}/`;
   const browser = speaking(process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch(), 'en');
   const groups = { choice, games: b => Promise.all(WORLDS.map(w => games(b, w))), microphone, history, grown, tables }, only = process.env.ONLY && process.env.ONLY.split(',');
-  await Promise.all(Object.entries(groups).filter(([n]) => !only || only.includes(n)).map(([n, f]) => f(browser).catch(e => fails.push(`${n}: ${String(e.stack).split('\n').filter(l => /Error|english_review|waiting/.test(l)).slice(0, 4).join(' ').slice(0, 500)}`))));
+  await Promise.all(Object.entries(groups).filter(([n]) => !only || only.includes(n)).map(([n, f]) => f(browser).catch(e => fails.push(`${n}: ${e.message.slice(0, 200)} ${String(e.stack).split('\n').filter(l => /Error|english_review|waiting|intercepts/.test(l)).slice(0, 6).join(' ').slice(0, 500)}`))));
   await browser.close(); server.close();
   console.log(`English site: ${passed} checks passed, ${fails.length} failed.`); fails.forEach(f => console.log(' -', f.slice(0, 700)));
   process.exit(fails.length ? 1 : 0);

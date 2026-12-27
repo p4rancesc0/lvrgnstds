@@ -18,7 +18,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const THEMES = ['original', 'neon-arcade', 'gameboy', 'snes'];
 const url = t => 'file://' + path.join(__dirname, '../games/reading', t + '.html');
 // iPad sizes are the page area left by the Safari and Chrome bars, down to the iPad mini
-const VIEWS = { ipadP: [820, 1106], ipadL: [1180, 746], ipad9L: [1080, 720], miniP: [744, 1059], miniL: [1133, 670], phone: [390, 664] };
+const VIEWS = { ipadP: [820, 1106], ipadL: [1180, 746], ipad9L: [1080, 720], miniP: [744, 1059], miniL: [1133, 670], phone: [390, 664], small: [360, 640] };
 
 const fails = []; let passed = 0;
 const check = (cond, msg) => { cond ? passed++ : fails.push(msg); };
@@ -180,11 +180,13 @@ async function settingsLayout(browser, t, view) {
     const texts = [...document.querySelectorAll('#screen-settings *')].filter(e => e.offsetParent && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()));
     return { start: start.top >= 0 && start.bottom <= innerHeight && !!hit.closest('#btn-start'), modes: modes.top >= 0 && modes.bottom <= start.top,
       small: texts.filter(e => parseFloat(getComputedStyle(e).fontSize) < 12).map(e => e.className || e.tagName),
+      out: [...document.querySelectorAll('.settings-inner [class*=-pill]')].filter(e => { const card = e.parentElement.parentElement.getBoundingClientRect(), r = e.getBoundingClientRect(); return r.right > card.right + 1 || r.left < card.left - 1; }).map(e => e.textContent.trim()),
       cut: texts.filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => e.textContent.trim().slice(0, 16)), wide: document.documentElement.scrollWidth > innerWidth, scroll: inner.scrollHeight - inner.clientHeight };
   });
   check(r.start, `${t} ${view}: start button is not visible`);
   check(r.modes, `${t} ${view}: answer modes are not visible without scrolling`);
   check(!r.small.length, `${t} ${view}: text below 12px: ${r.small}`);
+  check(!r.out.length, `${t} ${view}: buttons that stick out of their card: ${r.out}`);
   check(!r.cut.length && !r.wide, `${t} ${view}: cut text: ${r.cut}`);
   // no scrollbar anywhere: an iPad shows everything, a phone fades the edge where there is more
   const s = await page.evaluate(async () => {
@@ -193,7 +195,7 @@ async function settingsLayout(browser, t, view) {
     if (out.over > 0) { i.scrollTop = 1e4; await has('more-above'); out.end = i.className; i.scrollTop = 0; await has('more-below'); } return out;
   });
   check(s.bar === 0 && s.style === 'none', `${t} ${view}: the settings show a scrollbar`);
-  if (view !== 'phone') check(s.over <= 0, `${t} ${view}: the settings need ${s.over} px of scrolling`);
+  if (width >= 700) check(s.over <= 0, `${t} ${view}: the settings need ${s.over} px of scrolling`);
   else check(/below/.test(s.top) && !/above/.test(s.top) && /above/.test(s.end) && !/below/.test(s.end), `${t} ${view}: no hint that there is more: "${s.top}" then "${s.end}"`);
   await page.screenshot({ path: path.join(SHOTS, `${t}_${view}_settings.png`) });
   await page.context().close();
@@ -366,8 +368,8 @@ async function gameLayout(browser, t) {
   // CONFERMA and the red button are easy to touch, with the microphone and with the keyboard
   const buttons = name => page.evaluate(() => { const r = x => document.querySelector(x).getBoundingClientRect(), ok = r('#btn-confirm'), red = r('#btn-back'), c = document.getElementById('btn-confirm');
     const text = document.createRange(); text.selectNodeContents(c); const w = text.getBoundingClientRect();
-    return { ok: [ok.width, ok.height], red: [red.width, red.height], gap: ok.left - red.right, cut: w.width > ok.width - 16 || w.height > ok.height - 8, end: innerHeight - ok.bottom, top: r('.g-hud').top, left: red.left, right: innerWidth - ok.right }; })
-    .then(b => check(b.ok[0] >= 240 && b.ok[1] >= 60 && b.red[0] >= 72 && b.red[1] >= 60 && b.gap >= 16 && !b.cut && b.end >= 0 && b.top >= 0 && b.left >= 0 && b.right >= 0, `${name}: CONFERMA or the red button is too small or does not fit: ${JSON.stringify(b)}`));
+    return { ok: [ok.width, ok.height], red: [red.width, red.height], gap: ok.left - red.right, cut: w.width > ok.width - 16 || w.height > ok.height - 8, end: innerHeight - ok.bottom, top: r('.g-hud').top, left: red.left, right: innerWidth - ok.right, least: innerWidth < 390 ? 210 : 240 }; })
+    .then(b => check(b.ok[0] >= b.least && b.ok[1] >= 60 && b.red[0] >= 72 && b.red[1] >= 60 && b.gap >= 16 && !b.cut && b.end >= 0 && b.top >= 0 && b.left >= 0 && b.right >= 0, `${name}: CONFERMA or the red button is too small or does not fit: ${JSON.stringify(b)}`));
   await everySize('microphone buttons', buttons);
   await page.tap('#mode-switch'); await page.waitForFunction(() => G.im !== 'mic');
   await everySize('keyboard buttons', async name => { await buttons(name); check(await page.evaluate(() => innerHeight - document.getElementById('mode-switch').getBoundingClientRect().bottom) >= 0, `${name}: the switch to the microphone is outside the screen`); });
