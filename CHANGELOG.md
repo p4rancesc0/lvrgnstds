@@ -2,6 +2,10 @@
 
 Each part has its own version. The git tag is `<part>-v<version>`.
 
+## times-tables 2.1.0 (2026-12-27)
+- The castle asks a last question. Only a right answer wins, for the player and for the computer. After a wrong one: back to the square before, and a new question at the next arrival.
+- Fixed: when the computer is wrong, the screen shows its wrong number first, and then the right result for 3 seconds.
+
 ## times-tables 2.0.1 (2026-12-27)
 - The rule after a mistake is the old one again, the same for the player and the computer: back to the square before. The right result is shown for 3 seconds first.
 - Fixed: a wrong answer after a golden square goes back to the golden square, not somewhere else.
