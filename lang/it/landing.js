@@ -16,6 +16,7 @@ Lang.add('it', { texts: {
   'landing.reading': '{name} LEGGE!',
   'landing.reading.art': 'LUN',                   // the beginning of a word, one letter is missing
   'landing.reading.how': 'Guarda bene la parola: sparisce! Poi la scrivi tu.',
+  'landing.syllables.art': 'CGHI',
   'landing.syllables': 'LETTERE E SILLABE',
   'landing.syllables.how': 'CHI o CI? Guarda bene: sparisce! Poi la dici o la scrivi tu.',
   'landing.tables': 'IL GIRO DELLE TABELLINE',

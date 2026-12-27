@@ -29,9 +29,9 @@ PARTS = {   # name: (title, pages that show the version, everything the part is 
     'landing': ('Landing page', ['index.html'], ['index.html', *EVERY, *lang('landing')]),
     'reading': ('Reading game', READING, ['games/reading', *EVERY, 'shared/mic.js', 'shared/results.js', 'shared/sounds.js', *lang('microphone', 'reading', 'words', 'rules')]),
     'grown-ups': ('Page for grown-ups', ['grown-ups/index.html'],
-                  ['grown-ups', 'games/syllables/hear.js', 'shared/lang.js', 'shared/results.js', 'shared/sounds.js', *lang('shared', 'grown-ups', 'syllables', 'rules', 'example')]),
+                  ['grown-ups', 'games/syllables/hear.js', 'shared/lang.js', 'shared/results.js', 'shared/sounds.js', *lang('shared', 'grown-ups', 'syllables', 'words', 'rules', 'example')]),
     'syllables': ('Letters and syllables', ['games/syllables/mic-test.html', *(p.replace('reading', 'syllables') for p in READING)],
-                  ['games/syllables', 'games/reading', *EVERY, 'shared/mic.js', 'shared/results.js', 'shared/sounds.js', *lang('microphone', 'reading', 'syllables', 'rules')]),
+                  ['games/syllables', 'games/reading', *EVERY, 'shared/mic.js', 'shared/results.js', 'shared/sounds.js', *lang('microphone', 'reading', 'syllables', 'rules', 'mic-test')]),
     'times-tables': ('Il Giro delle Tabelline', ['games/times-tables/index.html'],
                      ['games/times-tables', *EVERY, *lang('times-tables')]),
 }

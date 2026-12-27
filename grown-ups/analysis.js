@@ -55,14 +55,12 @@ const Analysis = (() => {
   }
 
   /* ════ SYLLABLES MIXED UP ════ (a.single: from the game with letters and syllables) */
-  // CHI is CH and I, CIA is CI and A: the beginning with its silent I, and the vowel
-  function pieces(s) { const m = /^([^AEIOU]*)(I?)([AEIOU])$/.exec(plain(s)); return m && { start: m[1] + m[2], vowel: m[3] }; }
   // what took the place of what: CHI, CI gives CH and C. Null when the answer is not a syllable: a whole word from the microphone, or nothing
   function swapped(word, got) {
-    const a = pieces(word), b = pieces(got || '');
+    const { pieces } = Lang.get('syllables'), a = pieces(plain(word)), b = pieces(plain(got || ''));
     if (!a || !b || plain(word) === plain(got)) return null;
-    if (a.start === b.start) return { from: a.vowel, to: b.vowel };
-    return a.vowel === b.vowel && a.start && b.start ? { from: a.start, to: b.start } : { from: plain(word), to: plain(got) };
+    const other = a.map((x, i) => [x, b[i]]).filter(([x, y]) => x !== y), [[from, to]] = other;
+    return other.length === 1 && from && to ? { from, to } : { from: plain(word), to: plain(got) };
   }
   // the most frequent first: [{ from, to, n, keyboard, mic, last, examples: [['CHI → CI', 3], …] }], and how many wrong answers are not in it
   function mixed(answers) {

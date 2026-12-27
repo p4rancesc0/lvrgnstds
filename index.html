@@ -125,8 +125,8 @@ header p { margin-top:8px; font-size:20px; color:var(--soft); }
 .languages button { min-height:48px; padding:10px 20px; font:inherit; font-size:16px; color:var(--soft); background:none; border:2px solid transparent; border-radius:24px; cursor:pointer; }
 .languages [aria-pressed=true] { color:var(--ink); border-color:var(--line); cursor:default; }
 
-/* a third game goes below the other two, as wide as both */
-@media (min-width:701px) { .game + .game + .wide { grid-column:1 / -1; } }
+/* the third game goes below the other two, as wide as both */
+@media (min-width:701px) { .wide { grid-column:1 / -1; } }
 @media (max-width:700px) { .games { grid-template-columns:1fr; } }
 @media (prefers-reduced-motion:reduce) { * { animation:none !important; } }
 </style>
@@ -165,8 +165,8 @@ header p { margin-top:8px; font-size:20px; color:var(--soft); }
         </div>
       </section>
 
-      <section class="game" data-lang="it">
-        <div class="art art-syll" aria-hidden="true"><span>C</span><span>G</span><span>H</span><span>I</span></div>
+      <section class="game">
+        <div class="art art-syll" id="syllables-art" aria-hidden="true"></div>
         <h2 data-t="landing.syllables"></h2>
         <p data-t="landing.syllables.how"></p>
         <p class="pick" data-t="landing.world"></p>
@@ -213,7 +213,8 @@ for (const [id, { word }] of Object.entries(Player.CHEERS)) {
   input.type = 'radio'; input.name = 'cheer'; input.value = id; text.textContent = `${word.toLocaleUpperCase(Lang.locale)}!`;
   label.append(input, text); el('cheers').append(label);
 }
-el('reading-art').prepend(...[...Lang.t('landing.reading.art')].map(letter => { const s = document.createElement('span'); s.textContent = letter; return s; }));
+const letters = text => [...text].map(letter => { const s = document.createElement('span'); s.textContent = letter; return s; });
+el('reading-art').prepend(...letters(Lang.t('landing.reading.art'))); el('syllables-art').append(...letters(Lang.t('landing.syllables.art')));
 
 function showAsk() {
   el('hall').hidden = true;

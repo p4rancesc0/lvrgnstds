@@ -11,7 +11,6 @@
      Lang.has('game.pool')         is there such a text?
      Lang.get('words')             everything that is not a text: words, syllables, rules
      Lang.apply()                  writes the texts of the page. In the HTML, data-t="key" is the text of an element and data-t-label="key" its aria-label.
-                                   data-lang="it" is a part for this language only: it disappears in the others
 
    Texts written by apply() can contain simple tags such as <b>. They never contain the player's name or an answer: those go to the page with textContent. */
 const Lang = (() => {
@@ -29,7 +28,7 @@ const Lang = (() => {
      The result is kept, so that it does not change by itself later. */
   function pick() {
     const have = l => Object.hasOwn(all, l);
-    if (Object.keys(all).length < 2) return Object.keys(all)[0] || FIRST;            // a page with one language, such as the letters and syllables
+    if (Object.keys(all).length < 2) return Object.keys(all)[0] || FIRST;
     let saved = null, played = false;
     try { saved = localStorage.getItem(KEY); played = Object.keys(localStorage).some(k => k.startsWith('lvrgnstds.')); } catch { /* not kept */ }
     if (have(saved)) return saved;
@@ -55,7 +54,6 @@ const Lang = (() => {
 
   function apply() {
     document.documentElement.lang = Lang.id;
-    for (const e of document.querySelectorAll('[data-lang]')) if (e.dataset.lang !== Lang.id) e.remove();
     for (const e of document.querySelectorAll('[data-t]')) e.innerHTML = t(e.dataset.t);
     for (const e of document.querySelectorAll('[data-t-label]')) e.setAttribute('aria-label', t(e.dataset.tLabel));
     show();

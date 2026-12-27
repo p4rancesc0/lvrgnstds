@@ -16,6 +16,9 @@ Lang.add('en', { texts: {
   'landing.reading': '{name} READS!',
   'landing.reading.art': 'MOO',                   // the beginning of a word, one letter is missing
   'landing.reading.how': 'Look at the word: it disappears! Then you write it.',
+  'landing.syllables.art': 'CHIP',
+  'landing.syllables': 'LETTERS AND SYLLABLES',
+  'landing.syllables.how': 'SHIP or CHIP? Look closely: it disappears! Then say it or write it.',
   'landing.tables': 'TIMES TABLE TRAIL',
   'landing.tables.how': 'Roll the die, answer and race to the castle. For 1 or 2 players.',
   'landing.play': '▶ PLAY',

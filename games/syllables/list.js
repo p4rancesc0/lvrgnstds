@@ -1,9 +1,10 @@
-/* The game with letters and syllables, shared by the four worlds. The syllables themselves are in lang/it/syllables.js. */
+/* The game with letters and syllables, shared by the four worlds. The syllables themselves are in lang/<language>/syllables.js. */
 'use strict';
 
 const CATEGORIES = Lang.get('syllables').categories;
 
-const BANK = Lang.get('syllables').list.flatMap(([diff, cat, starts, vowels, keys]) => starts.split(' ').flatMap(s => vowels.split(' ').map(v => {
+// a line has whole syllables and their keys, or beginnings and vowels that all go together
+const BANK = Lang.get('syllables').list.flatMap(([diff, cat, starts, vowels, keys]) => !keys ? starts.split(' ').map(w => ({ w, cat, diff, keys: vowels })) : starts.split(' ').flatMap(s => vowels.split(' ').map(v => {
   const OTHER = { A: 'E', E: 'A', I: 'E', O: 'U', U: 'O' };
   return { w: s.replace('-', '') + v, cat, diff, keys: [...new Set(keys.replace('+', OTHER[v]) + v)].sort().join('') };
 })));

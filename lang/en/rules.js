@@ -9,7 +9,7 @@ Lang.add('en', { rules: (() => {
   let table = null;
   function syllables(word) {
     const w = word.toUpperCase();
-    table ||= new Map(Object.values(Lang.get('words')).flatMap(levels => Object.values(levels)).flatMap(l => l.split(/\s+/)).map(x => [x.replaceAll('-', ''), x.split('-')]));
+    table ||= new Map(Object.values(Lang.get('words') || {}).flatMap(levels => Object.values(levels)).flatMap(l => l.split(/\s+/)).map(x => [x.replaceAll('-', ''), x.split('-')]));
     if (table.has(w)) return table.get(w);
     const spoken = w.length > 3 ? w.replace(/([^AEIOUYL])E$/, '$1_') : w, cores = [...spoken.matchAll(/[AEIOUY]+/g)];       // the E of CAKE is not said
     return cores.map((c, k) => w.slice(k ? cut(cores[k - 1], c) : 0, k + 1 < cores.length ? cut(c, cores[k + 1]) : w.length));

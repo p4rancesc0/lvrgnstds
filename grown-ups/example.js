@@ -8,7 +8,7 @@ const Example = (() => {
 
   const DAYS = 80;
   // what this player reads, in lang/<language>/example.js: the word, its category and level, how hard it is, and wrong answers that could really happen
-  const list = text => (text || '').split(/[|\n]/).filter(l => l.trim()).map(entry), { player: PLAYER, words, syllables } = Lang.get('example');
+  const list = text => text.split(/[|\n]/).filter(l => l.trim()).map(entry), { player: PLAYER, words, syllables } = Lang.get('example');
   const WORDS = list(words), SYLLABLES = list(syllables);
   function entry(l) { const [word, cat, level, hard, ...wrong] = l.trim().split(' '); return { word, cat, level: +level, hard: +hard, wrong }; }
   const DEVICES = { keyboard: { kind: 'Windows', browser: 'Chrome', screen: '1920x1080', frame: 16.7 }, mic: { kind: 'iPad', browser: 'Safari', screen: '820x1180', frame: 16.7 } };
@@ -16,7 +16,7 @@ const Example = (() => {
 
   const games = () => [
     ...make({ bank: WORDS, exercise: 'reading/flash', GAMES: 60, seed: 20, hand: 'keyboard', id: 'example-', hour: 17, levels: k => k < 8 ? [2] : [2, 3, 3], pieces: w => Lang.get('rules').syllables(w.word).length }),
-    ...!SYLLABLES.length ? [] : make({ bank: SYLLABLES, exercise: 'syllables/flash', GAMES: 40, seed: 7, hand: 'screen', id: 'example-s', hour: 14, levels: k => k < 8 ? [1] : [2, 2, 3], pieces: () => 1 }),
+    ...make({ bank: SYLLABLES, exercise: 'syllables/flash', GAMES: 40, seed: 7, hand: 'screen', id: 'example-s', hour: 14, levels: k => k < 8 ? [1] : [2, 2, 3], pieces: () => 1 }),
   ].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 
   // seed: the same "chance" every time

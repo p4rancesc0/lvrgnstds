@@ -6,6 +6,15 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#06071a">
 <title>Prova del microfono: sillabe</title>
+<script src="../../shared/lang.js?v=1.1.0"></script>
+<script src="../../lang/it/shared.js?v=1.1.0"></script>
+<script src="../../lang/it/microphone.js?v=1.1.0"></script>
+<script src="../../lang/it/syllables.js?v=1.1.0"></script>
+<script src="../../lang/it/mic-test.js?v=1.1.0"></script>
+<script src="../../lang/en/shared.js?v=1.1.0"></script>
+<script src="../../lang/en/microphone.js?v=1.1.0"></script>
+<script src="../../lang/en/syllables.js?v=1.1.0"></script>
+<script src="../../lang/en/mic-test.js?v=1.1.0"></script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎤</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -57,21 +66,21 @@ th:not(:nth-child(2)), .syl { white-space:nowrap; } .syl { font-weight:900; } .y
 <body>
 <main>
   <section id="start">
-    <h1>PROVA DEL MICROFONO</h1>
-    <p class="soft">Per i grandi: serve a capire che cosa sente questo dispositivo quando si dice una sillaba da sola. Non ci sono voti. Prova prima tu, poi chi gioca.</p>
-    <p class="soft" id="no-mic" hidden>Questo browser non sa ascoltare. Usa Safari o Chrome sull'iPad, o Chrome su Windows e Android.</p>
-    <fieldset class="who"><legend>Chi parla?</legend>
-      <label><input type="radio" name="who" value="adult" checked><span>UN GRANDE</span></label>
-      <label><input type="radio" name="who" value="player"><span>CHI GIOCA</span></label>
+    <h1 data-t="test.title"></h1>
+    <p class="soft" data-t="test.intro"></p>
+    <p class="soft" id="no-mic" hidden data-t="test.no-mic"></p>
+    <fieldset class="who"><legend data-t="test.who"></legend>
+      <label><input type="radio" name="who" value="adult" checked><span data-t="test.who.adult"></span></label>
+      <label><input type="radio" name="who" value="player"><span data-t="test.who.player"></span></label>
     </fieldset>
     <div id="groups"></div>
-    <div class="row"><button type="button" class="btn main" id="see">📋 VEDI I RISULTATI</button></div>
+    <div class="row"><button type="button" class="btn main" id="see" data-t="test.see"></button></div>
   </section>
 
   <section id="say" hidden>
-    <div class="top"><button type="button" class="btn home">✕ Basta così</button><span id="count"></span><button type="button" class="btn" id="skip">Salta ▸</button></div>
+    <div class="top"><button type="button" class="btn home" data-t="test.stop"></button><span id="count"></span><button type="button" class="btn" id="skip" data-t="test.skip"></button></div>
     <div id="syllable"></div>
-    <button type="button" id="mic-btn" aria-label="Microfono: tocca e leggi">
+    <button type="button" id="mic-btn" data-t-label="test.mic">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zM6 11a1 1 0 1 0-2 0 8 8 0 0 0 7 7.93V21H8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-2.07A8 8 0 0 0 20 11a1 1 0 1 0-2 0 6 6 0 0 1-12 0z"/></svg>
     </button>
     <p id="status" role="status"></p>
@@ -79,22 +88,20 @@ th:not(:nth-child(2)), .syl { white-space:nowrap; } .syl { font-weight:900; } .y
   </section>
 
   <section id="table" hidden>
-    <h1>CHE COSA HA SENTITO</h1>
-    <p class="soft">“Capita” guarda il suono, non come è scritto: per CE va bene anche “c'è”.</p>
-    <div class="row"><button type="button" class="btn main" id="send">📤 INVIA</button><button type="button" class="btn" id="copy">Copia il testo</button><button type="button" class="btn home">◂ Altre prove</button><button type="button" class="btn" id="clear">🗑 Cancella</button></div>
+    <h1 data-t="test.results"></h1>
+    <p class="soft" data-t="test.results.hint"></p>
+    <div class="row"><button type="button" class="btn main" id="send" data-t="test.send"></button><button type="button" class="btn" id="copy" data-t="test.copy"></button><button type="button" class="btn home" data-t="test.others"></button><button type="button" class="btn" id="clear" data-t="test.clear"></button></div>
     <p class="soft" id="sent" role="status"></p>
-    <textarea id="plain" readonly hidden aria-label="Risultati"></textarea>
+    <textarea id="plain" readonly hidden data-t-label="test.plain"></textarea>
     <div id="tables"></div>
   </section>
-  <p class="app-version">v1.0.3</p>
+  <p class="app-version">v1.1.0</p>
 </main>
-<script src="../../shared/lang.js?v=1.0.3"></script>
-<script src="../../lang/it/shared.js?v=1.0.3"></script>
-<script src="../../lang/it/microphone.js?v=1.0.3"></script>
-<script src="mic-watch.js?v=1.0.3"></script>
-<script src="../../shared/mic.js?v=1.0.3"></script>
-<script src="../reading/sound.js?v=1.0.3"></script>
-<script src="hear.js?v=1.0.3"></script>
-<script src="mic-test.js?v=1.0.3"></script>
+<script>Lang.apply();</script>
+<script src="mic-watch.js?v=1.1.0"></script>
+<script src="../../shared/mic.js?v=1.1.0"></script>
+<script src="../reading/sound.js?v=1.1.0"></script>
+<script src="hear.js?v=1.1.0"></script>
+<script src="mic-test.js?v=1.1.0"></script>
 </body>
 </html>

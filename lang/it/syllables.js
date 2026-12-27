@@ -1,4 +1,4 @@
-/* Italian: the game with letters and syllables. It exists only in Italian: its syllables sound like they are written, which is not so in English.
+/* Italian: the game with letters and syllables. English has its own ones: these sound like they are written only in Italian.
 
    The syllables are the ones that a school book for the third year puts next to each other because they look or sound alike.
    This is the only place to add or remove some.
@@ -39,6 +39,23 @@ Lang.add('it', { syllables: {
     [3, 'three',    'SFR',              'A E I O U', 'FVPRS'],
     [3, 'three',    'SCR SGR',          'A E I O U', 'CGHRS'],
   ],
+
+  /* The way a text is read in Italian, to compare the sound and not the spelling (see games/syllables/hear.js).
+     Small letters are read as they are. Capital ones are the sounds that need two or three letters:
+     C as in CENA, J as in GELO, S as in SCENA, L as in FOGLIA, N as in GNOMO. K and G are the hard ones, as in CHI and GHI. */
+  sound(text) {
+    return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '')
+      .replace(/j|y/g, 'i').replace(/w/g, 'v').replace(/x/g, 'ks')
+      .replace(/([b-df-hj-np-tv-z])\1+/g, '$1')                    // a double letter alone changes nothing here
+      .replace(/sci(?=[aeou])|sc(?=[ei])/g, 'S')
+      .replace(/ci(?=[aeou])|c(?=[ei])/g, 'C').replace(/gi(?=[aeou])|g(?=[ei])/g, 'J')
+      .replace(/gli(?=[aeou])|gl(?=i)/g, 'L').replace(/gn/g, 'N')
+      .replace(/gh?/g, 'G').replace(/ch|c|q|k/g, 'K')
+      .replace(/h/g, '');                                           // "ho" and "ha" sound like O and A
+  },
+
+  // CHI is CH and I, CIA is CI and A: the beginning with its silent I, and the vowel. For the page for grown-ups, which shows what took the place of what
+  pieces(s) { const m = /^([^AEIOU]*)(I?)([AEIOU])$/.exec(s); return m && [m[1] + m[2], m[3]]; },
 } });
 
 // The texts of the reading game that are different here. This file is loaded after reading.js

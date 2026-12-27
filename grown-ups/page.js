@@ -6,7 +6,7 @@
   // T: a text of lang/<language>/grown-ups.js. O: the same, or the one with ".syllables" at the end when the page shows the syllables
   const T = (key, values) => Lang.t(`grown.${key}`, values), O = (key, values) => T(single() && Lang.has(`grown.${key}.syllables`) ? `${key}.syllables` : key, values);
   // the two games this page knows. Their answers are never shown together
-  const READING = 'reading/flash', SYLLABLES = 'syllables/flash', { categories: CATEGORIES } = Lang.get('syllables') || {};       // only Italian has the syllables
+  const READING = 'reading/flash', SYLLABLES = 'syllables/flash', { categories: CATEGORIES } = Lang.get('syllables');
   const SIDES = [{ by: 'keyboard', name: T('keyboard') }, { by: 'mic', name: T('mic') }];
   const LEVELS = { 1: T('level.1'), 2: T('level.2'), 3: T('level.3') }, THEMES = { original: 'Cosmo', 'neon-arcade': 'Arcade', gameboy: 'Gameboy', snes: 'SNES' };
   const BY = ['keyboard', 'screen', 'mic'];
@@ -308,7 +308,7 @@
     Results.join(k, player()); players(); draw(); say(T('same.joined', { other: name, name: me }));
   });
   el('words-more').addEventListener('click', () => { allWords = !allWords; draw(); });
-  if (el('mixed-more')) el('mixed-more').addEventListener('click', () => { allMixed = !allMixed; draw(); });
+  el('mixed-more').addEventListener('click', () => { allMixed = !allMixed; draw(); });
   el('games-more').addEventListener('click', () => { allGames = !allGames; draw(); });
 
   // a file dropped anywhere on the page
