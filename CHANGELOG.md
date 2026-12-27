@@ -2,6 +2,9 @@
 
 Each part has its own version. The git tag is `<part>-v<version>`.
 
+## landing 1.3.0 (2026-12-27)
+- A card for the new game with letters and syllables.
+
 ## landing 1.2.1 (2026-12-27)
 - New names for the four worlds: COSMO, ARCADE, GAMEBOY and SNES.
 
@@ -53,6 +56,9 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 - An estimate of the reading speed: up to how many syllables per second 8 words out of 10 are right. It needs at least 30 words, and it says so when there are fewer.
 - Send the results as a file, for example by mail, and open it on another device. Opening the same file twice counts nothing twice.
 - A table for Excel, every answer of every game, and buttons to delete.
+
+## reading 1.9.1 (2026-12-27)
+- Nothing changes for the player. The game with letters and syllables now runs on the same code.
 
 ## reading 1.9.0 (2026-12-25)
 - "Parola conquistata!": when a word that was wrong the last time is right, its letters light up one after the other with rising notes, then a trophy, a short fanfare and a rain of stars. Writing a word and saying it are celebrated apart.
@@ -132,6 +138,12 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 
 ## reading 1.0.0 (2026-12-23)
 - First version: four themes that greet the player by name.
+
+## syllables 1.0.0 (2026-12-27)
+- The game: 180 vowels and syllables that look or sound alike, in six categories and three levels. They flash and disappear like the words of the reading game, in the same four worlds.
+- A mini keyboard with five or six big letters. Syllables that can be mistaken for each other have the same letters, so the keyboard never gives the answer away.
+- With the microphone the sound counts, not the spelling: "c'è" is CE and "ski" is SCHI.
+- The answers go into the same archive as the words, with their own name. Mistakes with syllables bring back syllables, and mistakes with words bring back words.
 
 ## syllables 0.1.1 (2026-12-27)
 - The microphone test leaves the same pause between two syllables as the reading game, with 3, 2, 1, and uses the same sound engine. On an iPad the microphone fell asleep after every letter.
