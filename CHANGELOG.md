@@ -2,6 +2,21 @@
 
 Each part has its own version. The git tag is `<part>-v<version>`.
 
+## landing 1.3.1 (2026-12-27)
+- Nothing new to see: the Italian texts are in `lang/it/` now, so that other languages can follow.
+
+## reading 1.9.3 (2026-12-27)
+- Nothing new to see: texts, words and rules of the language are in `lang/it/` now.
+
+## syllables 1.0.2 (2026-12-27)
+- Nothing new to see: texts and syllables are in `lang/it/` now.
+
+## grown-ups 1.6.1 (2026-12-27)
+- Nothing new to see: texts, and the rules for syllables and mistakes, are in `lang/it/` now.
+
+## times-tables 2.1.1 (2026-12-27)
+- Nothing new to see: the texts are in `lang/it/` now.
+
 ## times-tables 2.1.0 (2026-12-27)
 - The castle asks a last question. Only a right answer wins, for the player and for the computer. After a wrong one: back to the square before, and a new question at the next arrival.
 - Fixed: when the computer is wrong, the screen shows its wrong number first, and then the right result for 3 seconds.
