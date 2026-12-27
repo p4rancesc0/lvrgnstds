@@ -17,6 +17,7 @@ TEXTS = [   # (in the reading game, in the syllables game), each exactly once in
     ('<br>LEGGE!</div>', '<br>SILLABE!</div>'),
     ("document.title = `${Player.name()} legge!`;", "document.title = `${Player.name()}: sillabe!`;"),
     ('<title>Leggi!</title>', '<title>Sillabe!</title>'),
+    ("font-size='90'>📖</text>", "font-size='90'>🔤</text>"),
     ('name="apple-mobile-web-app-title" content="Leggi!"', 'name="apple-mobile-web-app-title" content="Sillabe!"'),
     ('NUMERO DI PAROLE', 'NUMERO DI SILLABE'),
     ('PAROLA <span id="word-num">', 'SILLABA <span id="word-num">'),
