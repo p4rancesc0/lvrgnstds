@@ -7,20 +7,14 @@
   // Prefixed: on GitHub Pages all sites of one account share localStorage
   const KEY = 'lvrgnstds.player', CHEER_KEY = 'lvrgnstds.cheer';
   const MAX = 12;
-  const FALLBACK = 'Superstar';     // shown when a game is opened directly, without a name
 
-  // The player picks a cheer, never a gender. The first one suits everybody and is the default.
-  const CHEERS = {
-    grande: { word: 'Grande', great: 'Fantastico!', perfect: 'Che partita perfetta!' },
-    bravo:  { word: 'Bravo',  great: 'Bravissimo!', perfect: 'Sei un campione!' },
-    brava:  { word: 'Brava',  great: 'Bravissima!', perfect: 'Sei una campionessa!' },
-  };
+  const CHEERS = Lang.get('cheers'), NEUTRAL = Object.keys(CHEERS)[0];       // see lang/<language>/shared.js
 
   // Keep letters, digits, spaces, apostrophes and hyphens; capitalise each word.
   function clean(raw) {
     const s = String(raw || '').normalize('NFC').replace(/[^\p{L}\p{N}' -]/gu, '').replace(/\s+/g, ' ').trim();
     return Array.from(s).slice(0, MAX).join('').trim()
-      .replace(/(^|[ '-])(\p{L})/gu, (_, before, letter) => before + letter.toLocaleUpperCase('it'));
+      .replace(/(^|[ '-])(\p{L})/gu, (_, before, letter) => before + letter.toLocaleUpperCase(Lang.locale));
   }
 
   let memory = '';                  // used when the browser blocks localStorage
@@ -37,7 +31,7 @@
   function cheerId() {
     let id = cheerMemory;
     try { id = localStorage.getItem(CHEER_KEY) || id; } catch { /* memory only */ }
-    return Object.hasOwn(CHEERS, id) ? id : 'grande';
+    return Object.hasOwn(CHEERS, id) ? id : NEUTRAL;
   }
   function setCheer(id) {
     cheerMemory = id;
@@ -45,8 +39,8 @@
   }
   const cheer = () => CHEERS[cheerId()];
 
-  const name = () => get() || FALLBACK;
-  const upper = () => name().toLocaleUpperCase('it');
+  const name = () => get() || Lang.t('player.nobody');
+  const upper = () => name().toLocaleUpperCase(Lang.locale);
   // Scale factor for big pixel titles, so that long names stay on one line.
   const fit = () => Math.min(1, 7 / Array.from(name()).length);
 

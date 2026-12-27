@@ -14,6 +14,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+<script src="shared/lang.js?v=1.3.0"></script>
+<script src="lang/it/shared.js?v=1.3.0"></script>
+<script src="lang/it/landing.js?v=1.3.0"></script>
 <script src="shared/player.js?v=1.3.0"></script>
 <style>
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
@@ -126,30 +129,27 @@ header p { margin-top:8px; font-size:20px; color:var(--soft); }
 
   <form id="ask" autocomplete="off" hidden>
     <div class="invader" aria-hidden="true">👾</div>
-    <h1><label for="name">CIAO!<br>COME TI CHIAMI?</label></h1>
+    <h1><label for="name" data-t="landing.ask"></label></h1>
     <input id="name" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
-    <fieldset class="cheers">
-      <legend>Quando vinci, cosa vuoi sentire?</legend>
-      <label><input type="radio" name="cheer" value="grande"><span>GRANDE!</span></label>
-      <label><input type="radio" name="cheer" value="bravo"><span>BRAVO!</span></label>
-      <label><input type="radio" name="cheer" value="brava"><span>BRAVA!</span></label>
+    <fieldset class="cheers" id="cheers">
+      <legend data-t="landing.cheer"></legend>
     </fieldset>
-    <button class="btn" type="submit">▶ ENTRA</button>
-    <p class="note">🔒 Resta tutto su questo dispositivo.</p>
+    <button class="btn" type="submit" data-t="landing.enter"></button>
+    <p class="note" data-t="landing.private"></p>
   </form>
 
   <div id="hall" hidden>
     <header>
       <h1 id="hall-title"></h1>
-      <p>A cosa giochiamo oggi?</p>
+      <p data-t="landing.today"></p>
     </header>
 
     <div class="games">
       <section class="game">
-        <div class="art art-read" aria-hidden="true"><span>L</span><span>U</span><span>N</span><span></span></div>
+        <div class="art art-read" id="reading-art" aria-hidden="true"><span></span></div>
         <h2 id="reading-title"></h2>
-        <p>Guarda bene la parola: sparisce! Poi la scrivi tu.</p>
-        <p class="pick">Scegli il tuo mondo:</p>
+        <p data-t="landing.reading.how"></p>
+        <p class="pick" data-t="landing.world"></p>
         <div class="themes">
           <a class="t-space" href="games/reading/original.html">COSMO</a>
           <a class="t-neon"  href="games/reading/neon-arcade.html">ARCADE</a>
@@ -160,9 +160,9 @@ header p { margin-top:8px; font-size:20px; color:var(--soft); }
 
       <section class="game">
         <div class="art art-syll" aria-hidden="true"><span>C</span><span>G</span><span>H</span><span>I</span></div>
-        <h2>LETTERE E SILLABE</h2>
-        <p>CHI o CI? Guarda bene: sparisce! Poi la dici o la scrivi tu.</p>
-        <p class="pick">Scegli il tuo mondo:</p>
+        <h2 data-t="landing.syllables"></h2>
+        <p data-t="landing.syllables.how"></p>
+        <p class="pick" data-t="landing.world"></p>
         <div class="themes">
           <a class="t-space" href="games/syllables/original.html">COSMO</a>
           <a class="t-neon"  href="games/syllables/neon-arcade.html">ARCADE</a>
@@ -173,14 +173,14 @@ header p { margin-top:8px; font-size:20px; color:var(--soft); }
 
       <section class="game wide">
         <div class="art art-dice" aria-hidden="true"><span>🦊</span><span>🎲</span><span>🏰</span></div>
-        <h2>IL GIRO DELLE TABELLINE</h2>
-        <p>Tira il dado, rispondi e corri fino al castello. Si gioca in 1 o in 2.</p>
-        <a class="btn" href="games/times-tables/index.html">▶ GIOCA</a>
+        <h2 data-t="landing.tables"></h2>
+        <p data-t="landing.tables.how"></p>
+        <a class="btn" href="games/times-tables/index.html" data-t="landing.play"></a>
       </section>
     </div>
 
-    <button class="rename" id="rename" type="button">✏️ Cambia nome o tifo</button>
-    <button class="grown" id="grown" type="button">Per i grandi</button>
+    <button class="rename" id="rename" type="button" data-t="landing.rename"></button>
+    <button class="grown" id="grown" type="button" data-t="landing.grown"></button>
   </div>
 
   <p class="app-version">v1.3.0</p>
@@ -189,6 +189,15 @@ header p { margin-top:8px; font-size:20px; color:var(--soft); }
 <script>
 'use strict';
 const el = id => document.getElementById(id);
+
+Lang.apply();
+// one button for each cheer, and a word with a missing letter
+for (const [id, { word }] of Object.entries(Player.CHEERS)) {
+  const label = document.createElement('label'), input = document.createElement('input'), text = document.createElement('span');
+  input.type = 'radio'; input.name = 'cheer'; input.value = id; text.textContent = `${word.toLocaleUpperCase(Lang.locale)}!`;
+  label.append(input, text); el('cheers').append(label);
+}
+el('reading-art').prepend(...[...Lang.t('landing.reading.art')].map(letter => { const s = document.createElement('span'); s.textContent = letter; return s; }));
 
 function showAsk() {
   el('hall').hidden = true;
@@ -200,8 +209,8 @@ function showAsk() {
 function showHall() {
   el('ask').hidden = true;
   el('hall').hidden = false;
-  el('hall-title').textContent = `CIAO ${Player.upper()}!`;
-  el('reading-title').textContent = `${Player.upper()} LEGGE!`;
+  el('hall-title').textContent = Lang.t('landing.hello', { name: Player.upper() });
+  el('reading-title').textContent = Lang.t('landing.reading', { name: Player.upper() });
 }
 
 el('name').maxLength = Player.MAX;
@@ -230,14 +239,14 @@ el('rename').addEventListener('click', () => { showAsk(); el('name').focus(); })
   const b = el('grown'), HOLD_MS = 3000;
   let timer = null, touched = false;
   const open = () => { location.href = 'grown-ups/index.html'; };
-  const press = () => { if (timer) return; touched = true; b.textContent = 'Tieni premuto…'; b.classList.add('held'); timer = setTimeout(open, HOLD_MS); };
-  const leave = () => { if (!timer) return; clearTimeout(timer); timer = null; b.classList.remove('held'); b.textContent = 'Tieni premuto per 3 secondi'; };
+  const press = () => { if (timer) return; touched = true; b.textContent = Lang.t('landing.grown.press'); b.classList.add('held'); timer = setTimeout(open, HOLD_MS); };
+  const leave = () => { if (!timer) return; clearTimeout(timer); timer = null; b.classList.remove('held'); b.textContent = Lang.t('landing.grown.longer'); };
   b.addEventListener('pointerdown', press);
   for (const e of ['pointerup', 'pointerleave', 'pointercancel', 'blur', 'keyup']) b.addEventListener(e, leave);
   b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(); } });
   b.addEventListener('contextmenu', e => e.preventDefault());
   b.addEventListener('click', () => { if (!touched) open(); });      // a screen reader cannot hold
-  addEventListener('pageshow', () => { leave(); b.textContent = 'Per i grandi'; });
+  addEventListener('pageshow', () => { leave(); b.textContent = Lang.t('landing.grown'); });
 })();
 
 Player.get() ? showHall() : showAsk();

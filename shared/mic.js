@@ -39,7 +39,7 @@
       if (!synth || !window.SpeechSynthesisUtterance) return ok();
       synth.cancel();                   // a phrase that never ended would block the queue
       const u = silentPhrase.keep = new SpeechSynthesisUtterance('a');   // keep a reference, or 'end' may never fire
-      u.lang = 'it-IT'; u.volume = 0; u.rate = 2;
+      u.lang = Lang.locale; u.volume = 0; u.rate = 2;
       const timer = setTimeout(() => { synth.cancel(); ok(); }, 1200);
       u.onend = u.onerror = () => { clearTimeout(timer); ok(); };
       synth.speak(u);
@@ -88,7 +88,7 @@
     }
 
     const rec = me.rec = new API();
-    rec.lang = 'it-IT'; rec.continuous = false; rec.interimResults = false; rec.maxAlternatives = 5;
+    rec.lang = Lang.locale; rec.continuous = false; rec.interimResults = false; rec.maxAlternatives = 5;
     lastEnded = new Promise(ok => {
       rec.onend = () => {
         if (open === rec) open = null;
@@ -140,26 +140,16 @@
 
   const needsPermission = code => code === 'not-allowed' || code === 'service-not-allowed';
 
-  // What went wrong, in Italian: `kid` for the player, `adult` for whoever holds the iPad.
+  // What went wrong (the texts are in lang/<language>/microphone.js): `kid` for the player, `adult` for whoever holds the iPad.
   function explain(code) {
+    const say = (kid, adult) => ({ kid: Lang.t(`mic.${kid}`), adult: adult ? Lang.t(`mic.${kid}.${adult}`, { app }) : '' });
     switch (code) {
-      case 'no-speech': return { kid: 'Non ho sentito. Tocca il microfono e riprova!', adult: '' };
-      case 'deaf': return {
-        kid: 'Il microfono si è addormentato!',
-        adult: `Chiudi del tutto ${app}, riaprilo e riprova. Può succedere con iPadOS 27.` };
-      case 'audio-capture': return { kid: 'Non trovo il microfono.', adult: 'Controlla che il microfono sia collegato e acceso.' };
-      case 'network': return { kid: 'Serve internet per ascoltarti.', adult: '' };
-      case 'language-not-supported': return { kid: "Qui non capisco l'italiano.", adult: 'Il riconoscimento vocale in italiano non è disponibile su questo dispositivo.' };
-      case 'not-allowed': return {
-        kid: 'Il microfono è chiuso a chiave!',
-        adult: isIOS ? `Apri Impostazioni › App › ${app} e attiva Microfono. Poi ricarica questa pagina e tocca Consenti.`
-                     : "Tocca l'icona accanto all'indirizzo della pagina e consenti il microfono." };
-      case 'service-not-allowed': return {
-        kid: 'Non riesco ancora ad ascoltarti.',
-        adult: !isIOS ? 'Questo browser non permette il riconoscimento vocale.'
-          : app === 'Safari' ? 'Apri Impostazioni › Generali › Tastiera e attiva Dettatura. Poi ricarica questa pagina.'
-          : `Apri Impostazioni › App › ${app} e attiva Microfono e Riconoscimento vocale. Se non li vedi, apri google.it in ${app}, tocca il microfono e consenti. Poi torna qui.` };
-      default: return { kid: 'Qualcosa non va con il microfono.', adult: 'Riprova tra poco.' };
+      case 'no-speech': case 'network': return say(code);
+      case 'deaf': case 'audio-capture': return say(code, 'adult');
+      case 'language-not-supported': return say('language', 'adult');
+      case 'not-allowed': return say(code, isIOS ? 'ios' : 'adult');
+      case 'service-not-allowed': return say('service', !isIOS ? 'adult' : app === 'Safari' ? 'safari' : 'ios');
+      default: return say('unknown', 'adult');
     }
   }
 
