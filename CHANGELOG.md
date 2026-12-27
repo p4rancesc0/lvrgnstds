@@ -20,6 +20,12 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 ## landing 1.0.0 (2026-12-23)
 - First version: asks the player's name and opens the games.
 
+## grown-ups 1.6.0 (2026-12-27)
+- The game with letters and syllables is here too. "Gioco" chooses between the words and the syllables, and their numbers are never mixed.
+- "Che cosa si scambia" shows what takes the place of what (CH → C, D → T), with keyboard and microphone apart.
+- For the syllables an answer of the microphone is "incerta" by its sound, not by its spelling.
+- The table for Excel has one more column, the game. The example has syllables too.
+
 ## grown-ups 1.5.1 (2026-12-27)
 - The list of games and the table for Excel use the new names of the four worlds. The recorded games do not change.
 
