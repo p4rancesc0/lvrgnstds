@@ -11,7 +11,7 @@ The games are in Italian. They target iPad, Android Chrome and Windows Chrome.
 |---|---|---|
 | Reading (4 visual themes) | `games/reading/` | A word appears, disappears, and the player writes or says it |
 | Letters and syllables | `games/syllables/` | Vowels and syllables that look or sound alike (CHI, CI, GHI, GI). They flash and disappear, then the player says them or writes them with a mini keyboard of six letters. Same four worlds and same code as the reading game: `tools/syllable_pages.py` makes the pages. `mic-test.html` shows what the microphone of a device understands |
-| Il Giro delle Tabelline | `games/times-tables/` | Times tables on a dice-and-castle board, 1 or 2 players |
+| Il Giro delle Tabelline | `games/times-tables/` | Times tables on a dice-and-castle board, 1 or 2 players. A mistake never sends a player back |
 
 The landing page asks for the player's name and favourite cheer, and the games use both.
 They are stored only in the browser (`shared/player.js`). There are no accounts and no tracking.
@@ -33,9 +33,14 @@ Add `?example` to the address, or tap "Guarda un esempio" at the top of the page
 - live: <https://p4rancesc0.github.io/lvrgnstds/grown-ups/?example>
 - on your computer: <http://localhost:8000/grown-ups/?example> (see "Run it locally")
 
-The page fills with 60 invented games of a player called ESEMPIO, played on two devices in the last 80 days (`grown-ups/example.js`).
+The page fills with 100 invented games (60 with words, 40 with syllables) of a player called ESEMPIO, played on two devices in the last 80 days (`grown-ups/example.js`).
 A note at the top says that it is an example. The real games of the browser are neither read nor changed, and nothing is saved:
 sending, merging and deleting are switched off. "Torna alle partite vere" goes back.
+
+## Without internet
+
+Il Giro delle Tabelline loads nothing from other sites. Its font, Nunito, is in `games/times-tables/font/` with its own license (SIL Open Font License 1.1).
+The reading and syllables games take their fonts from Google Fonts and use a normal font when it cannot be reached.
 
 ## The microphone
 
