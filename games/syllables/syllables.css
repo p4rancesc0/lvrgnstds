@@ -1,0 +1,7 @@
+/* What the letters and syllables look like where they differ from the reading game. Loaded last.
+   The mini keyboard: one row with a few big keys, so that nobody gets lost looking for a letter. */
+#kb { max-width:640px; }
+.kb-row { --key-gap:clamp(6px,1.6vw,14px); }
+.kb-key { flex:1 1 0; width:auto; max-width:96px; height:clamp(60px,10.5vh,96px); font-size:clamp(30px,6vw,46px); }
+/* two answer modes instead of three */
+.set-card:first-child .diff-row { grid-template-columns:1fr 1fr; }

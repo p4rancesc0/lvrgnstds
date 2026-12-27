@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="neon-arcade">
+<head>
+<!-- Made by tools/syllable_pages.py from the reading game. Do not edit it here. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sillabe!">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d0518">
+<title>Sillabe!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+<script src="../../shared/player.js?v=1.0.0"></script>
+<script src="../../shared/results.js?v=1.0.0"></script>
+<script src="../../shared/sounds.js?v=1.0.0"></script>
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --bg:      #0d0518;
+  --surf:    #1c0a30;
+  --surf2:   #2a1044;
+  --gold:    #ffd700;
+  --gold2:   rgba(255,215,0,.16);
+  --teal:    #4ecdc4;
+  --coral:   #ff6b6b;
+  --green:   #55efc4;
+  --orange:  #fd9644;
+  --purple:  #a29bfe;
+  --pink:    #fd79a8;
+  --blue:    #74b9ff;
+  --white:   #f0f0ff;
+  --dim:     rgba(240,240,255,.45);
+  --arc:     'Press Start 2P', monospace;
+  --body:    'Nunito', sans-serif;
+  /* ── Neon Arcade+ palette ── */
+  --neon-pink:   #ff2e97;
+  --neon-cyan:   #00f0ff;
+  --neon-purple: #b026ff;
+  --neon-yellow: #fff01f;
+  --neon-green:  #00ffa3;
+}
+
+html { height:100%; margin:0; overflow:hidden; }
+body { height:100%; margin:0; }
+body { background:var(--bg); font-family:var(--body); color:var(--white); overflow-x:hidden; overflow-y:hidden; user-select:none; position:relative;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+body::after { content:''; position:absolute; inset:0; background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.03) 2px,rgba(0,0,0,.03) 4px); pointer-events:none; z-index:300; }
+
+#starfield { position:fixed; inset:0; pointer-events:none; z-index:3; }
+
+/* ── SYNTHWAVE SCENE ─────────────────────── */
+#sky-bg{ position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:linear-gradient(180deg,#150826 0%,#2c0f4a 30%,#55164f 58%,#150826 100%); }
+.retro-sun{ position:fixed; left:50%; top:6vh; z-index:1; pointer-events:none;
+  width:min(46vw,320px); height:min(46vw,320px); transform:translateX(-50%);
+  border-radius:50%; overflow:hidden;
+  background:linear-gradient(180deg,#fff45c 0%,#ff9d3d 30%,#ff2e97 65%,#b026ff 100%);
+  box-shadow:0 0 90px rgba(255,46,151,.45),0 0 160px rgba(176,38,255,.25); }
+.retro-sun::after{ content:''; position:absolute; inset:0;
+  background:repeating-linear-gradient(to bottom,transparent 0 8px,#150826 8px 13px);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 38%,black 60%);
+  mask-image:linear-gradient(to bottom,transparent 38%,black 60%); }
+.grid-floor{ position:fixed; left:-20%; right:-20%; bottom:0; height:42vh; z-index:2; pointer-events:none; overflow:hidden;
+  transform:perspective(280px) rotateX(76deg); transform-origin:bottom center;
+  -webkit-mask-image:linear-gradient(to top,black 15%,transparent 92%);
+  mask-image:linear-gradient(to top,black 15%,transparent 92%); }
+.grid-floor::before{ content:''; position:absolute; inset:-56px 0 0;
+  background-image:linear-gradient(rgba(0,240,255,.55) 1.5px,transparent 1.5px),
+                    linear-gradient(90deg,rgba(0,240,255,.55) 1.5px,transparent 1.5px);
+  background-size:56px 56px; animation:grid-scroll 1.3s linear infinite; }
+@keyframes grid-scroll{ from{transform:translateY(0)} to{transform:translateY(56px)} }
+body:is([data-scr="settings"],[data-scr="countdown"],[data-scr="game"]) .grid-floor::before{ animation:none; }   /* moves only on the start and final screens */
+#crt-vignette{ position:fixed; inset:0; z-index:295; pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.62) 100%); }
+
+.screen { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; z-index:10; opacity:0; pointer-events:none; transition:opacity .35s; }
+.screen.active { opacity:1; pointer-events:all; }
+
+@keyframes blink     { 0%,49%{opacity:1} 50%,100%{opacity:0} }
+@keyframes float     { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+@keyframes glow      { 0%,100%{text-shadow:0 0 20px rgba(255,215,0,.3)} 50%{text-shadow:0 0 48px rgba(255,215,0,.85),0 0 90px rgba(255,215,0,.2)} }
+@keyframes cd-pop    { 0%{transform:scale(1.6);opacity:0} 100%{transform:scale(1);opacity:1} }
+@keyframes pop       { 0%{transform:scale(1.8);opacity:0} 60%{transform:scale(1.08)} 100%{transform:scale(1);opacity:1} }
+@keyframes slide-up  { 0%{transform:translateY(24px);opacity:0} 100%{transform:none;opacity:1} }
+@keyframes box-in    { 0%{transform:scale(.3);opacity:0} 60%{transform:scale(1.12)} 100%{transform:scale(1);opacity:1} }
+@keyframes pulse-box { 0%,100%{box-shadow:0 0 0 3px rgba(255,215,0,.14)} 50%{box-shadow:0 0 0 4px rgba(255,215,0,.5),0 0 20px rgba(255,215,0,.15)} }
+@keyframes score-ping{ 0%{transform:scale(1)} 50%{transform:scale(1.45);color:var(--gold)} 100%{transform:scale(1)} }
+.word-stage.warning { border-color:rgba(255,107,107,.9) !important; }   /* steady: nothing blinks while reading */
+#effects-layer{position:fixed;inset:0;pointer-events:none;z-index:195;overflow:hidden;contain:strict}
+
+/* ── NEON ARCADE+ CABINET BEZEL ─────────────── */
+#cab-bezel{
+  position:fixed; inset:0; pointer-events:none; z-index:260;
+  border:9px solid transparent;
+  border-image: linear-gradient(135deg,#2a2a38 0%,#4a4a5e 12%,#1a1a24 25%,#3a3a4a 45%,#1a1a24 60%,#4a4a5e 78%,#2a2a38 100%) 1;
+  box-shadow: inset 0 0 0 2px rgba(0,240,255,.22), inset 0 0 26px rgba(176,38,255,.10);
+}
+.bolt{ position:fixed; z-index:261; width:13px; height:13px; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle at 35% 30%,#6a6a7a,#232330 60%,#0c0c12);
+  box-shadow:0 0 6px rgba(0,0,0,.7), inset 0 0 2px rgba(255,255,255,.25); }
+.bolt::after{ content:''; position:absolute; left:2px; right:2px; top:50%; height:2px; transform:translateY(-50%) rotate(35deg); background:rgba(0,0,0,.55); border-radius:1px; }
+.bolt.tl{ top:5px; left:5px; } .bolt.tr{ top:5px; right:5px; }
+.bolt.bl{ bottom:5px; left:5px; } .bolt.br{ bottom:5px; right:5px; }
+
+/* ── marquee light-bulb border (used on coin + final screens) ── */
+.bulb-row{ position:absolute; left:-2px; right:-2px; height:9px; pointer-events:none;
+  background-image:radial-gradient(circle,#ffe066 0 3px,transparent 4px);
+  background-size:22px 9px; background-repeat:repeat-x; animation:bulb-chase-h 1s steps(2) infinite; }
+.bulb-row.top{ top:-9px; } .bulb-row.bottom{ bottom:-9px; animation-direction:reverse; }
+.bulb-col{ position:absolute; top:-2px; bottom:-2px; width:9px; pointer-events:none;
+  background-image:radial-gradient(circle,#ffe066 0 3px,transparent 4px);
+  background-size:9px 22px; background-repeat:repeat-y; animation:bulb-chase-v 1s steps(2) infinite; }
+.bulb-col.left{ left:-9px; } .bulb-col.right{ right:-9px; animation-direction:reverse; }
+@keyframes bulb-chase-h{ 0%{background-position:0 0} 100%{background-position:22px 0} }
+@keyframes bulb-chase-v{ 0%{background-position:0 0} 100%{background-position:0 22px} }
+@keyframes marquee-shift{ 0%{background-position:0% 50%} 100%{background-position:300% 50%} }
+@keyframes coin-insert{
+  0%{ transform:translateY(0) rotate(0) scale(1); opacity:1; }
+  55%{ transform:translateY(34px) rotate(160deg) scale(.72); opacity:1; }
+  100%{ transform:translateY(44px) rotate(210deg) scale(.12); opacity:0; }
+}
+
+/* ── COIN SCREEN ─────────────────────────── */
+#screen-coin { text-align:center; cursor:pointer; }
+.coin-frame  { position:relative; border:3px solid rgba(0,240,255,.3); border-radius:6px; padding:44px 60px 48px; background:linear-gradient(180deg,rgba(42,16,68,.94),rgba(15,6,28,.96)); backdrop-filter:blur(14px); max-width:560px; width:100%; display:flex; flex-direction:column; align-items:center; gap:8px; box-shadow:0 0 50px rgba(176,38,255,.22), inset 0 0 34px rgba(0,240,255,.08); }
+.coin-frame::before { content:''; position:absolute; inset:8px; border:1px solid rgba(0,240,255,.1); border-radius:3px; pointer-events:none; }
+.coin-spin   { font-size:62px; margin-bottom:2px; animation:float 3s ease-in-out infinite; filter:drop-shadow(0 0 18px rgba(255,240,31,.5)); cursor:pointer; }
+.coin-spin.inserting { animation:coin-insert .5s cubic-bezier(.55,0,.85,.35) forwards; }
+.coin-slot   { width:46px; height:8px; border-radius:4px; background:linear-gradient(180deg,#000,#1a1a24); box-shadow:inset 0 2px 4px rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.06); }
+.coin-hello  { font-family:var(--arc); font-size:clamp(14px,3.2vw,26px); color:var(--white); text-shadow:3px 3px 0 rgba(176,38,255,.4); line-height:1.8; }
+.coin-title  { font-family:var(--arc); font-size:calc(clamp(28px,7vw,58px) * var(--name-fit, 1)); letter-spacing:4px; line-height:1.5;
+  background:linear-gradient(90deg,#ff2e97,#fff01f,#00f0ff,#b026ff,#ff2e97); background-size:300% 100%;
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  animation:marquee-shift 4s linear infinite;
+  text-shadow:2px 2px 0 rgba(176,38,255,.55),4px 4px 0 rgba(176,38,255,.35),6px 7px 16px rgba(0,0,0,.55);
+  filter:drop-shadow(0 0 20px rgba(255,46,151,.4)); }
+.coin-hr     { width:75%; height:1px; background:linear-gradient(90deg,transparent,rgba(0,240,255,.35),transparent); margin:14px 0; }
+.coin-prompt { font-family:var(--arc); font-size:clamp(7px,1.5vw,10px); color:var(--neon-cyan); animation:blink 1.2s step-end infinite; letter-spacing:2px; }
+
+/* ── SETTINGS ─────────────────────────────── */
+#screen-settings { gap:0; }
+.settings-inner { display:flex; flex-direction:column; gap:18px; max-width:580px; width:100%; overflow-y:auto; }
+.set-title { font-family:var(--arc); font-size:clamp(10px,2.2vw,14px); color:var(--gold); text-align:center; }
+.set-card  { width:100%; background:linear-gradient(180deg,rgba(42,16,68,.88),rgba(18,7,32,.92)); border:2px solid rgba(0,240,255,.2); border-radius:0; padding:24px 26px; display:flex; flex-direction:column; gap:12px; box-shadow:0 0 26px rgba(176,38,255,.1), inset 0 1px 0 rgba(255,255,255,.04);
+  clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px); }
+.set-lbl   { font-family:var(--arc); font-size:8px; color:var(--teal); letter-spacing:2px; }
+
+.diff-row  { display:flex; gap:10px; }
+.diff-pill { font-family:var(--arc); font-size:clamp(6px,1.1vw,8px); padding:14px 10px; border-radius:0; cursor:pointer; border:2px solid transparent; transition:all .18s; flex:1; text-align:center; line-height:1.9;
+  clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); }
+.diff-pill:hover { transform:translateY(-2px); }
+.diff-pill[data-diff="1"] { background:rgba(0,255,163,.1);  color:var(--neon-green);  border-color:rgba(0,255,163,.3); }
+.diff-pill[data-diff="2"] { background:rgba(255,240,31,.08);  color:var(--neon-yellow); border-color:rgba(255,240,31,.3); }
+.diff-pill[data-diff="3"] { background:rgba(255,46,151,.09);  color:var(--neon-pink);   border-color:rgba(255,46,151,.3); }
+.diff-pill.active { box-shadow:0 0 0 3px currentColor, 0 0 16px currentColor; transform:translateY(-2px) scale(1.04); }
+.wc-pill { background:rgba(0,240,255,.06); border-color:rgba(0,240,255,.22); color:rgba(240,240,255,.55); }
+.wc-pill:hover { border-color:rgba(0,240,255,.4); }
+.wc-pill.active { background:rgba(0,240,255,.18); border-color:var(--neon-cyan); color:var(--neon-cyan); }
+
+.cat-row   { display:flex; gap:8px; flex-wrap:wrap; }
+.cat-pill  { font-family:var(--arc); font-size:clamp(5px,1vw,7px); padding:9px 12px; border-radius:0; cursor:pointer; border:2px solid rgba(255,255,255,.1); background:var(--surf2); color:var(--dim); transition:all .17s;
+  clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px); }
+.cat-pill:hover { color:var(--white); transform:translateY(-1px); }
+.cat-pill.active { color:var(--neon-cyan); border-color:var(--neon-cyan); background:rgba(0,240,255,.12); box-shadow:0 0 12px rgba(0,240,255,.3); }
+
+.time-readout { text-align:center; }
+.time-big  { font-family:var(--arc); font-size:clamp(38px,9vw,56px); color:var(--gold); }
+.time-unit { font-family:var(--arc); font-size:13px; color:rgba(255,215,0,.55); margin-left:6px; }
+input[type="range"].g-slider { width:100%; height:10px; -webkit-appearance:none; appearance:none; border-radius:5px; outline:none; cursor:pointer; background:linear-gradient(to right,var(--green),var(--gold),var(--orange),var(--coral)); }
+input[type="range"].g-slider::-webkit-slider-thumb { -webkit-appearance:none; width:30px; height:30px; border-radius:50%; background:var(--white); border:4px solid var(--gold); cursor:pointer; box-shadow:0 2px 12px rgba(0,0,0,.4),0 0 12px rgba(255,215,0,.2); transition:transform .1s; }
+input[type="range"].g-slider::-webkit-slider-thumb:hover { transform:scale(1.12); }
+.slider-ends { display:flex; justify-content:space-between; font-family:var(--arc); font-size:7px; color:var(--dim); margin-top:4px; }
+.speed-hint  { text-align:center; font-size:13px; font-weight:800; color:var(--dim); }
+
+/* ── BUTTONS ─────────────────────────────── */
+.btn { font-family:var(--arc); border:none; border-radius:14px; cursor:pointer; letter-spacing:1px; transition:transform .1s,box-shadow .1s; }
+.btn:active { transform:translateY(2px) scale(.97) !important; }
+.btn-gold { background:linear-gradient(135deg,#fff01f,#ffa502); color:#1a1000; font-size:clamp(10px,2.2vw,13px); padding:18px 44px; box-shadow:0 5px 0 #b8790a,0 8px 26px rgba(255,240,31,.3),0 0 0 2px rgba(255,240,31,.2); }
+.btn-gold:active { box-shadow:0 2px 0 #b8790a,0 4px 14px rgba(255,240,31,.25); }
+.btn-teal { background:linear-gradient(135deg,#00f0ff,#00b894); color:#00201d; font-size:clamp(9px,1.8vw,12px); padding:14px 28px; box-shadow:0 4px 0 #007a8c,0 6px 18px rgba(0,240,255,.3); }
+.btn-teal:active { box-shadow:0 1px 0 #007a8c,0 3px 10px rgba(0,240,255,.25); }
+
+/* ── COUNTDOWN ───────────────────────────── */
+#screen-countdown { gap:12px; text-align:center; }
+.cd-label { font-family:var(--arc); font-size:clamp(9px,2vw,13px); color:var(--teal); opacity:.7; }
+.cd-num   { font-family:var(--arc); font-size:clamp(90px,22vw,148px); color:var(--gold); text-shadow:0 0 50px rgba(255,215,0,.45); animation:cd-pop .45s cubic-bezier(.34,1.56,.64,1); }
+
+/* ── GAME ─────────────────────────────────── */
+#screen-game { gap:0; overflow:hidden; }
+.game-inner { display:flex; flex-direction:column; gap:14px; max-width:700px; width:100%; }
+
+.g-hud     { width:100%; display:flex; align-items:center; justify-content:space-between; padding:0 2px; }
+.hud-prog  { font-family:var(--arc); font-size:clamp(7px,1.4vw,10px); color:var(--teal); }
+.hud-score { font-family:var(--arc); font-size:clamp(7px,1.4vw,10px); color:var(--gold); }
+.hud-cat   { font-family:var(--arc); font-size:clamp(6px,1.1vw,8px);  color:var(--dim); }
+
+.timer-track { width:100%; height:12px; background:rgba(255,255,255,.06); border-radius:8px; overflow:hidden; border:1px solid rgba(0,240,255,.15); box-shadow:inset 0 0 6px rgba(0,0,0,.5); }
+.timer-fill  { height:100%; width:100%; border-radius:8px; transform-origin:left center; }
+
+/* WORD STAGE */
+.word-stage {
+  width:100%; min-height:190px; max-height:280px;
+  background:linear-gradient(180deg,#1c0a30,#0d0518); border-radius:0;
+  border:2px solid rgba(0,240,255,.22);
+  box-shadow:inset 0 0 44px rgba(176,38,255,.1), 0 0 26px rgba(0,240,255,.06);
+  display:flex; align-items:center; justify-content:center;
+  position:relative; overflow:hidden;
+  transition:border-color .15s, box-shadow .25s ease, max-height .32s ease, min-height .32s ease, opacity .25s ease, border-width .25s ease;
+  clip-path:polygon(22px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 22px);
+}
+/* Empty box during typing served no purpose — collapse it away so the
+   letter boxes and CONFERMA button aren't pushed down by dead space. */
+.word-stage.collapsed { min-height:0; max-height:0; opacity:0; border-width:0; box-shadow:none; pointer-events:none; }
+.word-stage::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 50%,rgba(176,38,255,.06) 0%,transparent 65%); pointer-events:none; }
+
+/* THE WORD — clean, instant, no colour gimmicks. Legibility > theme. */
+#word-display {
+  font-family: var(--body);
+  font-weight: 900;
+  color: var(--white);
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-align: center;
+  padding: 28px 32px;
+  text-shadow: 0 4px 0 rgba(0,0,0,.4), 0 0 40px rgba(0,240,255,.12);
+}
+
+.phase-lbl { font-family:var(--arc); font-size:clamp(11px,2.2vw,16px); color:var(--dim); text-align:center; height:24px; transition:color .2s; }
+
+/* BOXES */
+.boxes-area { display:flex; flex-direction:column; align-items:center; gap:13px; width:100%; animation:slide-up .3s cubic-bezier(.34,1.56,.64,1); }
+.type-instr { font-family:var(--arc); font-size:clamp(7px,1.4vw,10px); color:var(--teal); letter-spacing:2px; }
+.boxes-row  { display:flex; gap:clamp(6px,1.4vw,12px); justify-content:center; flex-wrap:wrap; }
+.l-box { width:clamp(48px,8.5vw,70px); height:clamp(60px,11vw,82px); border:3px solid rgba(0,240,255,.2); border-bottom:4px solid rgba(255,240,31,.3); border-radius:0; display:flex; align-items:center; justify-content:center; font-family:var(--body); font-weight:900; font-size:clamp(28px,5.2vw,48px); background:var(--surf2); color:var(--white); transition:border-color .14s,background .14s;
+  clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px); }
+.l-box.cursor { border-color:var(--gold); background:rgba(255,215,0,.08); animation:pulse-box 1s ease-in-out infinite; cursor:pointer; }
+.l-box.filled { border-color:rgba(255,215,0,.48); background:rgba(255,215,0,.05); }
+.btn-coral { background:linear-gradient(135deg,#ff2e97,#c0392b); color:#fff; font-size:clamp(12px,2.5vw,18px); padding:14px 22px; box-shadow:0 4px 0 #8c1638,0 6px 16px rgba(255,46,151,.3); }
+.btn-coral:active { box-shadow:0 1px 0 #8c1638,0 3px 10px rgba(255,46,151,.25); }
+.confirm-row { display:flex; gap:14px; align-items:center; }
+.enter-hint  { font-family:var(--arc); font-size:8px; color:var(--dim); }
+
+/* ── FEEDBACK ─────────────────────────────── */
+#fb-layer { position:absolute; inset:0; z-index:60; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center; pointer-events:none; opacity:0; transition:opacity .25s; }
+#fb-layer.show        { opacity:1; pointer-events:all; }
+#fb-layer.fb-ok  { background:linear-gradient(180deg,#150826 0%,#2c0f4a 30%,#4a1446 58%,#150826 100%); border:2px solid rgba(0,255,163,.4); box-shadow:inset 0 0 90px rgba(0,255,163,.1), 0 0 40px rgba(0,255,163,.15); }
+#fb-layer.fb-err { background:linear-gradient(180deg,#150826 0%,#2c0f4a 30%,#4a1446 58%,#150826 100%); border:2px solid rgba(255,46,151,.4); box-shadow:inset 0 0 90px rgba(255,46,151,.1), 0 0 40px rgba(255,46,151,.15); }
+.fb-icon     { font-size:clamp(60px,12vw,90px); animation:pop .3s cubic-bezier(.34,1.56,.64,1); }
+.fb-text     { font-family:var(--arc); font-size:clamp(16px,4vw,32px); animation:pop .3s cubic-bezier(.34,1.56,.64,1) .06s both; }
+.fb-era-lbl  { font-family:var(--arc); font-size:9px; color:var(--dim); letter-spacing:2px; margin-bottom:6px; }
+.fb-word-big { font-family:var(--body); font-weight:900; font-size:clamp(52px,10vw,80px); color:var(--coral); text-shadow:2px 3px 0 rgba(0,0,0,.3); animation:pop .32s cubic-bezier(.34,1.56,.64,1) .12s both; }
+
+/* ── FINAL ─────────────────────────────────── */
+#screen-final { gap:0; }
+.final-inner { display:flex; flex-direction:column; align-items:center; gap:16px; max-width:440px; width:100%; text-align:center;
+  background:linear-gradient(180deg,rgba(42,16,68,.88),rgba(18,7,32,.92)); border:2px solid rgba(0,240,255,.2);
+  padding:38px 40px; box-shadow:0 0 34px rgba(176,38,255,.15);
+  clip-path:polygon(20px 0,100% 0,100% calc(100% - 20px),calc(100% - 20px) 100%,0 100%,0 20px); }
+.fin-badge  { font-size:72px; animation:float 3s ease-in-out infinite; filter:drop-shadow(0 0 18px rgba(255,215,0,.35)); }
+.fin-title  { font-family:var(--arc); font-size:clamp(12px,2.8vw,20px);
+  background:linear-gradient(90deg,#ff2e97,#fff01f,#00f0ff,#b026ff,#ff2e97); background-size:300% 100%;
+  -webkit-background-clip:text; background-clip:text; color:transparent; animation:marquee-shift 4s linear infinite; }
+.fin-score  { font-family:var(--arc); font-size:clamp(52px,12vw,80px); line-height:1; }
+.fin-score .n { color:var(--gold); }
+.fin-score .d { color:var(--dim); font-size:.5em; }
+.fin-stars  { font-size:36px; letter-spacing:6px; }
+.fin-msg    { font-size:clamp(15px,3.5vw,20px); font-weight:800; color:var(--teal); line-height:1.5; max-width:320px; }
+.fin-recap  { font-family:var(--arc); font-size:7px; color:var(--dim); line-height:2.2; }
+
+
+/* ══ ANSWER MODES: device keyboard / drawn keyboard / microphone ══ */
+:root { --key-r:0; --key-bg:rgba(42,16,68,.95); --key-fg:var(--white); --key-bd:rgba(0,240,255,.45); --key-sh:0 4px 0 #007a8c, 0 0 12px rgba(0,240,255,.16); --key-act:rgba(0,240,255,.25); --key-gap:clamp(5px,1.1vw,9px); }
+#kb, #mic-zone { display:none; }
+body[data-im="drawn"] #kb       { display:flex; }
+body[data-im="mic"]   #mic-zone { display:flex; }
+body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:none; }
+
+.im-pill.unavailable { opacity:.35; cursor:not-allowed; }
+.im-note { text-align:center; font-size:13px; font-weight:800; color:var(--dim); }
+
+/* drawn keyboard — full QWERTY */
+#kb { flex-direction:column; align-items:center; gap:var(--key-gap); width:100%; max-width:660px; }
+.kb-row { display:flex; justify-content:center; gap:var(--key-gap); width:100%; }
+.kb-key {
+  flex:none; width:calc((100% - 9 * var(--key-gap)) / 10);
+  height:clamp(40px,8.2vh,68px);
+  font-family:var(--body); font-weight:900; font-size:clamp(20px,3.6vw,30px); line-height:1;
+  color:var(--key-fg); background:var(--key-bg);
+  border:3px solid var(--key-bd); border-radius:var(--key-r); box-shadow:var(--key-sh);
+  cursor:pointer; padding:0; touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+  transition:transform .06s, box-shadow .06s, background .06s;
+}
+.kb-key.down, .kb-key:active { transform:translateY(3px); box-shadow:none; background:var(--key-act); }
+.kb-key:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+
+/* microphone only */
+#mic-zone { flex-direction:column; align-items:center; gap:12px; width:100%; }
+.mic-btn {
+  position:relative; width:clamp(96px,min(24vw,24vh),170px); height:clamp(96px,min(24vw,24vh),170px);
+  border-radius:50%; border:5px solid var(--gold); background:var(--surf2); color:var(--gold);
+  display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0;
+  box-shadow:var(--key-sh); touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none; user-select:none; transition:transform .08s, background .15s, color .15s;
+}
+.mic-btn svg { width:52%; height:52%; pointer-events:none; }
+.mic-btn:active { transform:scale(.94); }
+.mic-btn::after { content:''; position:absolute; inset:-8px; border-radius:50%; border:4px solid var(--coral); opacity:0; pointer-events:none; }
+@keyframes mic-ring { 0%{ transform:scale(1); opacity:.85; } 100%{ transform:scale(1.4); opacity:0; } }
+.mic-status { font-family:var(--arc); font-size:clamp(9px,1.8vw,12px); line-height:1.9; text-align:center; color:var(--dim); min-height:3.8em; max-width:540px; }
+.mic-status.err { color:var(--coral); }
+</style>
+<link rel="stylesheet" href="../reading/common.css?v=1.0.0">
+<link rel="stylesheet" href="syllables.css?v=1.0.0">
+</head>
+<body>
+
+<div id="sky-bg"></div>
+<div class="retro-sun"></div>
+<div class="grid-floor"></div>
+<div id="starfield"></div>
+<div id="effects-layer"></div>
+<div id="cab-bezel"></div>
+<div class="bolt tl"></div><div class="bolt tr"></div><div class="bolt bl"></div><div class="bolt br"></div>
+<div id="crt-vignette"></div>
+
+<a class="home-link" href="../../index.html" aria-label="Torna alla sala giochi">🏠</a>
+<div class="app-version">v1.0.0</div>
+
+<!-- ══ COIN ══════════════════════════════════ -->
+<div id="screen-coin" class="screen active">
+  <div class="coin-frame" role="button" tabindex="0">
+    <div class="bulb-row top"></div><div class="bulb-row bottom"></div>
+    <div class="bulb-col left"></div><div class="bulb-col right"></div>
+    <div class="coin-spin" id="coin-spin">🪙</div>
+    <div class="coin-slot"></div>
+    <div class="coin-hello" id="coin-hello">CIAO! 👾</div>
+    <div class="coin-title"><span id="coin-name"></span><br>SILLABE!</div>
+    <div class="coin-hr"></div>
+    <div class="coin-prompt">▸ TOCCA LA MONETA PER INIZIARE ◂</div>
+  </div>
+</div>
+
+<!-- ══ SETTINGS ══════════════════════════════ -->
+<div id="screen-settings" class="screen">
+  <div class="set-title">⚙️ IMPOSTAZIONI</div>
+  <div class="settings-inner">
+  <div class="set-card">
+    <div class="set-lbl">🎛 COME RISPONDERE</div>
+    <div class="diff-row">
+      <div class="diff-pill wc-pill im-pill"        data-im="drawn"><i class="ico" style="font-style:normal">🔤</i>TASTIERA<br><span style="opacity:.6;font-size:.8em">con poche lettere</span></div>
+      <div class="diff-pill wc-pill im-pill"        data-im="mic" id="im-mic"><i class="ico" style="font-style:normal">🎤</i>MICROFONO<br><span style="opacity:.6;font-size:.8em">solo voce</span></div>
+    </div>
+    <div class="im-note" id="im-note" style="display:none"></div>
+    <div class="mic-check" id="mic-check" hidden>
+      <button type="button" id="mic-check-btn">🎤 PROVA IL MICROFONO</button>
+      <div class="mic-check-out" id="mic-check-out" role="status" aria-live="polite"></div>
+      <div class="mic-check-tech" id="mic-check-tech"></div>
+    </div>
+  </div>
+
+  <div class="set-card">
+    <div class="set-lbl">🔢 NUMERO DI SILLABE</div>
+    <div class="diff-row">
+      <div class="diff-pill wc-pill active" data-wc="10">10<br><span style="opacity:.6;font-size:.8em">veloce</span></div>
+      <div class="diff-pill wc-pill"        data-wc="15">15<br><span style="opacity:.6;font-size:.8em">normale</span></div>
+      <div class="diff-pill wc-pill"        data-wc="20">20<br><span style="opacity:.6;font-size:.8em">lungo</span></div>
+    </div>
+  </div>
+
+  <div class="set-card">
+    <div class="set-lbl">📚 DIFFICOLTÀ</div>
+    <div class="diff-row">
+      <div class="diff-pill active" data-diff="1"><i class="ico" style="font-style:normal">🌱</i>FACILE<br><span style="opacity:.6;font-size:.8em">vocali e simili</span></div>
+      <div class="diff-pill"        data-diff="2"><i class="ico" style="font-style:normal">⚡</i>MEDIO<br><span style="opacity:.6;font-size:.8em">+ CHI, SCI, GLI</span></div>
+      <div class="diff-pill"        data-diff="3"><i class="ico" style="font-style:normal">🔥</i>DIFFICILE<br><span style="opacity:.6;font-size:.8em">+ BRA, STRA</span></div>
+    </div>
+  </div>
+
+  <div class="set-card">
+    <div class="set-lbl">🗂 CATEGORIA (opzionale)</div>
+    <div class="cat-row" id="cat-row">
+      <div class="cat-pill active" data-cat="all">TUTTE</div>
+    </div>
+  </div>
+
+  <div class="set-card">
+    <div class="set-lbl">⏱ TEMPO DI VISUALIZZAZIONE</div>
+    <div class="time-readout">
+      <span class="time-big" id="time-big">2.0</span>
+      <span class="time-unit">sec</span>
+      <span class="speed-hint" id="speed-hint">🎯 Velocità normale</span>
+    </div>
+    <input type="range" class="g-slider" id="time-slider" min="1" max="50" value="20">
+    <div class="slider-ends"><span>0.1s ⚡ FLASH</span><span>MEDIA</span><span>⏳ 5s LENTO</span></div>
+  </div>
+
+  </div>
+  <div class="settings-foot">
+    <div class="pool-note" id="pool-note" role="status"></div>
+    <button class="btn btn-gold" id="btn-start">▶ INIZIA IL GIOCO!</button>
+  </div>
+</div>
+
+<!-- ══ COUNTDOWN ══════════════════════════════ -->
+<div id="screen-countdown" class="screen">
+  <div class="cd-label">SI PARTE!</div>
+  <div class="cd-num" id="cd-num">3</div>
+</div>
+
+<!-- ══ GAME ══════════════════════════════════ -->
+<div id="screen-game" class="screen">
+  <div class="game-inner">
+  <div class="g-hud">
+    <div class="hud-prog">SILLABA <span id="word-num">1</span>/<span id="word-tot">10</span></div>
+    <div class="hud-cat" id="hud-cat"></div>
+    <div class="hud-score" id="hud-score">⭐ 0</div>
+  </div>
+
+  <div class="timer-track">
+    <div class="timer-fill" id="timer-fill"></div>
+  </div>
+
+  <div class="word-stage" id="word-stage">
+    <div id="word-display"></div>
+  </div>
+
+  <div class="phase-lbl" id="phase-lbl">👀 GUARDA BENE!</div>
+
+  <div class="boxes-area" id="boxes-area" style="display:none">
+    <div class="boxes-row" id="boxes-row"></div>
+    <!-- form wrapper: autocomplete=off on form is respected more reliably
+         than on input alone — suppresses iOS/Chrome autofill bar (🔑💳📍) -->
+    <form autocomplete="off" onsubmit="return false"
+      style="position:fixed;bottom:-200px;left:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden">
+      <input id="real-input" type="text"
+        name="q"
+        autocomplete="nope"
+        autocorrect="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        maxlength="14"
+        inputmode="text"
+        enterkeyhint="send"
+        style="width:1px;height:1px;font-size:16px;border:none;outline:none;background:transparent;padding:0;color:transparent">
+    </form>
+    <div id="kb" aria-label="Tastiera"></div>
+    <div id="mic-zone">
+      <button type="button" class="mic-btn" id="mic-btn" aria-label="Microfono: tocca e di' cosa hai visto">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zM6 11a1 1 0 1 0-2 0 8 8 0 0 0 7 7.93V21H8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-2.07A8 8 0 0 0 20 11a1 1 0 1 0-2 0 6 6 0 0 1-12 0z"/></svg>
+      </button>
+      <div class="mic-status" id="mic-status" role="status" aria-live="polite"></div>
+    </div>
+    <div class="confirm-row">
+      <button class="btn btn-coral" id="btn-back">⌫</button>
+      <button class="btn btn-teal" id="btn-confirm">CONFERMA ✓</button>
+    </div>
+    <div class="enter-hint" id="enter-hint">oppure premi INVIO</div>
+    <button type="button" class="mode-switch" id="mode-switch" hidden></button>
+  </div>
+  </div>
+</div>
+
+<!-- ══ FEEDBACK ══════════════════════════════ -->
+<div id="fb-layer">
+  <div class="fb-icon" id="fb-icon"></div>
+  <div class="fb-text" id="fb-text"></div>
+  <div id="fb-word-area"></div>
+</div>
+
+<!-- ══ FINAL ══════════════════════════════════ -->
+<div id="screen-final" class="screen">
+  <div class="final-inner">
+    <div class="fin-badge" id="fin-badge">🏆</div>
+    <div class="fin-title">FINE DEL GIOCO!</div>
+    <div class="fin-score"><span class="n" id="fin-num">0</span><span class="d">/<span id="fin-den">10</span></span></div>
+    <div class="fin-stars" id="fin-stars"></div>
+    <div class="fin-msg"   id="fin-msg"></div>
+    <div class="fin-recap" id="fin-recap"></div>
+    <button class="btn btn-gold" id="btn-again">🔄 GIOCA ANCORA!</button>
+  </div>
+</div>
+
+<script src="hear.js?v=1.0.0"></script>
+<script src="list.js?v=1.0.0"></script>
+<script src="../reading/sound.js?v=1.0.0"></script>
+<script src="../reading/music.js?v=1.0.0"></script>
+<script src="../reading/icons.js?v=1.0.0"></script>
+<script>
+'use strict';
+
+/* ═════════════ STATE ═════════════ */
+const G = {
+  scr:'coin', words:[], idx:0, score:0,
+  dt:2.0, diff:1, cat:'all', wc:10,
+  phase:'idle', typed:'', cword:'',
+  results:[], im:'native',
+};
+
+const el   = id => document.getElementById(id);
+const qs   = s  => document.querySelector(s);
+
+// Normalize accented chars so PAPA === PAPÀ, CAFFE === CAFFÈ etc.
+const stripAccents = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+
+/* ════ PLAYER NAME (typed on the landing page, see shared/player.js) ════ */
+el('coin-hello').textContent = `CIAO ${Player.upper()}! 👾`;
+el('coin-name').textContent = Player.upper();
+document.documentElement.style.setProperty('--name-fit', Player.fit());
+document.title = `${Player.name()}: sillabe!`;
+document.querySelector('meta[name="apple-mobile-web-app-title"]').content = document.title;
+
+/* ════ SCREEN ════ */
+function show(id) {
+  document.querySelectorAll('.screen').forEach(e => e.classList.remove('active'));
+  el('screen-'+id).classList.add('active');
+  G.scr = id;
+  document.body.dataset.scr = id;   // CSS hides the home link while playing
+}
+
+/* ════ AUDIO — Neon Arcade+: punchier square-wave chip synth + soft-clip drums ════ */
+const getAC = () => Sound.context();      // see sound.js
+
+// Shared soft-clip curve (tanh saturation) — reused by SFX kick and music mkick for grit
+const CLIP_CURVE = (() => {
+  const n=256, amt=6, curve=new Float32Array(n);
+  for(let i=0;i<n;i++){ const x=i*2/n-1; curve[i]=Math.tanh(x*amt)/Math.tanh(amt); }
+  return curve;
+})();
+
+function beep(f,d,t='square',v=.18){
+  try{
+    const c=getAC();if(!c)return;
+    const o=c.createOscillator(),g=c.createGain();
+    o.connect(g);g.connect(c.destination);
+    o.type=t;o.frequency.value=f;
+    g.gain.setValueAtTime(v,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);
+    o.start();o.stop(c.currentTime+d+.01);
+  }catch(e){}
+}
+// Lightweight distorted kick for SFX moments (coin, correct answer, countdown)
+function sfxKick(vol=.4){
+  try{
+    const c=getAC(); if(!c) return;
+    const o=c.createOscillator(), shaper=c.createWaveShaper(), g=c.createGain();
+    o.type='triangle'; shaper.curve=CLIP_CURVE; shaper.oversample='2x';
+    const t0=c.currentTime;
+    o.frequency.setValueAtTime(150,t0);
+    o.frequency.exponentialRampToValueAtTime(42,t0+.09);
+    g.gain.setValueAtTime(vol,t0);
+    g.gain.exponentialRampToValueAtTime(.001,t0+.12);
+    o.connect(shaper); shaper.connect(g); g.connect(c.destination);
+    o.start(t0); o.stop(t0+.14);
+  }catch(e){}
+}
+const SFX = {
+  coin : () => { sfxKick(.32); beep(784,.06,'square',.16); setTimeout(()=>beep(1047,.07,'square',.16),60); setTimeout(()=>beep(1319,.16,'square',.18),125); },
+  ok   : () => { sfxKick(.4); beep(523,.07,'square',.16); setTimeout(()=>beep(659,.07,'square',.16),70); setTimeout(()=>beep(784,.09,'square',.17),140); setTimeout(()=>{ beep(1047,.22,'square',.2); beep(1568,.16,'triangle',.08); },220); },
+  wrong: () => { beep(220,.14,'sawtooth',.11); setTimeout(()=>beep(196,.2,'sawtooth',.08),130); },
+  key  : () => beep(1250,.025,'square',.05),
+  tick : (n) => { sfxKick(.22); beep(Sound.step(n),.1,'square',.16); },
+};
+
+/* ════ SLIDER ════ */
+el('time-slider').addEventListener('input', function(){
+  const v = this.value / 10;
+  G.dt = v;
+  el('time-big').textContent = v.toFixed(1);
+  el('speed-hint').textContent = v<=1 ? '⚡ Velocissimo — sfida!' : v<=2.5 ? '🎯 Velocità normale' : '🐢 Lento — tempo per leggere';
+});
+
+/* ════ WORD COUNT ════ */
+document.querySelectorAll('.wc-pill[data-wc]').forEach(p => {
+  p.addEventListener('click', () => {
+    document.querySelectorAll('.wc-pill[data-wc]').forEach(x=>x.classList.remove('active'));
+    p.classList.add('active');
+    G.wc = parseInt(p.dataset.wc);
+    updatePool();
+  });
+});
+
+/* ════ DIFFICULTY ════ */
+document.querySelectorAll('.diff-pill:not(.wc-pill)').forEach(p => {
+  p.addEventListener('click', () => {
+    document.querySelectorAll('.diff-pill:not(.wc-pill)').forEach(x=>x.classList.remove('active'));
+    p.classList.add('active');
+    G.diff = parseInt(p.dataset.diff);
+    updatePool();
+  });
+});
+
+/* ════ CATEGORY ════ */
+document.querySelectorAll('.cat-pill').forEach(p => {
+  p.addEventListener('click', () => {
+    if(p.classList.contains('empty')) return;
+    G.cat = p.dataset.cat;
+    updatePool();
+  });
+});
+
+/* ════ EVENTS ════ */
+el('btn-start').addEventListener('click', startGame);
+el('btn-again').addEventListener('click', () => show('coin'));
+el('btn-confirm').addEventListener('click', checkAnswer);
+el('btn-back').addEventListener('click', ()=>{
+  if(G.phase!=='input') return;
+  if(G.im==='mic'){ micAbort(); G.typed=''; updateBoxes(''); micStatus(MIC_PROMPT); return; }
+  if(G.typed.length===0) return;
+  G.typed = G.typed.slice(0,-1);
+  const ri = el('real-input');
+  ri.value = G.typed;
+  updateBoxes(G.typed);
+  if(G.im==='native') ri.focus();
+});
+
+/* ════ BUILD WORD LIST ════ */
+// Only words of the chosen level and category. With too few of them the game is shorter, never harder.
+const poolFor = cat => BANK.filter(w => w.diff <= G.diff && (cat==='all' || w.cat===cat));
+const buildList = () => Choose.words(poolFor(G.cat), G.wc, G.dt * 1000, G.im === 'mic');     // see choose.js
+
+// Settings: switch off empty categories and say when the game will be shorter
+function updatePool(){
+  document.querySelectorAll('.cat-pill').forEach(p => {
+    const empty = poolFor(p.dataset.cat).length === 0;
+    p.classList.toggle('empty', empty);
+    p.setAttribute('aria-disabled', empty);
+    if(empty && G.cat === p.dataset.cat) G.cat = 'all';
+  });
+  document.querySelectorAll('.cat-pill').forEach(p => p.classList.toggle('active', p.dataset.cat === G.cat));
+  const n = poolFor(G.cat).length;
+  el('pool-note').textContent = n < G.wc ? `Qui ci sono solo ${n} ${GAME.many}: partita corta!` : '';
+}
+updatePool();
+
+/* ════ START GAME ════ */
+function startGame(){
+  if(G.scr !== 'settings') return;                               // a hidden button can still be pressed
+  if(document.activeElement) document.activeElement.blur();      // or Enter would press it again
+  G.words   = buildList();
+  G.idx     = 0;
+  G.score   = 0;
+  G.results = [];
+  Record.start();
+  el('word-tot').textContent = G.words.length;
+  updateHUD();
+  SFX.coin();
+  show('countdown');
+  runCountdown();
+}
+
+/* ════ COUNTDOWN ════ */
+function runCountdown(){
+  const numEl = el('cd-num');
+  let n = 3;
+  function tick(){
+    numEl.style.animation='none'; void numEl.offsetWidth;
+    numEl.style.animation='cd-pop .45s cubic-bezier(.34,1.56,.64,1)';
+    if(n>0){
+      numEl.textContent=n;
+      numEl.style.color=n===1?'#ff6b6b':n===2?'#fd9644':'#ffd700';
+      numEl.style.fontSize='';
+      SFX.tick(n); n--;
+      setTimeout(tick,850);
+    } else {
+      numEl.textContent='VIA!';
+      numEl.style.color='#55efc4';
+      numEl.style.fontSize='clamp(32px,7vw,52px)';
+      beep(Sound.step(0),.28);
+      setTimeout(()=>{ numEl.style.fontSize=''; show('game'); nextWord(); },700);
+    }
+  }
+  tick();
+}
+
+/* nextWord() is in flash.js: the word appears and disappears at once, for exactly G.dt seconds */
+
+/* ════ SCROLL BOXES INTO VIEW (mobile keyboard) ════ */
+function scrollBoxesIntoView(){
+  if(G.phase !== 'input') return;
+  const ba = el('boxes-area');
+  if(!ba || ba.style.display === 'none') return;
+  if(G.im !== 'native'){
+    setTimeout(()=>{ if(G.phase==='input') ba.scrollIntoView({ behavior:'smooth', block:'nearest' }); }, 120);
+    return;
+  }
+  setTimeout(()=>{
+    if(window.visualViewport){
+      // Use visualViewport to reliably scroll above the keyboard on iOS
+      const vvTop    = window.visualViewport.offsetTop;
+      const vvHeight = window.visualViewport.height;
+      const rect     = ba.getBoundingClientRect();
+      const midY     = rect.top + rect.height / 2;
+      const targetScrollY = window.scrollY + midY - vvTop - vvHeight / 2;
+      window.scrollTo({ top: Math.max(0, targetScrollY), behavior: 'smooth' });
+    } else {
+      ba.scrollIntoView({ behavior:'smooth', block:'center' });
+    }
+  }, 120);
+}
+
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize', ()=>{
+    if(G.phase === 'input') scrollBoxesIntoView();
+  });
+  window.visualViewport.addEventListener('scroll', ()=>{
+    if(G.phase === 'input') scrollBoxesIntoView();
+  });
+}
+
+// ── Detect iOS Safari once ──
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+              (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+
+/* ════ INPUT PHASE ════ */
+function showInput(word){
+  G.phase = 'input';
+  el('word-stage').classList.add('collapsed'); // word is gone — reclaim its space
+  setPhaseLbl(`${G.im==='mic' ? "🎤 DI'" : '✏️ SCRIVI'} LA ${GAME.noun(word)} CHE HAI VISTO!`,'input');
+
+  const br = el('boxes-row');
+  br.innerHTML = '';
+  for(let i=0;i<word.length;i++){
+    const b = document.createElement('div');
+    b.className = 'l-box'+(i===0?' cursor':'');
+    b.id = 'lb'+i;
+    br.appendChild(b);
+  }
+  el('boxes-area').style.display = 'flex';
+
+  const ri = el('real-input');
+  ri.value = '';
+  G.typed  = '';
+  Record.input();
+
+  imPrepareInput();
+  if(G.im !== 'native'){
+    el('boxes-area').onclick = null;
+    try { ri.blur(); } catch(e){}
+  } else if(isIOS){
+    // Tap anywhere on boxes area opens keyboard (onclick = synchronous gesture on iOS)
+    el('boxes-area').onclick = () => { if(G.phase==='input') ri.focus(); };
+  } else {
+    el('boxes-area').onclick = null;
+    try { ri.focus(); } catch(e){}
+    setTimeout(()=>{ try{ ri.focus(); }catch(e){} }, 80);
+  }
+  setTimeout(scrollBoxesIntoView, 200);
+}
+
+/* ════ INPUT — iOS-safe single-event approach ════
+   - One 'input' event only (no beforeinput, no dual-fire issues)
+   - blur→refocus only when focus didn't go to a button
+   - touchstart only refocuses, never preventDefault on buttons
+════════════════════════════════════════════════════════════════ */
+const ri = el('real-input');
+
+ri.addEventListener('input', function(){
+  if(G.phase !== 'input') return;
+  let val = this.value.replace(/[^a-zA-ZàèéìòùÀÈÉÌÒÙ]/g,'').toUpperCase();
+  // cap to the stripped word length (accents don't add boxes)
+  const maxLen = stripAccents(G.cword).length;
+  if(val.length > maxLen) val = val.slice(0, maxLen);
+  if(val.length > G.typed.length) SFX.key();
+  G.typed   = val;
+  this.value = val;
+  updateBoxes(val);
+});
+
+ri.addEventListener('keydown', function(e){
+  if(G.phase !== 'input') return;
+  if(e.key === 'Enter'){ e.preventDefault(); checkAnswer(); }
+});
+
+// ── Keep focus alive on mobile — but don't fight button taps ──
+ri.addEventListener('blur', function(){
+  if(G.phase === 'input' && G.im === 'native'){
+    // Small delay lets the browser register what element received focus next
+    setTimeout(()=>{
+      if(G.phase !== 'input') return;
+      const focused = document.activeElement;
+      // Don't refocus if user tapped a button (confirm / back)
+      if(focused && focused.tagName === 'BUTTON') return;
+      ri.focus();
+    }, 100);
+  }
+});
+
+// ── Tap anywhere on game area: refocus input (unless tapping a button) ──
+el('screen-game').addEventListener('touchend', function(e){
+  if(G.phase !== 'input' || G.im !== 'native') return;
+  const tgt = e.target;
+  if(tgt.tagName === 'BUTTON' || tgt.closest('button')) return;
+  // Don't prevent default here — just silently refocus
+  setTimeout(()=>{ if(G.phase==='input') ri.focus(); }, 50);
+}, { passive: true });
+
+function updateBoxes(typed){
+  Record.typed(typed);
+  const boxes = document.querySelectorAll('.l-box');
+  boxes.forEach((b,i) => {
+    if(i<typed.length){
+      if(!b.classList.contains('filled')){
+        b.classList.remove('cursor');
+        b.classList.add('filled');
+        b.style.animation='none'; void b.offsetWidth;
+        b.style.animation='box-in .2s cubic-bezier(.34,1.56,.64,1)';
+      }
+      b.textContent = typed[i];
+    } else if(i===typed.length){
+      b.textContent=''; b.className='l-box cursor';
+    } else {
+      b.textContent=''; b.className='l-box';
+    }
+  });
+}
+
+/* ════ CHECK ════ */
+function checkAnswer(){
+  if(G.phase!=='input'||(!G.typed&&!emptyCounts())) return;      // see answer-modes.js
+  G.phase='feedback';
+  micAbort();
+  ri.blur();
+
+  const ok = stripAccents(G.typed.toUpperCase()) === stripAccents(G.cword.toUpperCase());
+  const won = ok && Choose.lost(G.cword, G.dt * 1000, G.im === 'mic');
+  if(won) G.score++;                               // Win has its own sound and stars
+  else if(ok){ G.score++; SFX.ok(); fx.party(55, 22); }
+  else  { SFX.wrong(); }
+
+  G.results.push({ w:G.cword, ok, typed:G.typed, im:G.im });
+  Record.answer(ok);
+  updateHUD();
+  let ms = 2400;
+  if(won) ms = Win.show(G.cword); else showFB(ok, G.cword);
+  setTimeout(()=>{ hideFB(); G.idx++; getReady(); }, ms);
+}
+
+/* ════ FEEDBACK ════ */
+function showFB(ok, word){
+  const layer = el('fb-layer');
+  const area  = el('fb-word-area');
+  area.innerHTML='';
+
+  function reAnim(e,d='0s'){ e.style.animation='none'; void e.offsetWidth; e.style.animation=`pop .3s cubic-bezier(.34,1.56,.64,1) ${d} both`; }
+
+  if(ok){
+    layer.className='show fb-ok';
+    el('fb-icon').textContent='⭐';
+    el('fb-text').textContent=`${Player.cheer().word.toUpperCase()} ${Player.upper()}!`;
+    el('fb-text').style.color='#55efc4';
+  } else {
+    layer.className='show fb-err';
+    el('fb-icon').textContent='💪';
+    el('fb-text').textContent='CI RIESCI!';
+    el('fb-text').style.color='#ff6b6b';
+
+    const lbl=document.createElement('div'); lbl.className='fb-era-lbl'; lbl.textContent='ERA:';
+    const big=document.createElement('div'); big.className='fb-word-big'; big.textContent=word;
+    area.appendChild(lbl); area.appendChild(big);
+  }
+  reAnim(el('fb-icon'));
+  reAnim(el('fb-text'));
+}
+function hideFB(){ el('fb-layer').classList.remove('show'); }   // keeps its colours while it fades out
+
+/* ════ TIMER BAR ════ */
+let _ts=0,_td=0,_raf=null;
+function startTimer(sec){
+  stopTimer();
+  const fill=el('timer-fill');
+  fill.style.transform='scaleX(1)';
+  _ts=performance.now(); _td=sec*1000;
+  function frame(now){
+    const p=Math.max(0,1-(now-_ts)/_td);
+    fill.style.transform=`scaleX(${p})`;
+    if(p>.55){ fill.style.background='linear-gradient(90deg,#00f0ff,#55efc4)'; fill.style.boxShadow='0 0 14px rgba(0,240,255,.55)'; }
+    else if(p>.25){ fill.style.background='linear-gradient(90deg,#ffe066,#fd9644)'; fill.style.boxShadow='0 0 14px rgba(255,224,102,.55)'; }
+    else { fill.style.background='#ff2e97'; fill.style.boxShadow='0 0 16px rgba(255,46,151,.7)'; }
+    el('word-stage').classList.toggle('warning', p<.2 && G.phase==='showing');
+    if(p>0) _raf=requestAnimationFrame(frame);
+  }
+  _raf=requestAnimationFrame(frame);
+}
+function stopTimer(){ if(_raf)cancelAnimationFrame(_raf); }
+
+/* ════ HUD ════ */
+function updateHUD(){
+  const hud=el('hud-score');
+  hud.textContent='⭐ '+G.score;
+  hud.style.animation='none'; void hud.offsetWidth;
+  hud.style.animation='score-ping .35s ease-out';
+}
+function setPhaseLbl(t,phase){
+  const l=el('phase-lbl');
+  l.textContent=t;
+  l.style.color=phase==='input'?'var(--teal)':'var(--dim)';
+}
+
+/* ════ FINAL ════ */
+function showFinal(){
+  Record.end();
+  show('final');
+  const s=G.score, tot=G.words.length;
+  el('fin-num').textContent=s;
+  el('fin-den').textContent=tot;
+  el('fin-badge').textContent=s===tot?'🏆':s>=tot*.8?'🥇':s>=tot*.6?'🥈':'💪';
+  const stars=s===tot?5:s>=tot*.8?4:s>=tot*.6?3:s>=tot*.4?2:1;
+  el('fin-stars').textContent='⭐'.repeat(stars);
+  const pct=s/tot;
+  const msg = pct===1    ? `🏆 PERFETTO! ${Player.cheer().perfect}` :
+              pct>=0.9   ? '🎉 Quasi perfetto!' :
+              pct>=0.8   ? '🌟 Ottimo!' :
+              pct>=0.7   ? '👍 Molto bene!' :
+              pct>=0.6   ? `😄 ${Player.cheer().word} ${Player.name()}!` :
+              pct>=0.5   ? '💪 Bene!' :
+              pct>=0.4   ? '🙂 Quasi! Riprova!' :
+              pct>=0.3   ? '🌱 Stai crescendo!' :
+              pct>=0.2   ? '🤗 Non mollare!' : `💖 Riprova, ${Player.name()}!`;
+  el('fin-msg').textContent=msg;
+  const errors=G.results.filter(r=>!r.ok);
+  if(errors.length){
+    el('fin-recap').innerHTML='DA RIPASSARE:<br>'+errors.map(r=>`${r.w}  (hai ${r.im==='mic'?'detto':'scritto'}: ${r.typed||'—'})`).join('<br>');
+  } else {
+    el('fin-recap').textContent='';
+  }
+  if(s>=tot*.7) fx.party(80, 0);
+  // ── auto-play ending music ──
+  stopMusic();
+  Sound.wake().then(()=>{
+    if(G.scr!=='final') return;
+    Music.ending(s, tot, { perfect:musicPerfect, good:musicGood, sad:musicClose });
+  }).catch(()=>{});
+}
+
+/* ════ GLOBAL KEYS ════ */
+// ── Coin-insert animation: coin drops into the slot, THEN we navigate ──
+let _coinBusy = false;
+function insertCoin(){
+  if(G.scr!=='coin'||_coinBusy) return;
+  _coinBusy = true;
+  const coin = el('coin-spin');
+  coin.classList.remove('inserting'); void coin.offsetWidth;
+  coin.classList.add('inserting');
+  SFX.coin();
+  setTimeout(()=>{
+    coin.classList.remove('inserting');
+    _coinBusy = false;
+    show('settings');
+  }, 460);
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&G.scr==='coin'){ e.preventDefault(); insertCoin(); }
+});
+el('screen-coin').addEventListener('click', insertCoin);
+el('btn-again').addEventListener('click',()=>{ stopMusic(); }, true); // stop music on replay
+
+/* ══════════════════════════════════════════════════════════════
+   8-BIT ENDING MUSIC ENGINE
+   Three tracks, all synthesised with Web Audio API. The other ten are in music.js.
+   Same AudioContext as the game SFX, with its own master gain.
+   stopMusic() kills all scheduled nodes cleanly.
+══════════════════════════════════════════════════════════════ */
+let _mmaster=null, _mnodes=[];
+
+const getMusicAC = () => Sound.context();
+function getMusicMaster(){
+  const c=getMusicAC();
+  if(!_mmaster||_mmaster.context!==c){
+    _mmaster=c.createGain(); _mmaster.gain.value=0.52;
+    _mmaster.connect(c.destination);
+  }
+  return _mmaster;
+}
+function stopMusic(){
+  Music.stop();
+  _mnodes.forEach(n=>{try{n.stop(0);}catch(e){}});
+  _mnodes=[];
+}
+
+function mn(freq,start,dur,type,vol){ // music note
+  if(!freq) return;
+  const c=getMusicAC(),m=getMusicMaster();
+  const o=c.createOscillator(),g=c.createGain();
+  o.type=type; o.frequency.value=freq;
+  o.connect(g); g.connect(m);
+  const t0=c.currentTime+start;
+  g.gain.setValueAtTime(0,t0);
+  g.gain.linearRampToValueAtTime(vol,t0+0.006);
+  g.gain.setValueAtTime(vol*0.82,t0+0.022);
+  g.gain.setValueAtTime(vol*0.82,t0+dur-0.018);
+  g.gain.linearRampToValueAtTime(0,t0+dur);
+  o.start(t0); o.stop(t0+dur+0.005);
+  _mnodes.push(o);
+}
+
+function mkick(start){
+  // Distorted kick (shared CLIP_CURVE with SFX engine) for extra arcade punch
+  const c=getMusicAC(),m=getMusicMaster();
+  const o=c.createOscillator(),shaper=c.createWaveShaper(),g=c.createGain();
+  o.type='triangle'; shaper.curve=CLIP_CURVE; shaper.oversample='2x';
+  const t0=c.currentTime+start;
+  o.frequency.setValueAtTime(165,t0);
+  o.frequency.exponentialRampToValueAtTime(36,t0+0.075);
+  g.gain.setValueAtTime(0.95,t0);
+  g.gain.exponentialRampToValueAtTime(0.001,t0+0.11);
+  o.connect(shaper); shaper.connect(g); g.connect(m);
+  o.start(t0); o.stop(t0+0.14); _mnodes.push(o);
+  mnoise(start,0.09,38,380,'bandpass',0.55);
+}
+function msnare(start){
+  const c=getMusicAC(),m=getMusicMaster();
+  const o=c.createOscillator(),g=c.createGain();
+  o.type='triangle'; o.frequency.value=200;
+  const t0=c.currentTime+start;
+  g.gain.setValueAtTime(0.5,t0); g.gain.exponentialRampToValueAtTime(0.001,t0+0.07);
+  o.connect(g); g.connect(m); o.start(t0); o.stop(t0+0.1); _mnodes.push(o);
+  mnoise(start,0.15,260,1.1,'bandpass',0.6);
+}
+// Detuned-unison layer for sustained chords — classic 80s synth "thickness" trick
+function mnThick(freq,start,dur,type,vol){
+  mn(freq,start,dur,type,vol);
+  mn(freq*1.006,start,dur,type,vol*0.65);
+}
+function mhat(start,open=false){ mnoise(start,open?0.12:0.04,8000,0.8,'highpass',open?0.22:0.16); }
+function mcrash(start){ mnoise(start,0.45,5000,0.5,'highpass',0.28); }
+function mnoise(start,dur,freq,Q,type,vol){
+  const c=getMusicAC(),m=getMusicMaster();
+  const buf=c.createBuffer(1,Math.ceil(c.sampleRate*(dur+0.02)),c.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1);
+  const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+  f.type=type; f.frequency.value=freq; if(Q!==undefined) f.Q.value=Q;
+  s.buffer=buf; s.connect(f); f.connect(g); g.connect(m);
+  const t0=c.currentTime+start;
+  g.gain.setValueAtTime(vol,t0);
+  g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+  s.start(t0); s.stop(t0+dur+0.01); _mnodes.push(s);
+}
+
+/* ── TRACK 1: PERFECT 10/10 — Total Victory Fanfare ── */
+function musicPerfect(){
+  getMusicAC();
+  const B=60/210, e=B/2, s=B/4;
+
+  // INTRO FANFARE — Zelda triadic stabs
+  const fanf=[261.63,329.63,392,523.25, 659.25,523.25,392,261.63, 523.25,659.25,783.99,1046.5];
+  fanf.forEach((f,i)=>mn(f,i*e*0.88,e*0.7,'square',0.22));
+  [196,261.63,329.63,392, 440,392,329.63,196, 392,523.25,659.25,783.99]
+    .forEach((f,i)=>mn(f,i*e*0.88,e*0.7,'square',0.11));
+  [130.81,0,130.81,0, 164.81,0,130.81,0, 130.81,0,196,0]
+    .forEach((f,i)=>{if(f)mn(f,i*e*0.88,e*0.6,'triangle',0.15);});
+  mcrash(0); mkick(e*0.88*4); mkick(e*0.88*8);
+
+  // SECTION A — dense 16th-note Mega Man run
+  const tA=1.7;
+  const melA=[
+    523.25,659.25,783.99,659.25, 523.25,587.33,659.25,783.99,
+    880,783.99,659.25,587.33, 659.25,523.25,659.25,783.99,
+    523.25,659.25,783.99,1046.5, 987.77,1046.5,987.77,880,
+    783.99,880,783.99,659.25, 698.46,659.25,587.33,523.25,
+  ];
+  melA.forEach((f,i)=>mn(f,tA+i*s,s*0.88,'square',0.2));
+  const harmA=[
+    329.63,392,523.25,392, 329.63,369.99,440,523.25,
+    587.33,523.25,440,392, 440,329.63,440,523.25,
+    329.63,440,523.25,659.25, 659.25,783.99,659.25,587.33,
+    523.25,587.33,523.25,440, 466.16,440,392,329.63,
+  ];
+  harmA.forEach((f,i)=>mn(f,tA+i*s,s*0.82,'square',0.1));
+  [261.63,392, 261.63,392, 261.63,392, 261.63,392,
+   220,329.63, 261.63,392, 261.63,392, 261.63,392]
+    .forEach((f,i)=>mn(f,tA+i*e,e*0.7,'triangle',0.13));
+  for(let i=0;i<16;i++){
+    mhat(tA+i*e);
+    if(i%8===0||i%8===4) mkick(tA+i*e);
+    if(i%8===2||i%8===6) msnare(tA+i*e);
+  }
+
+  // SECTION B — answer phrase + chromatic passing note
+  const tB=tA+melA.length*s;
+  const melB=[
+    783.99,880,987.77,1046.5, 1174.66,1046.5,987.77,880,
+    783.99,698.46,659.25,587.33, 523.25,587.33,659.25,698.46,
+    783.99,880,783.99,659.25, 783.99,1046.5,783.99,659.25,
+    698.46,659.25,587.33,523.25, 493.88,523.25,587.33,659.25,
+  ];
+  melB.forEach((f,i)=>mn(f,tB+i*s,s*0.88,'square',0.2));
+  const harmB=[
+    523.25,587.33,659.25,783.99, 783.99,783.99,659.25,587.33,
+    523.25,466.16,440,392, 329.63,392,440,466.16,
+    523.25,587.33,523.25,440, 523.25,783.99,523.25,440,
+    466.16,440,392,329.63, 329.63,392,392,440,
+  ];
+  harmB.forEach((f,i)=>mn(f,tB+i*s,s*0.82,'square',0.1));
+  [196,392, 196,392, 220,392, 261.63,392,
+   261.63,392, 261.63,392, 196,392, 246.94,392]
+    .forEach((f,i)=>mn(f,tB+i*e,e*0.7,'triangle',0.13));
+  for(let i=0;i<16;i++){
+    mhat(tB+i*e);
+    if(i%8===0||i%8===4) mkick(tB+i*e);
+    if(i%8===2||i%8===6) msnare(tB+i*e);
+    if(i%8===7) mhat(tB+i*e+s,true);
+  }
+
+  // SECTION C — pumping bass breakdown, 16th hi-hats
+  const tC=tB+melB.length*s;
+  [1046.5,0,783.99,0, 1046.5,0,880,0, 783.99,0,659.25,0, 880,0,1046.5,0]
+    .forEach((f,i)=>{if(f)mn(f,tC+i*s,s*0.5,'square',0.24);});
+  [659.25,0,523.25,0, 659.25,0,587.33,0, 523.25,0,440,0, 587.33,0,659.25,0]
+    .forEach((f,i)=>{if(f)mn(f,tC+i*s,s*0.5,'square',0.13);});
+  [392,261.63, 196,261.63, 261.63,196, 261.63,392]
+    .forEach((f,i)=>mn(f,tC+i*e,e*0.65,'triangle',0.18));
+  for(let i=0;i<16;i++){
+    mhat(tC+i*s);
+    if(i%4===0) mkick(tC+i*s);
+    if(i%4===2) msnare(tC+i*s);
+  }
+
+  // SECTION D — climax ascent to C6
+  const tD=tC+16*s;
+  const melD=[
+    523.25,587.33,659.25,698.46, 783.99,880,987.77,1046.5,
+    1174.66,1046.5,987.77,880, 1046.5,1174.66,1318.51,1567.98,
+  ];
+  melD.forEach((f,i)=>mn(f,tD+i*s,s*0.85,'square',0.22));
+  [329.63,392,440,466.16, 523.25,587.33,659.25,783.99,
+   783.99,659.25,659.25,587.33, 659.25,783.99,880,1046.5]
+    .forEach((f,i)=>mn(f,tD+i*s,s*0.82,'square',0.12));
+  [261.63,293.66,329.63,349.23,392,440,493.88,523.25]
+    .forEach((f,i)=>mn(f,tD+i*e,e*0.75,'triangle',0.14));
+  for(let i=0;i<16;i++){
+    mhat(tD+i*s);
+    if(i<12&&i%4===0) mkick(tD+i*s);
+    if(i<12&&i%4===2) msnare(tD+i*s);
+  }
+  for(let i=12;i<16;i++) msnare(tD+i*s);
+
+  // FINALE — arpeggio explosion + big chord + victory tail
+  const tF=tD+16*s;
+  [261.63,329.63,392,523.25,659.25,783.99,1046.5,1318.51,1567.98,2093,2349.32,2637.02]
+    .forEach((f,i)=>mn(f,tF+i*0.065,0.16,'square',0.22));
+  [261.63,329.63,392,523.25,659.25,783.99,1046.5,1318.51,1567.98,2093,2349.32,2637.02]
+    .reverse().forEach((f,i)=>mn(f,tF+0.8+i*0.055,0.13,'square',0.2));
+  [329.63,415.30,523.25,659.25,830.61,1046.5,1318.51,1567.98,2093]
+    .forEach((f,i)=>mn(f,tF+0.035+i*0.065,0.16,'square',0.1));
+  mcrash(tF); mkick(tF); mkick(tF+0.8);
+  const tChord=tF+1.55;
+  mcrash(tChord); mkick(tChord);
+  [261.63,392,523.25,659.25,783.99,1046.5].forEach(f=>mnThick(f,tChord,3.5,'square',0.18));
+  [130.81,196,261.63].forEach(f=>mn(f,tChord,3.5,'triangle',0.14));
+  [1046.5,1318.51,1567.98,1318.51,1046.5,1318.51,2093]
+    .forEach((f,i)=>mn(f,tChord+0.12+i*0.17,s*2.5,'square',0.22));
+  msnare(tChord); msnare(tChord+0.3); msnare(tChord+0.55); msnare(tChord+0.72);
+}
+
+/* ── TRACK 2: GOOD 7-9/10 — Level Clear ── */
+function musicGood(){
+  getMusicAC();
+  const B=60/160, e=B/2, s=B/4;
+
+  // Hook: G4 B4 D5 G5 staccato, then answer
+  [392,493.88,587.33,783.99].forEach((f,i)=>mn(f,i*e*0.85,e*0.65,'square',0.2));
+  [440,493.88,440,392].forEach((f,i)=>mn(f,4*e*0.85+i*e,e*0.65,'square',0.18));
+
+  const t=1.6;
+  const mel1=[
+    392,440,493.88,587.33, 659.25,587.33,493.88,440,
+    392,493.88,587.33,783.99, 880,783.99,0,783.99,
+  ];
+  mel1.forEach((f,i)=>{if(f)mn(f,t+i*e,e*0.78,'square',0.18);});
+
+  const mel2=[
+    659.25,698.46,783.99,880, 783.99,739.99,783.99,659.25,
+    587.33,659.25,587.33,493.88, 440,493.88,587.33,659.25,
+  ];
+  mel2.forEach((f,i)=>{if(f)mn(f,t+16*e+i*e,e*0.78,'square',0.18);});
+
+  const mel3=[392,493.88,587.33,659.25,783.99,880,783.99,659.25];
+  mel3.forEach((f,i)=>mn(f,t+32*e+i*e,e*0.78,'square',0.2));
+
+  const hm=[
+    261.63,293.66,329.63,392, 440,392,329.63,293.66,
+    261.63,329.63,392,523.25, 587.33,523.25,0,523.25,
+    440,466.16,523.25,587.33, 523.25,493.88,523.25,440,
+    392,440,392,329.63, 293.66,329.63,392,440,
+    261.63,329.63,392,440, 587.33,659.25,523.25,440,
+  ];
+  hm.forEach((f,i)=>{if(f)mn(f,t+i*e,e*0.72,'square',0.09);});
+
+  [196,0,293.66,0, 196,0,220,0, 196,0,293.66,0, 196,0,293.66,0,
+   220,0,329.63,0, 220,0,246.94,0, 196,0,293.66,0, 196,0,293.66,0,
+   196,0,293.66,0, 392,0,329.63,0]
+    .forEach((f,i)=>{if(f)mn(f,t+i*e,e*0.6,'triangle',0.1);});
+
+  for(let i=0;i<40;i++){
+    mhat(t+i*e);
+    if(i%4===0) mkick(t+i*e);
+    if(i%4===2) msnare(t+i*e);
+    if(i%4===3) mhat(t+i*e+e*0.5,true);
+  }
+
+  // ii-V-I swagger finale
+  const fin=9.8;
+  [440,523.25,659.25,880].forEach((f,i)=>mn(f,fin+i*0.1,0.22,'square',0.2));
+  [587.33,740,880,1046.5].forEach((f,i)=>mn(f,fin+0.45+i*0.08,0.2,'square',0.2));
+  [392,493.88,587.33,783.99].forEach(f=>mnThick(f,fin+0.9,2.8,'square',0.2));
+  [196,293.66].forEach(f=>mn(f,fin+0.9,2.8,'triangle',0.12));
+  [783.99,880,783.99,659.25,783.99].forEach((f,i)=>mn(f,fin+1.1+i*0.15,0.22,'square',0.15));
+  mcrash(fin+0.9); mkick(fin+0.9); msnare(fin+1.5); mkick(fin+2.4); msnare(fin+2.7);
+}
+
+/* ── TRACK 3: CLOSE ≤6/10 — Phew... That Was Close ── */
+function musicClose(){
+  getMusicAC();
+  const B=0.18;
+  const mel=[
+    392,370,349.23,329.63, 311.13,329.63,349.23,329.63,
+    311.13,329.63,311.13,293.66, 329.63,293.66,261.63,0,
+    293.66,311.13,329.63,349.23, 392,349.23,329.63,311.13,
+    349.23,329.63,311.13,293.66, 329.63,293.66,261.63,0,
+    293.66,329.63,349.23,392, 440,392,349.23,392,
+    440,392,349.23,329.63, 311.13,329.63,349.23,392,
+    440,523.25,493.88,440, 392,440,392,349.23,
+    329.63,0,329.63,0, 392,349.23,329.63,0,
+    392,0,392,329.63, 261.63,0,0,0,
+  ];
+  const bass=[
+    196,0,185,0,174.61,0,164.81,0, 155.56,0,164.81,0,164.81,0,130.81,0,
+    146.83,0,155.56,0,164.81,0,174.61,0, 174.61,0,164.81,0,164.81,0,130.81,0,
+    146.83,0,164.81,0,220,0,196,0, 220,0,196,0,155.56,0,164.81,0,
+    220,0,261.63,0,196,0,220,0, 164.81,0,0,0,196,0,164.81,0,130.81,0,0,0,
+  ];
+  mel.forEach((f,i)=>{
+    if(f){const w=i<8?(i%2===0?f*0.995:f*1.005):f; mn(w,i*B,B*0.8,'square',0.14);}
+  });
+  bass.forEach((f,i)=>{if(f)mn(f,i*B*2,B*2*0.65,'triangle',0.09);});
+  const endStart=12.0;
+  mn(392,endStart,0.22,'square',0.15);
+  mn(349.23,endStart+0.22,0.22,'square',0.15);
+  mn(329.63,endStart+0.44,0.22,'square',0.15);
+  const c=getMusicAC(),m=getMusicMaster();
+  const o=c.createOscillator(),g=c.createGain();
+  o.type='square'; o.connect(g); g.connect(m);
+  const t0s=c.currentTime+endStart+0.66;
+  o.frequency.setValueAtTime(293.66,t0s);
+  o.frequency.linearRampToValueAtTime(261.63,t0s+0.35);
+  g.gain.setValueAtTime(0.14,t0s); g.gain.linearRampToValueAtTime(0,t0s+0.38);
+  o.start(t0s); o.stop(t0s+0.4); _mnodes.push(o);
+  mnThick(261.63,endStart+1.1,1.5,'square',0.18);
+  mn(130.81,endStart+1.1,1.5,'triangle',0.1);
+}
+
+</script>
+<script src="../../shared/mic.js?v=1.0.0"></script>
+<script src="../reading/effects.js?v=1.0.0"></script>
+<script src="../reading/settings.js?v=1.0.0"></script>
+<script src="../reading/choose.js?v=1.0.0"></script>
+<script src="../reading/win.js?v=1.0.0"></script>
+<script src="../reading/record.js?v=1.0.0"></script>
+<script src="../reading/flash.js?v=1.0.0"></script>
+<script src="../reading/ready.js?v=1.0.0"></script>
+<script src="../reading/answer-modes.js?v=1.0.0"></script>
+</body>
+</html>
