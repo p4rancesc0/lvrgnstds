@@ -28,6 +28,7 @@ async function open(browser, { size = [820, 1106], name = 'Anna', ...opts } = {}
   page.on('response', r => { if (r.status() > 399) fails.push(`${r.status()} ${r.url()}`); });
   await page.addInitScript(name => { if (name) localStorage.setItem('lvrgnstds.player', name); const real = Math.random; window.chance = null; Math.random = () => window.chance ?? real(); }, name);
   await page.clock.install(); await page.goto(`${base}games/times-tables/index.html`); await page.evaluate(() => document.fonts.ready);
+  await page.clock.pauseAt(Date.now() + 60000);                       // from here on the time only moves with wait()
   return page;
 }
 const text = (page, sel) => page.$eval(sel, e => e.textContent.trim()), wait = (page, ms) => page.clock.runFor(ms);
@@ -46,20 +47,21 @@ async function rules(browser) {
   await write(page, await result(page)); same(await text(page, '#say'), '✅ Giusto! Fantastico!', 'a right answer'); check(await turn(page) === 'player-0', 'the turn changes before the answer is read');
   await wait(page, 1700); same([await turn(page), await asking(page), await where(page)], ['player-1', false, [4, 1]], 'the other player');
 
-  // a mistake: the result is shown, nobody goes back, and the turn ends when it is written
-  await roll(page, 5); const r = await result(page); await write(page, r + 1); same([await text(page, '#say'), await text(page, '#answer'), await where(page)], [`Quasi! Fa ${r}. Scrivilo e resti qui!`, '?', [4, 6]], 'after a mistake');
-  await wait(page, 60000); same([await turn(page), await asking(page)], ['player-1', true], 'no hurry after a mistake'); check(await page.isDisabled('#hint'), 'help is offered when the result is already there');
-  await write(page, r - 1); same(await text(page, '#say'), `Guarda bene: fa ${r}. Scrivilo!`, 'the second mistake'); await write(page, r); same(await text(page, '#say'), '👍 Ora la sai!', 'the result was written');
-  await wait(page, 1700); same([await turn(page), await where(page)], ['player-0', [4, 6]], 'the square after a mistake');
-  check(!/sbagliat|torna indietro|❌/i.test(await page.evaluate(() => document.body.innerText)), 'an unkind word');
+  // a mistake: the right result is shown long enough to read it, then back to the square before
+  await roll(page, 5); const r = await result(page); await write(page, r + 1); same([await text(page, '#say'), await text(page, '#answer'), await where(page), await page.isVisible('#keys button')], [`Quasi! Fa ${r}. Torna indietro!`, String(r), [4, 6], false], 'after a mistake');
+  await wait(page, 2900); same([await text(page, '#answer'), await where(page), await asking(page)], [String(r), [4, 6], true], 'the result is gone too early');
+  await wait(page, 200 + 5 * 170 + 300); same([await turn(page), await where(page)], ['player-0', [4, 1]], 'the square after a mistake');
+  check(!/❌/i.test(await page.evaluate(() => document.body.innerText)), 'an unkind word');
 
   // help: five for each player
   await roll(page, 2); const h = await result(page); await page.click('#hint'); same([await text(page, '#say'), await text(page, '#hint'), await page.isDisabled('#hint')], [`💡 Fa ${h}`, '💡 Aiuto (4 rimasti)', true], 'help');
   await page.click('[data-k="✓"]'); check(await asking(page) && await text(page, '#say') === `💡 Fa ${h}`, 'an empty answer counts'); await write(page, h); await wait(page, 1700); same(await page.$$eval('.hints', l => l.map(e => e.textContent)), ['💡 ×4', '💡 ×5'], 'help left');
 
-  // a golden square: from 6 with a two to 8, then three more. Both can stand on one square
-  await roll(page, 2); await wait(page, 1200 + 3 * 170 + 300); same([await where(page), await asking(page)], [[6, 11], true], 'a golden square'); await write(page, await result(page)); await wait(page, 1700);
-  await roll(page, 5); const apart = await page.evaluate(() => document.getElementById('pawn-0').style.transform !== document.getElementById('pawn-1').style.transform); same([await where(page), apart], [[11, 11], true], 'two pawns on one square');
+  // a golden square: from 6 with a two to 8, then three more. After a mistake there, back to the golden one, without a new bonus
+  await roll(page, 5); await write(page, await result(page)); await wait(page, 1700); same(await where(page), [6, 6], 'before the golden square'); await roll(page, 5); await write(page, await result(page)); await wait(page, 1700);
+  await roll(page, 2); await wait(page, 1200 + 3 * 170 + 300); same([await where(page), await asking(page)], [[11, 11], true], 'a golden square'); await write(page, 999); await wait(page, 3000 + 3 * 170 + 400); same([await where(page), await turn(page)], [[11, 8], 'player-0'], 'a mistake after a golden square');
+  await roll(page, 1); await write(page, await result(page)); await wait(page, 1700); await roll(page, 4); await write(page, await result(page)); await wait(page, 1700); same(await where(page), [12, 12], 'both on one square');
+  const apart = await page.evaluate(() => document.getElementById('pawn-0').style.transform !== document.getElementById('pawn-1').style.transform); check(apart, 'two pawns on one square hide each other');
   await page.context().close();
 }
 
@@ -107,8 +109,10 @@ async function keyboard(browser) {
 }
 
 const VIEWS = { ipad: [820, 1106], 'ipad-side': [1180, 746], 'ipad-mini': [744, 1026], 'ipad-mini-side': [1133, 670], 'ipad-9': [810, 1010], 'ipad-9-side': [1080, 740], 'ipad-13': [1032, 1290], 'ipad-13-side': [1376, 940], pc: [1536, 730], phone: [390, 664], android: [360, 640], 'small-phone': [320, 568], 'phone-side': [740, 340] };
-async function layout(browser) {
-  for (const [view, size] of Object.entries(VIEWS)) {
+// in two halves, side by side
+const layout = browser => Promise.all([0, 1].map(half => screens(browser, Object.entries(VIEWS).filter((_, i) => i % 2 === half))));
+async function screens(browser, views) {
+  for (const [view, size] of views) {
     const wide = size[0] >= 740 && size[1] > 480, page = await open(browser, { size, name: 'WWWWWWWWWWWW', hasTouch: true }), shot = n => page.screenshot({ path: path.join(SHOTS, `${view}_${n}.png`) });
     // everything that can be seen is inside the screen, and nothing lies on something else
     const inside = async part => { const r = await page.evaluate(() => {
@@ -124,7 +128,7 @@ async function layout(browser) {
     const r = await page.evaluate(() => { const b = document.getElementById('drawing').viewBox.baseVal, box = document.getElementById('board').getBoundingClientRect(), k = [...document.querySelectorAll('#keys button')].map(e => e.getBoundingClientRect()), pawn = document.getElementById('pawn-0').getBoundingClientRect(); return { high: b.height, key: Math.min(...k.map(x => Math.min(x.width, x.height))), scale: box.width / b.width, pawn: pawn.top > box.top && pawn.bottom < box.bottom }; });
     check(!wide || r.high === 700, `${view}: only ${Math.round(r.high)} of 700 of the board`); check(r.pawn, `${view}: the pawn is outside`); check(r.high >= 150, `${view}: too little of the board, ${Math.round(r.high)}`); check(r.key >= 41.5, `${view}: keys of ${r.key} px`); check(r.scale * 11 >= 8.7, `${view}: numbers of ${(r.scale * 11).toFixed(1)} px on the board`);
     for (const c of ['8', '8', '8', '✓']) await page.tap(`[data-k="${c}"]`); await inside('mistake'); same(await places(), before, `${view}: something moves after a mistake`); await shot('3_mistake');
-    await write(page, await result(page)); await wait(page, 1700); await roll(page, 1); await wait(page, 400); await page.waitForTimeout(250);        // the pawns glide in real time
+    await wait(page, 3000 + 6 * 170 + 400); await roll(page, 1); await wait(page, 400); await page.waitForTimeout(250);        // the pawns glide in real time
     check(await page.evaluate(() => { const p = document.getElementById('pawn-1').getBoundingClientRect(), b = document.getElementById('board').getBoundingClientRect(); return p.top > b.top && p.bottom < b.bottom; }), `${view}: the second pawn is outside`);
     // turned on its side in the middle of a question
     if (size[0] > 700) { await page.setViewportSize({ width: size[1], height: size[0] }); await wait(page, 400); if (size[1] > 600) await inside('turned'); }
