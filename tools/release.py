@@ -21,6 +21,7 @@ PARTS = {   # name: (title, pages that show the version, everything the part is 
     'landing': ('Landing page', ['index.html'], ['index.html', 'shared/player.js']),
     'reading': ('Reading game', READING, ['games/reading', 'shared/player.js', 'shared/mic.js', 'shared/results.js', 'shared/sounds.js']),
     'grown-ups': ('Page for grown-ups', ['grown-ups/index.html'], ['grown-ups', 'shared/results.js', 'shared/sounds.js']),
+    'syllables': ('Letters and syllables', ['games/syllables/mic-test.html'], ['games/syllables', 'shared/mic.js']),
     'times-tables': ('Il Giro delle Tabelline', ['games/times-tables/index.html'],
                      ['games/times-tables', 'shared/player.js']),
 }

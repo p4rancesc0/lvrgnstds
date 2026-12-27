@@ -10,6 +10,7 @@ The games are in Italian. They target iPad, Android Chrome and Windows Chrome.
 | Game | Folder | What it trains |
 |---|---|---|
 | Reading (4 visual themes) | `games/reading/` | A word appears, disappears, and the player writes or says it |
+| Letters and syllables (coming) | `games/syllables/` | Vowels and syllables that look or sound alike. For now only a test page for the microphone, `mic-test.html` |
 | Il Giro delle Tabelline | `games/times-tables/` | Times tables on a dice-and-castle board, 1 or 2 players |
 
 The landing page asks for the player's name and favourite cheer, and the games use both.
