@@ -1,4 +1,5 @@
-/* Il Giro delle Tabelline: roll the die, answer the multiplication of the square, reach the castle first.
+/* Il Giro delle Tabelline: roll the die, answer the multiplication of the square, reach the castle first
+   and answer its question. A square keeps its question during a game, only the castle asks a new one every time.
    One or two players on one screen. In one-player games the computer is the second.
 
    The rule is the same for everybody, computer included: a right answer keeps the square, a wrong one goes back to
@@ -7,7 +8,7 @@
   'use strict';
 
   const el = id => document.getElementById(id), { PLACES, LAST } = Board;
-  const HINTS = 5, STEP_MS = 170, READ_MS = 3000, CPU_RIGHT = .7;
+  const HINTS = 5, STEP_MS = 170, READ_MS = 3000, WRONG_MS = 1600, CPU_RIGHT = .7;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   // the first player has the name from the landing page (see shared/player.js)
@@ -33,7 +34,7 @@
   };
 
   /* ════ THE GAME ════ */
-  let squares = [], players = [FIRST, COMPUTER], alone = true, at = [0, 0], hints = [HINTS, HINTS], turn = 0;
+  let squares = [], castle = [], players = [FIRST, COMPUTER], alone = true, at = [0, 0], hints = [HINTS, HINTS], turn = 0;
   let phase = 'roll';                     // roll, rolling, moving, ask, end
   let sum = null, typed = '', helped = false, from = 0, die = 0, says = '', round = 0;
 
@@ -41,16 +42,16 @@
   // a new game forgets everything the old one still wanted to do
   const later = (what, ms) => { const mine = round; setTimeout(() => { if (mine === round) what(); }, ms); };
 
-  // every multiplication from 2 x 2 to 9 x 9 once, in any order
+  // every multiplication from 2 x 2 to 9 x 9 once, in any order. The six that are left over are for the castle
   function deal() {
     const all = []; for (let a = 2; a <= 9; a++) for (let b = 2; b <= 9; b++) all.push([a, b]);
     for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
-    return PLACES.map((_, i) => i === 0 || i === LAST || Board.golden(i) ? null : all.pop());
+    squares = PLACES.map((_, i) => i === 0 || i === LAST || Board.golden(i) ? null : all.pop()); castle = all;
   }
 
   function start(alonePlay) {
     round++; alone = alonePlay; players = [FIRST, alone ? COMPUTER : SECOND];
-    squares = deal(); at = [0, 0]; hints = [HINTS, HINTS]; die = 5;
+    deal(); at = [0, 0]; hints = [HINTS, HINTS]; die = 5;
     el('pawns').replaceChildren(...[1, 0].map(pawn)); scene('game'); next(0);
   }
   function next(who) {
@@ -78,20 +79,25 @@
   }
   function arrive() {
     const here = at[turn];
-    if (here === LAST) { SFX.win(); says = '🏰'; draw(); return later(won, 700); }
     if (Board.golden(here)) { from = here; SFX.bonus(); says = '⭐ Bonus! Avanti di 3 caselle'; draw(); return later(() => move(here + 3, arrive), 1100); }
-    const [a, b] = squares[here]; sum = { a, b, result: a * b };
-    phase = 'ask'; typed = ''; helped = false; says = computer() ? 'Il computer sta pensando…' : 'Quanto fa?'; draw();
+    if (here === LAST) castle.push(castle.shift());                  // the next one, so never the same twice in a row
+    const [a, b] = here === LAST ? castle.at(-1) : squares[here]; sum = { a, b, result: a * b };
+    phase = 'ask'; typed = ''; helped = false; says = computer() ? 'Il computer sta pensando…' : here === LAST ? '🏰 Ultima domanda: quanto fa?' : 'Quanto fa?'; draw();
     if (computer()) later(think, 1300);
   }
 
   /* ════ ANSWERS ════ */
   function think() {
     const right = Math.random() < CPU_RIGHT;
-    phase = 'end'; typed = String(sum.result);
-    if (right) { SFX.right(); says = 'Il computer ha risposto bene'; draw(); return later(() => next(0), 1700); }
-    SFX.almost(); says = 'Il computer ha sbagliato: torna indietro!'; draw(); goBack(1700);
+    phase = 'end';
+    if (right) { typed = String(sum.result); SFX.right(); says = 'Il computer ha risposto bene'; draw(); return goOn(1700); }
+    // first a wrong number, one step away in one of the two tables, then the right result
+    const { a, b } = sum, near = [a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b];
+    typed = String(near[Math.floor(Math.random() * near.length)]); SFX.almost(); says = 'Il computer ha sbagliato!'; draw();
+    later(() => { typed = String(sum.result); says = `Fa ${sum.result}. Il computer torna indietro!`; draw(); goBack(READ_MS); }, WRONG_MS);
   }
+  // after a right answer: at the castle it wins, everywhere else it is the turn of the other one
+  const goOn = ms => later(() => at[turn] === LAST ? won() : next(1 - turn), ms);
   const goBack = ms => later(() => move(from, () => next(1 - turn)), ms);
   function press(key) {
     if (phase !== 'ask' || computer()) return;
@@ -104,8 +110,7 @@
     if (Number(typed) !== sum.result) {
       SFX.almost(); typed = String(sum.result); says = `Quasi! Fa ${sum.result}. Torna indietro!`; draw(); return goBack(READ_MS);
     }
-    SFX.right(); says = `✅ Giusto! ${turn === 0 ? Player.cheer().great : 'Fantastico!'}`; draw();
-    later(() => next(1 - turn), 1600);
+    SFX.right(); says = `✅ Giusto! ${turn === 0 ? Player.cheer().great : 'Fantastico!'}`; draw(); goOn(1600);
   }
   function hint() {
     if (phase !== 'ask' || computer() || helped || !hints[turn]) return;
@@ -113,7 +118,7 @@
   }
 
   function won() {
-    const w = players[turn];
+    const w = players[turn]; SFX.win();
     el('win-icon').innerHTML = w.icon; el('win-hello').textContent = w === COMPUTER ? 'Che bella corsa!' : 'Complimenti!';
     el('win-name').textContent = w.label; el('win-name').style.color = w.colour; scene('win');
   }
@@ -144,7 +149,7 @@
     el('say').textContent = says || (computer() ? phase === 'roll' ? 'Il computer sta per lanciare…' : 'Tocca al computer' : phase === 'roll' ? `Tocca a ${me.label}!` : '');
     if (asking) {
       el('times').textContent = `${sum.a} × ${sum.b} =`; el('answer').textContent = typed || '?';
-      el('answer').className = phase === 'end' ? 'right' : typed ? '' : 'empty';
+      el('answer').className = phase === 'end' ? Number(typed) === sum.result ? 'right' : 'wrong' : typed ? '' : 'empty';
       el('keys').classList.toggle('off', computer() || phase === 'end'); el('hint').classList.toggle('off', computer() || phase === 'end');
       el('hint').disabled = phase !== 'ask' || helped || !hints[turn]; el('hint').textContent = `💡 Aiuto (${hints[turn]} ${hints[turn] === 1 ? 'rimasto' : 'rimasti'})`;
     } else {

@@ -64,7 +64,7 @@ h2 { font-size:18px; font-weight:900; color:var(--brown); margin-bottom:6px; }
 #roll-part { justify-items:center; } #die { width:96px; height:96px; } #roll { font-size:24px; padding:18px; }
 #sum { display:flex; justify-content:center; align-items:center; gap:12px; font-size:36px; font-weight:900; line-height:1; color:var(--brown); white-space:nowrap; }
 #answer { min-width:2.6em; padding:6px 10px; border:3px solid var(--c); border-radius:12px; background:#fff; text-align:center; color:var(--ink); }
-#answer.empty { color:var(--tan); } #answer.right { border-color:#5FA966; background:#DCEBCE; color:#3B6630; }
+#answer.empty { color:var(--tan); } #answer.wrong { border-color:#B3262A; background:#F8CDBB; color:#8F2A1E; } #answer.right { border-color:#5FA966; background:#DCEBCE; color:#3B6630; }
 #keys { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
 #keys button { min-height:48px; font-size:23px; font-weight:900; line-height:1; border-radius:12px; }
 [data-k='✓'] { --fill:#DCEBCE; --edge:#5FA966; color:#3B6630 !important; } [data-k='⌫'] { --fill:#F8CDBB; --edge:#D07A55; color:#8F3F22 !important; }
