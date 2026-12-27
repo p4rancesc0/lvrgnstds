@@ -17,14 +17,23 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 READING = [f'games/reading/{t}.html' for t in ('original', 'neon-arcade', 'gameboy', 'snes')]
+
+
+def lang(*names):
+    """These files of every language, as git understands them."""
+    return [f'lang/*/{n}.js' for n in names]
+
+
+EVERY = ['shared/lang.js', 'shared/player.js', *lang('shared')]
 PARTS = {   # name: (title, pages that show the version, everything the part is made of)
-    'landing': ('Landing page', ['index.html'], ['index.html', 'shared/player.js']),
-    'reading': ('Reading game', READING, ['games/reading', 'shared/player.js', 'shared/mic.js', 'shared/results.js', 'shared/sounds.js']),
-    'grown-ups': ('Page for grown-ups', ['grown-ups/index.html'], ['grown-ups', 'games/syllables/hear.js', 'shared/results.js', 'shared/sounds.js']),
+    'landing': ('Landing page', ['index.html'], ['index.html', *EVERY, *lang('landing')]),
+    'reading': ('Reading game', READING, ['games/reading', *EVERY, 'shared/mic.js', 'shared/results.js', 'shared/sounds.js', *lang('microphone', 'reading', 'words', 'rules')]),
+    'grown-ups': ('Page for grown-ups', ['grown-ups/index.html'],
+                  ['grown-ups', 'games/syllables/hear.js', 'shared/lang.js', 'shared/results.js', 'shared/sounds.js', *lang('shared', 'grown-ups', 'syllables', 'rules', 'example')]),
     'syllables': ('Letters and syllables', ['games/syllables/mic-test.html', *(p.replace('reading', 'syllables') for p in READING)],
-                  ['games/syllables', 'games/reading', 'shared/player.js', 'shared/mic.js', 'shared/results.js', 'shared/sounds.js']),
+                  ['games/syllables', 'games/reading', *EVERY, 'shared/mic.js', 'shared/results.js', 'shared/sounds.js', *lang('microphone', 'reading', 'syllables', 'rules')]),
     'times-tables': ('Il Giro delle Tabelline', ['games/times-tables/index.html'],
-                     ['games/times-tables', 'shared/player.js']),
+                     ['games/times-tables', *EVERY, *lang('times-tables')]),
 }
 LABEL = re.compile(r'(app-version"[^>]*>v)(\d+\.\d+\.\d+)(<)')
 LOCAL = re.compile(r'((?:src|href)="(?!https?:|data:)[^"?]+\.(?:js|css))(?:\?v=([^"]*))?(")')

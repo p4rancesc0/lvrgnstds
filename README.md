@@ -37,6 +37,23 @@ The page fills with 100 invented games (60 with words, 40 with syllables) of a p
 A note at the top says that it is an example. The real games of the browser are neither read nor changed, and nothing is saved:
 sending, merging and deleting are switched off. "Torna alle partite vere" goes back.
 
+## Languages
+
+Everything that depends on the language is in one folder per language. `lang/it/` is Italian, the only one so far.
+
+| File in `lang/it/` | What it holds |
+|---|---|
+| `shared.js`, `microphone.js` | Cheers, and what the pages say about the microphone |
+| `landing.js`, `reading.js`, `times-tables.js`, `grown-ups.js` | The texts of each part |
+| `words.js` | The words of the reading game, by category and level |
+| `syllables.js` | The letters and syllables, and the texts that differ from the reading game. They make sense only in Italian |
+| `rules.js` | How words are divided into syllables, which sounds are hard, and which letters are easily mixed up |
+| `example.js` | The words and mistakes of the invented player |
+
+`shared/lang.js` explains how a page asks for a text. `node tests/lang_review.js` finds texts that are missing, that nobody uses, or that were written into a page or a script.
+
+A new language gets its own words, not translated ones: a word that is easy to read in one language can be hard in another.
+
 ## Without internet
 
 Il Giro delle Tabelline loads nothing from other sites. Its font, Nunito, is in `games/times-tables/font/` with its own license (SIL Open Font License 1.1).
@@ -74,15 +91,15 @@ python3 tools/release.py                      # check that everything matches
 python3 tools/release.py publish              # tag, create the GitHub release, then push main
 ```
 
-A file in `shared/` belongs to every part that uses it, so changing it means a new version for each of them.
+A file in `shared/` or `lang/` belongs to every part that uses it, so changing it means a new version for each of them.
 
 To go back to an older version of a game:
 
 ```bash
-git checkout reading-v1.2.0 -- games/reading shared
+git checkout reading-v1.9.3 -- games/reading shared lang
 ```
 
-Then give it a new version and publish it.
+Versions before 1.9.3 have no `lang` folder. Then give it a new version and publish it.
 
 ## How a change goes online
 
