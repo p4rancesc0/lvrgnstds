@@ -7,7 +7,7 @@
 (() => {
   'use strict';
 
-  const el = id => document.getElementById(id), { PLACES, LAST } = Board;
+  const el = id => document.getElementById(id), { PLACES, LAST } = Board, T = (key, values) => Lang.t(`tables.${key}`, values);
   const HINTS = 5, STEP_MS = 170, READ_MS = 3000, WRONG_MS = 1600, CPU_RIGHT = .7;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -79,10 +79,10 @@
   }
   function arrive() {
     const here = at[turn];
-    if (Board.golden(here)) { from = here; SFX.bonus(); says = '⭐ Bonus! Avanti di 3 caselle'; draw(); return later(() => move(here + 3, arrive), 1100); }
+    if (Board.golden(here)) { from = here; SFX.bonus(); says = T('golden'); draw(); return later(() => move(here + 3, arrive), 1100); }
     if (here === LAST) castle.push(castle.shift());                  // the next one, so never the same twice in a row
     const [a, b] = here === LAST ? castle.at(-1) : squares[here]; sum = { a, b, result: a * b };
-    phase = 'ask'; typed = ''; helped = false; says = computer() ? 'Il computer sta pensando…' : here === LAST ? '🏰 Ultima domanda: quanto fa?' : 'Quanto fa?'; draw();
+    phase = 'ask'; typed = ''; helped = false; says = T(computer() ? 'ask.computer' : here === LAST ? 'ask.castle' : 'ask'); draw();
     if (computer()) later(think, 1300);
   }
 
@@ -90,11 +90,11 @@
   function think() {
     const right = Math.random() < CPU_RIGHT;
     phase = 'end';
-    if (right) { typed = String(sum.result); SFX.right(); says = 'Il computer ha risposto bene'; draw(); return goOn(1700); }
+    if (right) { typed = String(sum.result); SFX.right(); says = T('right.computer'); draw(); return goOn(1700); }
     // first a wrong number, one step away in one of the two tables, then the right result
     const { a, b } = sum, near = [a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b];
-    typed = String(near[Math.floor(Math.random() * near.length)]); SFX.almost(); says = 'Il computer ha sbagliato!'; draw();
-    later(() => { typed = String(sum.result); says = `Fa ${sum.result}. Il computer torna indietro!`; draw(); goBack(READ_MS); }, WRONG_MS);
+    typed = String(near[Math.floor(Math.random() * near.length)]); SFX.almost(); says = T('wrong.computer'); draw();
+    later(() => { typed = String(sum.result); says = T('back.computer', sum); draw(); goBack(READ_MS); }, WRONG_MS);
   }
   // after a right answer: at the castle it wins, everywhere else it is the turn of the other one
   const goOn = ms => later(() => at[turn] === LAST ? won() : next(1 - turn), ms);
@@ -108,18 +108,18 @@
     if (!typed) return;
     phase = 'end';
     if (Number(typed) !== sum.result) {
-      SFX.almost(); typed = String(sum.result); says = `Quasi! Fa ${sum.result}. Torna indietro!`; draw(); return goBack(READ_MS);
+      SFX.almost(); typed = String(sum.result); says = T('wrong', sum); draw(); return goBack(READ_MS);
     }
-    SFX.right(); says = `✅ Giusto! ${turn === 0 ? Player.cheer().great : 'Fantastico!'}`; draw(); goOn(1600);
+    SFX.right(); says = T('right', { cheer: turn === 0 ? Player.cheer().great : T('right.second') }); draw(); goOn(1600);
   }
   function hint() {
     if (phase !== 'ask' || computer() || helped || !hints[turn]) return;
-    hints[turn]--; helped = true; says = `💡 Fa ${sum.result}`; draw();
+    hints[turn]--; helped = true; says = T('hint.says', sum); draw();
   }
 
   function won() {
     const w = players[turn]; SFX.win();
-    el('win-icon').innerHTML = w.icon; el('win-hello').textContent = w === COMPUTER ? 'Che bella corsa!' : 'Complimenti!';
+    el('win-icon').innerHTML = w.icon; el('win-hello').textContent = T(w === COMPUTER ? 'won.computer' : 'won.player');
     el('win-name').textContent = w.label; el('win-name').style.color = w.colour; scene('win');
   }
 
@@ -138,7 +138,7 @@
       const card = el(`player-${i}`), mine = i === turn; card.classList.toggle('now', mine); card.style.setProperty('--c', p.colour);
       if (card.dataset.who !== p.label) { card.dataset.who = p.label; card.querySelector('.face').innerHTML = p.icon; card.querySelector('.name').textContent = p.label; }
       card.querySelector('.where').textContent = `📍 ${at[i] + 1}/${PLACES.length}`; card.querySelector('.hints').textContent = i === 1 && alone ? '' : `💡 ×${hints[i]}`;
-      card.querySelector('.turn').textContent = mine ? 'il tuo turno!' : '';
+      card.querySelector('.turn').textContent = mine ? T('your-turn') : '';
       el(`pawn-${i}`).style.transform = place(i);
     });
     const asking = phase === 'ask' || phase === 'end' && sum, me = players[turn];
@@ -146,12 +146,12 @@
     el('ring').setAttribute('visibility', asking ? 'visible' : 'hidden'); if (asking) { const [x, y] = PLACES[at[turn]]; el('ring').setAttribute('cx', x); el('ring').setAttribute('cy', y); }
 
     el('ask-part').hidden = !asking; el('roll-part').hidden = !!asking;
-    el('say').textContent = says || (computer() ? phase === 'roll' ? 'Il computer sta per lanciare…' : 'Tocca al computer' : phase === 'roll' ? `Tocca a ${me.label}!` : '');
+    el('say').textContent = says || (computer() ? T(phase === 'roll' ? 'roll.computer' : 'turn.computer') : phase === 'roll' ? T('turn', { name: me.label }) : '');
     if (asking) {
       el('times').textContent = `${sum.a} × ${sum.b} =`; el('answer').textContent = typed || '?';
       el('answer').className = phase === 'end' ? Number(typed) === sum.result ? 'right' : 'wrong' : typed ? '' : 'empty';
       el('keys').classList.toggle('off', computer() || phase === 'end'); el('hint').classList.toggle('off', computer() || phase === 'end');
-      el('hint').disabled = phase !== 'ask' || helped || !hints[turn]; el('hint').textContent = `💡 Aiuto (${hints[turn]} ${hints[turn] === 1 ? 'rimasto' : 'rimasti'})`;
+      el('hint').disabled = phase !== 'ask' || helped || !hints[turn]; el('hint').textContent = T('hint', { n: hints[turn] });
     } else {
       if (el('die').dataset.n !== String(die)) { el('die').dataset.n = die; el('die').innerHTML = Icons.die(die); }
       el('roll').disabled = phase !== 'roll'; el('roll').classList.toggle('off', computer());
@@ -176,7 +176,7 @@
   /* ════ BUTTONS AND KEYBOARD ════ */
   el('squares').innerHTML = Board.svg();
   el('keys').append(...['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓'].map(k => {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = k; b.dataset.k = k; b.setAttribute('aria-label', { '⌫': 'Cancella', '✓': 'Conferma' }[k] || k); b.addEventListener('click', () => press(k)); return b;
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = k; b.dataset.k = k; b.setAttribute('aria-label', { '⌫': T('delete'), '✓': T('confirm') }[k] || k); b.addEventListener('click', () => press(k)); return b;
   }));
   el('roll').addEventListener('click', () => { if (!computer()) roll(); }); el('hint').addEventListener('click', hint);
   el('one').addEventListener('click', () => start(true)); el('two').addEventListener('click', () => start(false));
@@ -192,5 +192,6 @@
     if (phase === 'ask') { if (key) press(key); } else if (go && !computer()) roll();
   });
   el('hello-fox').innerHTML = Icons.fox; el('hello-frog').innerHTML = Icons.frog; el('hello-die').innerHTML = Icons.die(5);
+  el('hint').textContent = T('hint', { n: HINTS });                 // hidden at first, but it already holds its place: nothing moves when the question comes
   scene('title');
 })();

@@ -7,29 +7,33 @@
 <title>Il Giro delle Tabelline</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="game.css?v=2.1.0">
+<script src="../../shared/lang.js?v=2.1.0"></script>
+<script src="../../lang/it/shared.js?v=2.1.0"></script>
+<script src="../../lang/it/times-tables.js?v=2.1.0"></script>
+<script src="../../shared/player.js?v=2.1.0"></script>
 </head>
 <body data-scene="title">
 
 <main id="title">
   <header>
-    <h1>Il Giro <small>delle</small> <span>Tabelline</span></h1>
+    <h1 data-t="tables.title"></h1>
     <div class="friends" aria-hidden="true"><i id="hello-fox"></i><i id="hello-die"></i><i id="hello-frog"></i></div>
   </header>
   <nav>
-    <button type="button" class="big green" id="one">Gioca in 1 <small>contro il computer</small></button>
-    <button type="button" class="big gold" id="two">Gioca in 2 <small>stesso schermo</small></button>
-    <a class="big sand" href="../../index.html">🏠 Sala giochi</a>
+    <button type="button" class="big green" id="one" data-t="tables.one"></button>
+    <button type="button" class="big gold" id="two" data-t="tables.two"></button>
+    <a class="big sand" href="../../index.html" data-t="tables.home"></a>
   </nav>
   <section>
-    <h2>Come si gioca</h2>
+    <h2 data-t="tables.rules"></h2>
     <ul>
-      <li><i>🎲</i>Lancia il dado e vai avanti sul percorso.</li>
-      <li><i>❓</i>Rispondi alla moltiplicazione.</li>
-      <li><i>✅</i>Se è giusto, resti sulla casella.</li>
-      <li><i>↩️</i>Se sbagli, torni alla casella di prima.</li>
-      <li><i><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#FADFA8" stroke="#D9A03F" stroke-width="3"/></svg></i>Casella dorata: avanti di 3 caselle!</li>
-      <li><i>💡</i>Hai 5 aiuti per tutta la partita.</li>
-      <li><i>🏰</i>Vince chi arriva per primo al castello e risponde bene.</li>
+      <li><i>🎲</i><span data-t="tables.rules.roll"></span></li>
+      <li><i>❓</i><span data-t="tables.rules.answer"></span></li>
+      <li><i>✅</i><span data-t="tables.rules.right"></span></li>
+      <li><i>↩️</i><span data-t="tables.rules.wrong"></span></li>
+      <li><i><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#FADFA8" stroke="#D9A03F" stroke-width="3"/></svg></i><span data-t="tables.rules.golden"></span></li>
+      <li><i>💡</i><span data-t="tables.rules.hints"></span></li>
+      <li><i>🏰</i><span data-t="tables.rules.castle"></span></li>
     </ul>
   </section>
   <p class="app-version">v2.1.0</p>
@@ -37,7 +41,7 @@
 
 <main id="game" hidden>
   <div id="board">
-    <svg id="drawing" viewBox="0 0 380 700" role="img" aria-label="Il percorso, dalla partenza al castello">
+    <svg id="drawing" viewBox="0 0 380 700" role="img" data-t-label="tables.board">
       <defs><clipPath id="frame"><rect x="8" y="8" width="364" height="684" rx="18"/></clipPath></defs>
       <g id="squares"></g>
       <circle id="ring" r="19" fill="none" stroke="#DC5F3A" stroke-width="3.5" visibility="hidden"/>
@@ -53,12 +57,12 @@
     <div id="parts">
       <div id="roll-part">
         <i id="die"></i>
-        <button type="button" class="big terra" id="roll">Lancia il dado!</button>
+        <button type="button" class="big terra" id="roll" data-t="tables.roll"></button>
       </div>
       <div id="ask-part" hidden>
         <p id="sum"><span id="times">2 × 2 =</span> <span id="answer">?</span></p>
         <div id="keys"></div>
-        <button type="button" class="big gold" id="hint">💡 Aiuto</button>
+        <button type="button" class="big gold" id="hint"></button>
       </div>
     </div>
   </div>
@@ -68,12 +72,12 @@
   <i id="win-icon"></i>
   <p id="win-hello"></p>
   <h2 id="win-name"></h2>
-  <p class="won">★ Ha vinto! ★</p>
-  <button type="button" class="big terra" id="again">Gioca ancora</button>
-  <button type="button" class="big sand" id="menu">Menu</button>
+  <p class="won" data-t="tables.won"></p>
+  <button type="button" class="big terra" id="again" data-t="tables.again"></button>
+  <button type="button" class="big sand" id="menu" data-t="tables.menu"></button>
 </main>
 
-<script src="../../shared/player.js?v=2.1.0"></script>
+<script>Lang.apply(); document.title = Lang.t('tables.tab');</script>
 <script src="board.js?v=2.1.0"></script>
 <script src="icons.js?v=2.1.0"></script>
 <script src="game.js?v=2.1.0"></script>
