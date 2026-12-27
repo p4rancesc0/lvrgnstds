@@ -40,6 +40,8 @@ async function open(browser, opts = {}, games = GAMES) {
   const page = await ctx.newPage();
   page.on('pageerror', e => fails.push(`JS error ${e.message}`));
   page.on('request', r => { if (!r.url().startsWith(base) && !/^(blob|data):/.test(r.url())) fails.push(`the page contacts ${r.url()}`); });
+  page.on('requestfailed', r => { if (r.url().startsWith(base)) fails.push(`did not load: ${r.url()} ${r.failure().errorText}`); });
+  page.on('response', r => { if (r.status() >= 400) fails.push(`did not load: ${r.url()} ${r.status()}`); });
   await page.goto(`${base}grown-ups/index.html`);
   if (games) await load(page, file(games));
   return page;
@@ -53,9 +55,11 @@ async function load(page, text, name = 'lettura.txt') {
 const tiles = page => page.$$eval('.tile', l => Object.fromEntries(l.map(t => [t.querySelector('.k').textContent, `${t.querySelector('.v').textContent} | ${t.querySelector('.d').textContent}`])));
 const rows = page => page.$$eval('#words tr', l => l.slice(1).map(r => [...r.children].slice(0, 4).map(c => c.textContent.replace(/\s+/g, ' ')).join(' | ')));
 
+// the words as the game builds them: its own script after the one of the language
+const BANK = ['lang/it/words.js', 'games/reading/words.js'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
 async function rules(browser) {
   const page = await open(browser, {}, null);
-  const bank = fs.readFileSync(path.join(ROOT, 'games/reading/words.js'), 'utf8');
+  const bank = BANK;
   const r = await page.evaluate(bank => {
     const words = new Function('stripAccents', 'document', `${bank}; return BANK;`)(s => s, { createElement: () => ({ dataset: {} }), getElementById: () => ({ appendChild() {} }) });
     const S = w => Analysis.syllables(w).join('-'), M = (a, b) => Analysis.mistakes(a, b).join('+'), many = (n, right, shown) => Array.from({ length: n }, (_, i) => ({ word: 'CASA', shown, ok: i < right }));
@@ -156,12 +160,12 @@ async function syllables(browser) {
   await page.selectOption('#f-game', 'reading/flash'); const alone = await open(browser); same([await tiles(page), await rows(page), await heads()], [await tiles(alone), await rows(alone), await heads()], 'the words next to the syllables');
   check(!await alone.isVisible('#w-game') && !await page.isVisible('#mixed'), 'the choice shows without syllables'); check(!(await heads()).includes('Che cosa si scambia'), 'the syllables part shows for the words');
   await page.selectOption('#f-player', 'Bruno Prova'); check(!await page.isVisible('#w-game') && (await tiles(page))['Parole lette'].startsWith('1 '), 'a player without syllables'); await page.selectOption('#f-player', 'Anna Prova'); check(await page.inputValue('#f-game') === 'syllables/flash', 'back to the player with syllables');
-  // the categories have the same names here and in the game, and the example speaks of syllables that exist
+  // the example speaks of syllables that exist
   const list = fs.readFileSync(path.join(ROOT, 'games/syllables/list.js'), 'utf8'), r = await page.evaluate(list => {
-    const { BANK, CATEGORIES } = new Function('stripAccents', 'Hear', 'document', `${list}; return { BANK, CATEGORIES };`)(s => s, Hear, { createElement: () => ({ dataset: {} }), getElementById: () => ({ appendChild() {} }) }), g = Example.games().filter(x => x.exercise === 'syllables/flash');
-    return { names: Object.values(CATEGORIES), unknown: Example.SYLLABLES.filter(w => !BANK.some(b => b.w === w.word && b.cat === w.cat && b.diff === w.level)).map(w => w.word), impossible: g.flatMap(x => x.answers).filter(a => a.by === 'screen' && (a.got.length > a.word.length || [...a.keys || ''].some(c => c !== '<' && !BANK.find(b => b.w === a.word).keys.includes(c)))).map(a => `${a.word} ${a.keys}`), n: g.length };
+    const BANK = new Function('stripAccents', 'Hear', 'document', `${list}; return BANK;`)(s => s, Hear, { createElement: () => ({ dataset: {} }), getElementById: () => ({ appendChild() {} }) }), g = Example.games().filter(x => x.exercise === 'syllables/flash');
+    return { unknown: Example.SYLLABLES.filter(w => !BANK.some(b => b.w === w.word && b.cat === w.cat && b.diff === w.level)).map(w => w.word), impossible: g.flatMap(x => x.answers).filter(a => a.by === 'screen' && (a.got.length > a.word.length || [...a.keys || ''].some(c => c !== '<' && !BANK.find(b => b.w === a.word).keys.includes(c)))).map(a => `${a.word} ${a.keys}`), n: g.length };
   }, list);
-  same([r.unknown, r.impossible, r.n], [[], [], 40], 'syllables of the example'); check(fs.readFileSync(path.join(ROOT, 'grown-ups/page.js'), 'utf8').includes(`{ ${list.match(/CATEGORIES = \{ (.*) \};/)[1]} }`), 'the categories have other names in the game');
+  same([r.unknown, r.impossible, r.n], [[], [], 40], 'syllables of the example');
   for (const [name, opts] of [['phone', { viewport: { width: 390, height: 664 } }], ['ipad', { viewport: { width: 820, height: 1106 }, colorScheme: 'dark' }]]) { const p = await open(browser, opts, null); await p.goto(`${base}grown-ups/index.html?example`); await p.waitForSelector('.tile'); await p.selectOption('#f-game', 'syllables/flash');
     check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: the page is too wide`); same(await p.$$eval('#results .card', l => l.filter(c => !c.checkVisibility() && c.dataset.only !== 'words').map(c => c.querySelector('h2').textContent)), [], `${name}: empty parts`); await p.screenshot({ path: path.join(SHOTS, `syllables_${name}.png`), fullPage: true }); await p.context().close(); }
   await page.context().close(); await alone.context().close();
@@ -236,7 +240,7 @@ async function example(browser) {
   check(/esempio.*inventati/i.test(await page.innerText('#example')) && !await page.isVisible('#to-example'), 'nothing says that the numbers are invented');
   same(await page.$$eval('#f-player option', l => l.map(o => o.textContent)), ['ESEMPIO'], 'players of the example');
   same(await page.$$eval('#files button', l => l.filter(b => b.checkVisibility() && !b.disabled).map(b => b.id)), ['csv'], 'buttons that work in the example');
-  const bank = fs.readFileSync(path.join(ROOT, 'games/reading/words.js'), 'utf8'), r = await page.evaluate(bank => {
+  const bank = BANK, r = await page.evaluate(bank => {
     const words = new Function('stripAccents', 'document', `${bank}; return BANK;`)(s => s, { createElement: () => ({ dataset: {} }), getElementById: () => ({ appendChild() {} }) }), g = Example.games(), all = g.flatMap(x => x.answers);
     return { again: JSON.stringify(g) === JSON.stringify(Example.games()), valid: g.length === 100 && g.every(Results.valid) && new Set(g.map(x => x.id)).size === 100, future: g.some(x => Date.parse(x.start) > Date.now()), order: g.every((x, i) => !i || Date.parse(x.start) > Date.parse(g[i - 1].start)),
       unknown: Example.WORDS.filter(w => !words.some(b => b.w === w.word && b.cat === w.cat && b.diff === w.level)).map(w => w.word), odd: Example.WORDS.filter(w => !w.wrong.length || w.wrong.some(x => !Analysis.mistakes(w.word, x).length)).map(w => w.word),

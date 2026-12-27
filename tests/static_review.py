@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Static review of the four reading-game themes.
 
-Usage:  python3 tests/static_review.py [themes_folder]   (default: games/reading)
+Usage:  python3 tests/static_review.py [themes_folder]   (default: games/reading; the words come from lang/it/words.js next to it)
 
 Prints: integrity (JS syntax, balanced CSS, duplicate ids), a matrix of key
 features, the feedback overlay background, the word bank table, likely
@@ -78,7 +78,8 @@ for s in SKINS:
 
 # ── 3. word bank ──────────────────────────────────────────────────────
 print("\n=== 3. WORD BANK ===")
-src = open(os.path.join(D, 'words.js'), encoding='utf-8').read()
+WORDS = os.path.join(D, '../../lang/it/words.js')
+src = open(WORDS, encoding='utf-8').read()
 bank = [(w, cat, lvl) for cat, body in re.findall(r"^  (\w+): \{\n(.*?)^  \},", src, re.S | re.M)
         for lvl, ws in re.findall(r"(\d): `([^`]*)`", body) for w in ws.split()]
 dups = [w for w, c in Counter(w for w, _, _ in bank).items() if c > 1]
