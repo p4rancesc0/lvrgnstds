@@ -89,6 +89,28 @@ const Analysis = (() => {
     return [...kinds];
   }
 
+  /* ════ SYLLABLES MIXED UP ════ (a.single: from the game with letters and syllables) */
+  // CHI is CH and I, CIA is CI and A: the beginning with its silent I, and the vowel
+  function pieces(s) { const m = /^([^AEIOU]*)(I?)([AEIOU])$/.exec(plain(s)); return m && { start: m[1] + m[2], vowel: m[3] }; }
+  // what took the place of what: CHI, CI gives CH and C. Null when the answer is not a syllable: a whole word from the microphone, or nothing
+  function swapped(word, got) {
+    const a = pieces(word), b = pieces(got || '');
+    if (!a || !b || plain(word) === plain(got)) return null;
+    if (a.start === b.start) return { from: a.vowel, to: b.vowel };
+    return a.vowel === b.vowel && a.start && b.start ? { from: a.start, to: b.start } : { from: plain(word), to: plain(got) };
+  }
+  // the most frequent first: [{ from, to, n, keyboard, mic, last, examples: [['CHI → CI', 3], …] }], and how many wrong answers are not in it
+  function mixed(answers) {
+    const map = new Map(); let others = 0;
+    for (const a of answers) {
+      if (a.ok) continue;
+      const s = swapped(a.word, a.got); if (!s) { others++; continue; }
+      const k = `${s.from} → ${s.to}`, m = map.get(k) || { ...s, n: 0, keyboard: 0, mic: 0, last: '', examples: new Map() }, e = `${plain(a.word)} → ${plain(a.got)}`;
+      m.n++; m[a.by === 'mic' ? 'mic' : 'keyboard']++; if (a.day > m.last) m.last = a.day; m.examples.set(e, (m.examples.get(e) || 0) + 1); map.set(k, m);
+    }
+    return { others, list: [...map.values()].map(m => ({ ...m, examples: [...m.examples].sort((x, y) => y[1] - x[1]) })).sort((x, y) => y.n - x.n || (x.from + x.to).localeCompare(y.from + y.to)) };
+  }
+
   /* ════ RIGHT ANSWERS AND THEIR UNCERTAINTY ════ */
   // Wilson interval: where the real percentage probably is (95%), also with few answers
   function range(right, n) {
@@ -163,9 +185,10 @@ const Analysis = (() => {
     if (a.by !== 'mic' || !a.ok || !Array.isArray(a.mic)) return false;
     const last = a.mic.filter(m => m && Array.isArray(m.guesses) && m.guesses.length).at(-1);
     if (!last) return false;
+    if (a.single) return Hear.place(a.word, last.guesses.map(String)) !== 1;       // for a syllable the sound counts: "c'è" is CE
     const first = plain(String(last.guesses[0])).replace(/[^A-Z\s]/g, ' ').trim().split(/\s+/), word = plain(a.word);
     return !first.includes(word) && first.join('') !== word;
   }
 
-  return { fair, PRACTICE, won, tries, unsure, plain, syllables, speed, KINDS, mistakes, range, bins, SPEEDS, GOAL, ENOUGH, reading, byMic, words };
+  return { fair, PRACTICE, won, tries, unsure, plain, syllables, speed, KINDS, mistakes, swapped, mixed, range, bins, SPEEDS, GOAL, ENOUGH, reading, byMic, words };
 })();
