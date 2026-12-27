@@ -2,6 +2,7 @@
 //
 // Usage: node tests/reading_review.js [output_folder]     default: tests/out
 //        BROWSER=webkit node tests/reading_review.js     the engine of every iPad browser (npx playwright install webkit)
+//        SITE_LANG=en node tests/reading_review.js       the checks of the layout and of the word lists in English
 //        PART=1/2 node tests/reading_review.js           half of the checks: run PART=2/2 at the same time to finish sooner
 //
 // The microphone is a fake that copies the iPadOS 27 bug (WebKit bug 321436): after the first session it hears
@@ -10,6 +11,7 @@
 // Exit code 1 if a check fails.
 
 const { chromium, webkit, devices } = require('playwright');
+const { speaking, LANG } = require('./site_language');
 const fs = require('fs'), path = require('path');
 const SHOTS = path.join(path.resolve(process.argv[2] || path.join(__dirname, 'out')), 'reading');
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -577,10 +579,10 @@ async function longWords(browser, t) {
 
 (async () => {
   const part = (process.env.PART || '1/1').split('/').map(Number);
-  const browser = process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
-  const jobs = [choice, micOnIpad, countdown, smooth, gameLayout, icons, endings, wordWon, recording].flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
-  jobs.push(...['boss', 'trance', 'turbo', 'arena', 'station', 'punk', 'dance', 'rain', 'waltz', 'disaster'].map(n => () => songs(browser, n)));
-  jobs.unshift(...THEMES.map(t => () => soundAfterMic(browser, t, 'interrupted')), ...['stuck', 'dead'].map(k => () => soundAfterMic(browser, 'original', k)));
+  const browser = speaking(process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch()));
+  const italian = LANG === 'it', jobs = (italian ? [choice, micOnIpad, countdown, smooth, gameLayout, icons, endings, wordWon, recording] : [gameLayout]).flatMap(f => THEMES.map(t => () => f(browser, t)));     // the slow ones first
+  if (italian) jobs.push(...['boss', 'trance', 'turbo', 'arena', 'station', 'punk', 'dance', 'rain', 'waltz', 'disaster'].map(n => () => songs(browser, n)));
+  if (italian) jobs.unshift(...THEMES.map(t => () => soundAfterMic(browser, t, 'interrupted')), ...['stuck', 'dead'].map(k => () => soundAfterMic(browser, 'original', k)));
   jobs.push(...THEMES.flatMap(t => [
     () => wordLists(browser, t), () => longWords(browser, t),
     ...Object.keys(VIEWS).map(v => () => settingsLayout(browser, t, v)),
@@ -591,9 +593,9 @@ async function longWords(browser, t) {
   const run = async (list, together) => Promise.all(Array.from({ length: together }, async () => { while (list.length) { const j = list.shift(); await j().catch(e => fails.push(String(e.stack).split('\n').filter(l => /Error|reading_review/.test(l)).slice(0, 2).join(' '))); } }));
   await run(mine, Math.ceil(14 / part[1]));
   // the time of the word can only be measured on a computer that is not too busy: these come last, one at a time
-  if (!process.env.ONLY) await run(THEMES.filter((_, i) => i % part[1] === part[0] - 1).map(t => () => exactTime(browser, t)), 1);
+  if (!process.env.ONLY && italian) await run(THEMES.filter((_, i) => i % part[1] === part[0] - 1).map(t => () => exactTime(browser, t)), 1);
   await browser.close();
-  console.log(`Reading game${part[1] > 1 ? ' part ' + part.join('/') : ''}: ${passed} checks passed, ${fails.length} failed.`);
+  console.log(`Reading game${italian ? '' : ' in ' + LANG}${part[1] > 1 ? ' part ' + part.join('/') : ''}: ${passed} checks passed, ${fails.length} failed.`);
   fails.forEach(f => console.log(' -', f));
   process.exit(fails.length ? 1 : 0);
 })();

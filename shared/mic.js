@@ -39,7 +39,7 @@
       if (!synth || !window.SpeechSynthesisUtterance) return ok();
       synth.cancel();                   // a phrase that never ended would block the queue
       const u = silentPhrase.keep = new SpeechSynthesisUtterance('a');   // keep a reference, or 'end' may never fire
-      u.lang = Lang.locale; u.volume = 0; u.rate = 2;
+      u.lang = Lang.speech; u.volume = 0; u.rate = 2;
       const timer = setTimeout(() => { synth.cancel(); ok(); }, 1200);
       u.onend = u.onerror = () => { clearTimeout(timer); ok(); };
       synth.speak(u);
@@ -88,7 +88,7 @@
     }
 
     const rec = me.rec = new API();
-    rec.lang = Lang.locale; rec.continuous = false; rec.interimResults = false; rec.maxAlternatives = 5;
+    rec.lang = Lang.speech; rec.continuous = false; rec.interimResults = false; rec.maxAlternatives = 5;
     lastEnded = new Promise(ok => {
       rec.onend = () => {
         if (open === rec) open = null;

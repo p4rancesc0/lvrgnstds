@@ -16,6 +16,7 @@
 // Those need a real iPad.
 
 const { chromium, devices } = require('playwright');
+const { speaking } = require('./site_language');
 const fs = require('fs'), path = require('path');
 
 const THEMES = path.resolve(process.argv[2] || path.join(__dirname, '../games/reading'));
@@ -31,8 +32,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const url = skin => 'file://' + path.join(THEMES, skin + '.html');
 
 async function launch(opts = {}) {
-  try { return await chromium.launch({ channel: 'chrome', ...opts }); }
-  catch { return await chromium.launch(opts); }   // Playwright's Chromium when Chrome is missing
+  try { return speaking(await chromium.launch({ channel: 'chrome', ...opts })); }
+  catch { return speaking(await chromium.launch(opts)); }   // Playwright's Chromium when Chrome is missing
 }
 
 const CONTRAST_FN = `

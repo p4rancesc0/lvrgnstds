@@ -5,7 +5,7 @@
   'use strict';
 
   // Prefixed: on GitHub Pages all sites of one account share localStorage
-  const KEY = 'lvrgnstds.player', CHEER_KEY = 'lvrgnstds.cheer';
+  const KEY = 'lvrgnstds.player', CHEER_KEY = Lang.id === 'it' ? 'lvrgnstds.cheer' : `lvrgnstds.cheer.${Lang.id}`;       // every language has its own cheers
   const MAX = 12;
 
   const CHEERS = Lang.get('cheers'), NEUTRAL = Object.keys(CHEERS)[0];       // see lang/<language>/shared.js

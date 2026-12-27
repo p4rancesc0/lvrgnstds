@@ -20,6 +20,7 @@ CHANGES = [   # (in the reading game, in the syllables game), each exactly once 
     ('lang/it/words.js', 'lang/it/syllables.js'),
     ('<script src="words.js', '<script src="hear.js?v=0"></script>\n<script src="list.js'),
 ]
+OTHERS = re.compile(r'<script src="[^"]*lang/(?!it/)[^"]*"></script>\n')      # the syllables exist only in Italian
 NATIVE = re.compile(r'\n *<div class="[^"]*im-pill active" data-im="native">.*</div>')
 MODULE = re.compile(r'((?:src|href)=")(?!hear\.js|list\.js)([\w-]+\.(?:js|css)\?)')
 
@@ -34,6 +35,7 @@ def make(world, version):
     html = (FROM / f'{world}.html').read_text(encoding='utf-8')
     for old, new in CHANGES:
         html = once(html, old, new, world)
+    html = OTHERS.sub('', html)
     html, n = NATIVE.subn('', html)                       # no keyboard of the device: it has too many letters
     if n != 1:
         sys.exit(f'{world}: the button for the keyboard of the device was found {n} times')

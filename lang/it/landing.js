@@ -1,5 +1,8 @@
 /* Italian: the landing page. */
 Lang.add('it', { texts: {
+  'landing.tab': 'Sala Giochi',                   // name of the browser tab, and of the icon on the home screen
+  'landing.language': 'Lingua',
+
   // what is your name?
   'landing.ask': 'CIAO!<br>COME TI CHIAMI?',
   'landing.cheer': 'Quando vinci, cosa vuoi sentire?',

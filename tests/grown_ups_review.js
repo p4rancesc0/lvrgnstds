@@ -4,6 +4,7 @@
 // Exit code 1 if a check fails. All the games in here are invented.
 
 const { chromium, webkit, devices } = require('playwright');
+const { speaking } = require('./site_language');
 const fs = require('fs'), http = require('http'), path = require('path');
 
 const ROOT = path.join(__dirname, '..');
@@ -283,7 +284,7 @@ async function family(browser) {
 
 (async () => {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok)); base = `http://127.0.0.1:${server.address().port}/`;
-  const browser = process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch();
+  const browser = speaking(process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch());
   const groups = [rules, numbers, files, merge, honest, example, syllables, layout, family].filter(f => !process.env.ONLY || process.env.ONLY.split(',').includes(f.name));
   await Promise.all(groups.map(f => f(browser).catch(e => fails.push(`${f.name}: ${String(e.stack).split('\n').slice(0, 6).join(' ')}`))));
   await browser.close(); server.close();

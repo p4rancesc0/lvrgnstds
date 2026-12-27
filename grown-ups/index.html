@@ -14,6 +14,11 @@
 <script src="../lang/it/syllables.js?v=1.6.1"></script>
 <script src="../lang/it/rules.js?v=1.6.1"></script>
 <script src="../lang/it/example.js?v=1.6.1"></script>
+<script src="../lang/en/shared.js?v=1.6.1"></script>
+<script src="../lang/en/grown-ups.js?v=1.6.1"></script>
+<script src="../lang/en/words.js?v=1.6.1"></script>
+<script src="../lang/en/rules.js?v=1.6.1"></script>
+<script src="../lang/en/example.js?v=1.6.1"></script>
 </head>
 <body>
 <header class="top">
@@ -34,6 +39,8 @@
 
   <p class="message" id="message" role="status" hidden></p>
 
+  <p class="message" id="elsewhere" hidden><span data-t="grown.elsewhere"></span> <span class="buttons" id="elsewhere-list"></span></p>
+
   <section class="card" id="empty" hidden>
     <h2 data-t="grown.empty"></h2>
     <p id="empty-why"></p>
@@ -49,7 +56,7 @@
       <button type="button" class="more" id="words-more" hidden></button>
     </section>
 
-    <section class="card" data-only="syllables" hidden>
+    <section class="card" data-lang="it" data-only="syllables" hidden>
       <h2 data-t="grown.mixed"></h2>
       <p class="hint" data-t="grown.mixed.hint"></p>
       <div class="scroll"><table id="mixed"></table></div>
@@ -105,7 +112,7 @@
       <h2 data-t="grown.notes"></h2>
       <ul class="notes">
         <li data-t="grown.notes.test"></li>
-        <li data-only="syllables" hidden data-t="grown.notes.sound"></li>
+        <li data-lang="it" data-only="syllables" hidden data-t="grown.notes.sound"></li>
         <li data-t="grown.notes.few"></li>
         <li data-t="grown.notes.sides"></li>
         <li data-t="grown.notes.unsure"></li>

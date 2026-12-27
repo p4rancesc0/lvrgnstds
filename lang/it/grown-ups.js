@@ -12,6 +12,8 @@ Lang.add('it', {
     'grown.example.back': 'Torna alle partite vere',
     'grown.example.closed': 'Questo è un esempio. Per unire un file tocca prima Torna alle partite vere.',
 
+    'grown.elsewhere': 'Ci sono partite anche in un’altra lingua:',
+
     // names used in more than one place
     'grown.words': 'Parole',
     'grown.syllables': 'Lettere e sillabe',

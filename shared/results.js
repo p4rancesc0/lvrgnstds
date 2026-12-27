@@ -7,6 +7,7 @@
      { v: 1,                                 version of this format
        id: 'mjm3k0x1-7f3a9c',                never the same for two games: importing a file twice counts nothing twice
        exercise: 'reading/flash',            which exercise. It decides what is inside "settings" and "answers"
+       lang: 'en',                           the language of the words. The first games do not have it: they are Italian
        app: '1.6.0', player: 'NAME',
        start: '2026-12-25T10:12:33.120+01:00', end: null or the same kind of date,
        device: { kind, browser, screen, frame },
@@ -73,7 +74,9 @@
 
   // a new game, not saved yet
   const create = (exercise, app, player, settings) =>
-    ({ v: V, id: newId(), exercise, app, player, start: now(), end: null, device: device(), settings, answers: [] });
+    ({ v: V, id: newId(), exercise, lang: Lang.id, app, player, start: now(), end: null, device: device(), settings, answers: [] });
+  // Two languages are never counted together. Games from before there were two do not say it: they are Italian
+  const language = g => typeof g.lang === 'string' ? g.lang : 'it';
 
   const isObject = x => !!x && typeof x === 'object' && !Array.isArray(x);
   const valid = g => isObject(g) && g.v === V && typeof g.id === 'string' && /^[\w-]{6,40}$/.test(g.id) && typeof g.exercise === 'string'
@@ -113,5 +116,5 @@
     return count;
   }
 
-  window.Results = { create, save, all, remove, toText, fromText, valid, now, key, person, join, separate, joinedTo };
+  window.Results = { create, language, save, all, remove, toText, fromText, valid, now, key, person, join, separate, joinedTo };
 })();

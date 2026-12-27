@@ -113,11 +113,11 @@ const Choose = (() => {
   // said, not understood, and then written with the keyboard: written well, but still to be won with the voice
   const both = a => a.by !== 'mic' && Array.isArray(a.mic) && a.mic.some(m => m && Array.isArray(m.guesses) && m.guesses.length) ? [{ word: a.word, ok: false, shown: a.shown, by: 'mic' }, a] : [a];
 
-  // everything this player ever answered in this browser, also what came from another device
+  // everything this player ever answered in this language in this browser, also what came from another device
   async function load() {
     try {
       const me = Results.person(Player.name());
-      answers = (await Results.all()).filter(g => g.exercise === GAME.exercise && Results.person(g.player) === me)
+      answers = (await Results.all()).filter(g => g.exercise === GAME.exercise && Results.language(g) === Lang.id && Results.person(g.player) === me)
         .flatMap(g => g.answers).filter(a => typeof a.word === 'string' && typeof a.ok === 'boolean' && a.shown > 0).flatMap(both);
     } catch { answers = []; }                                        // without memory the words are random, as in the first games
   }

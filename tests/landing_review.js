@@ -7,6 +7,7 @@
 // Exit code 1 if a check fails.
 
 const { chromium } = require('playwright');
+const { speaking } = require('./site_language');
 const fs = require('fs'), http = require('http'), path = require('path');
 
 const ROOT = path.join(__dirname, '..');
@@ -136,7 +137,7 @@ async function edgeCheck(browser) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
+  const browser = speaking(await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch()));
   await Promise.all([siteCheck(browser, '/'), siteCheck(browser, '/lvrgnstds/'), edgeCheck(browser)]);
   await browser.close();
   console.log(`Landing page and player name: ${passed} checks passed, ${fails.length} failed.`);

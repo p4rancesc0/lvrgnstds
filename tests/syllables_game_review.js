@@ -6,6 +6,7 @@
 // Exit code 1 if a check fails.
 
 const { chromium, webkit, devices } = require('playwright');
+const { speaking } = require('./site_language');
 const { spawnSync } = require('child_process'), fs = require('fs'), http = require('http'), path = require('path');
 const { FAKE_MIC } = require('./fake_mic');
 
@@ -123,7 +124,7 @@ async function layout(browser, t, v) {
 
 (async () => {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok)); base = `http://127.0.0.1:${server.address().port}/`;
-  const browser = process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch();
+  const browser = speaking(process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch());
   const part = (process.env.PART || '1/1').split('/').map(Number), mine = l => l.filter((_, i) => i % part[1] === part[0] - 1);
   const jobs = mine([...THEMES.flatMap(t => [['writing', () => writing(browser, t)], ['saying', () => saying(browser, t)]]), ['list', () => list(browser)], ['apart', () => apart(browser)], ...THEMES.flatMap(t => Object.keys(VIEWS).map(v => ['layout', () => layout(browser, t, v)]))]);
   await Promise.all(Array.from({ length: Math.ceil(6 / part[1]) }, async () => { while (jobs.length) { const [name, f] = jobs.shift(); await f().catch(e => fails.push(`${name}: ${String(e.stack).split('\n').slice(0, 6).join(' ')}`)); } }));

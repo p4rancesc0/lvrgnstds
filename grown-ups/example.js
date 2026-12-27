@@ -15,8 +15,8 @@ const Example = (() => {
   const FRAME = 1000 / 60;
 
   const games = () => [
-    ...make({ bank: WORDS, exercise: 'reading/flash', GAMES: 60, seed: 20, hand: 'keyboard', id: 'example-', hour: 17, levels: k => k < 8 ? [2] : [2, 3, 3], pieces: w => w.level === 3 ? 3 : 2 }),
-    ...make({ bank: SYLLABLES, exercise: 'syllables/flash', GAMES: 40, seed: 7, hand: 'screen', id: 'example-s', hour: 14, levels: k => k < 8 ? [1] : [2, 2, 3], pieces: () => 1 }),
+    ...make({ bank: WORDS, exercise: 'reading/flash', GAMES: 60, seed: 20, hand: 'keyboard', id: 'example-', hour: 17, levels: k => k < 8 ? [2] : [2, 3, 3], pieces: w => Lang.get('rules').syllables(w.word).length }),
+    ...!SYLLABLES.length ? [] : make({ bank: SYLLABLES, exercise: 'syllables/flash', GAMES: 40, seed: 7, hand: 'screen', id: 'example-s', hour: 14, levels: k => k < 8 ? [1] : [2, 2, 3], pieces: () => 1 }),
   ].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 
   // seed: the same "chance" every time

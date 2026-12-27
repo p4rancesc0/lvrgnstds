@@ -6,7 +6,7 @@
   // T: a text of lang/<language>/grown-ups.js. O: the same, or the one with ".syllables" at the end when the page shows the syllables
   const T = (key, values) => Lang.t(`grown.${key}`, values), O = (key, values) => T(single() && Lang.has(`grown.${key}.syllables`) ? `${key}.syllables` : key, values);
   // the two games this page knows. Their answers are never shown together
-  const READING = 'reading/flash', SYLLABLES = 'syllables/flash', { categories: CATEGORIES } = Lang.get('syllables');
+  const READING = 'reading/flash', SYLLABLES = 'syllables/flash', { categories: CATEGORIES } = Lang.get('syllables') || {};       // only Italian has the syllables
   const SIDES = [{ by: 'keyboard', name: T('keyboard') }, { by: 'mic', name: T('mic') }];
   const LEVELS = { 1: T('level.1'), 2: T('level.2'), 3: T('level.3') }, THEMES = { original: 'Cosmo', 'neon-arcade': 'Arcade', gameboy: 'Gameboy', snes: 'SNES' };
   const BY = ['keyboard', 'screen', 'mic'];
@@ -23,7 +23,7 @@
   const dayName = (d, long) => new Date(`${d}T12:00:00Z`).toLocaleDateString(Lang.locale, { timeZone: 'UTC', day: 'numeric', month: long ? 'long' : 'short', ...(long && { weekday: 'long', year: 'numeric' }) });
   const seconds = ms => Number.isFinite(ms) ? `${decimal(ms / 1000)} s` : '–';
 
-  let games = [], allWords = false, allMixed = false, allGames = false;
+  let archive = [], games = [], allWords = false, allMixed = false, allGames = false;
 
   function say(text, bad) { el('message').textContent = text; el('message').classList.toggle('bad', !!bad); el('message').hidden = !text; }
 
@@ -87,7 +87,18 @@
     places();
   }
 
-  async function load() { games = EXAMPLE ? Example.games() : await Results.all(); players(); draw(); }
+  // archive: every game in this browser. games: only those in the language of the page, the others are never mixed with them
+  async function load() {
+    archive = EXAMPLE ? Example.games() : await Results.all();
+    games = EXAMPLE ? archive : archive.filter(g => Results.language(g) === Lang.id);
+    elsewhere(); players(); draw();
+  }
+  // a way to the games in the other languages
+  function elsewhere() {
+    const count = l => archive.filter(g => Results.language(g) === l && known(g)).length, others = EXAMPLE ? [] : Lang.all().filter(([l]) => l !== Lang.id && count(l));
+    el('elsewhere').hidden = !others.length;
+    el('elsewhere-list').replaceChildren(...others.map(([l, name]) => { const b = html('button', '', `${name} (${count(l)})`); b.type = 'button'; b.lang = l; b.addEventListener('click', () => Lang.set(l)); return b; }));
+  }
 
   function draw() {
     const any = games.length > 0, { list, answers, sides } = any ? chosen() : { list: [], answers: [], sides: [] };
@@ -243,7 +254,8 @@
   const fileName = end => `${T('file')}-${label(player()).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || T('file.nobody')}-${Results.now().slice(0, 10)}.${end}`;
   // .txt and not .json: Android refuses to share a file with a name it does not know
   // joined names leave under one name: the other device needs no joining
-  const dataFile = () => new File([Results.toText(mine().map(g => ({ ...g, player: label(player()) })))], fileName('txt'), { type: 'text/plain' });
+  // the file holds the games in every language: it is also the copy that a grown-up keeps
+  const dataFile = () => new File([Results.toText(archive.filter(g => who(g) === player()).map(g => ({ ...g, player: label(player()) })))], fileName('txt'), { type: 'text/plain' });
   function download(file) {
     const a = html('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
@@ -296,7 +308,7 @@
     Results.join(k, player()); players(); draw(); say(T('same.joined', { other: name, name: me }));
   });
   el('words-more').addEventListener('click', () => { allWords = !allWords; draw(); });
-  el('mixed-more').addEventListener('click', () => { allMixed = !allMixed; draw(); });
+  if (el('mixed-more')) el('mixed-more').addEventListener('click', () => { allMixed = !allMixed; draw(); });
   el('games-more').addEventListener('click', () => { allGames = !allGames; draw(); });
 
   // a file dropped anywhere on the page

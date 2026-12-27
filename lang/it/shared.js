@@ -1,5 +1,6 @@
 /* Italian: what every page needs. */
 Lang.add('it', {
+  name: 'Italiano',
   locale: 'it-IT',
 
   // The player picks a cheer, never a gender. The first one suits everybody and is the default.

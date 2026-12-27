@@ -6,7 +6,7 @@ const Analysis = (() => {
   const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 
   /* ════ SYLLABLES ════ */
-  const { syllables, mistakes: RULES } = Lang.get('rules');             // in lang/<language>/rules.js
+  const { syllables, mistakes: RULES, sameSound = () => [] } = Lang.get('rules');             // in lang/<language>/rules.js
   // syllables for each second that the word was on the screen
   // One decimal: 0.5001 s and 0.4999 s are the same time, and must fall in the same group
   const speed = a => a.shown > 0 ? Math.round(syllables(a.word).length / a.shown * 1e4) / 10 : null;
@@ -150,8 +150,8 @@ const Analysis = (() => {
     const last = a.mic.filter(m => m && Array.isArray(m.guesses) && m.guesses.length).at(-1);
     if (!last) return false;
     if (a.single) return Hear.place(a.word, last.guesses.map(String)) !== 1;       // for a syllable the sound counts: "c'è" is CE
-    const first = plain(String(last.guesses[0])).replace(/[^A-Z\s]/g, ' ').trim().split(/\s+/), word = plain(a.word);
-    return !first.includes(word) && first.join('') !== word;
+    const first = plain(String(last.guesses[0])).replace(/[^A-Z\s]/g, ' ').trim().split(/\s+/);
+    return ![plain(a.word), ...sameSound(plain(a.word))].some(w => first.includes(w) || first.join('') === w);
   }
 
   return { fair, won, tries, unsure, plain, syllables, speed, KINDS, mistakes, swapped, mixed, range, bins, SPEEDS, GOAL, ENOUGH, reading, byMic, words };

@@ -16,8 +16,8 @@ const none = (list, msg) => check(!list.length, `${msg}: ${[...new Set(list)].jo
 
 // what these language files say, as the browser sees it
 function load(lang, files) {
-  const c = vm.createContext({ document: { createElement: () => ({}), head: { append() {} } }, addEventListener() {} });
-  vm.runInContext(read('shared/lang.js').replace(/^const Lang/m, 'globalThis.Lang').replace(/const id = '\w+'/, `const id = '${lang}'`), c);
+  const c = vm.createContext({ document: { createElement: () => ({}), head: { append() {} } }, addEventListener() {}, localStorage: { getItem: () => lang }, navigator: {} });
+  vm.runInContext(read('shared/lang.js').replace(/^const Lang/m, 'globalThis.Lang'), c);
   for (const f of files) vm.runInContext(read(f), c);
   return vm.runInContext('Lang', c);
 }
@@ -40,6 +40,10 @@ function asked(source, prefix) {
 }
 const PREFIX = { 'games/times-tables/game.js': 'tables.', 'grown-ups/page.js': 'grown.' };
 
+// texts that exist only in Italian: what the letters and syllables add, and their card on the landing page
+const shared = Object.keys(load('it', ['lang/it/reading.js', 'lang/it/grown-ups.js']).get('texts'));
+const ITALIAN = new Set([...Object.keys(load('it', ['lang/it/syllables.js']).get('texts')).filter(k => !shared.includes(k)), 'landing.syllables', 'landing.syllables.how']);
+
 const used = {}, everything = Object.fromEntries(LANGS.map(l => [l, {}]));
 for (const page of PAGES) {
   const html = read(page), src = scripts(page), files = src.filter(f => f.startsWith('lang/')), langs = ITALIAN_ONLY(page) ? ['it'] : LANGS;
@@ -47,14 +51,16 @@ for (const page of PAGES) {
   check(src[0] === 'shared/lang.js', `${page}: shared/lang.js must be the first script`);
   // the texts must be there before the page appears: right after the last element, before the other scripts
   check((html.match(/Lang\.apply\(\)/g) || []).length === 1 && html.indexOf('data-t', html.indexOf('Lang.apply()')) < 0, `${page}: Lang.apply() must come once, after all elements`);
-  same(langs.map(l => files.filter(f => f.startsWith(`lang/${l}/`)).map(f => path.basename(f)).filter(f => fs.existsSync(path.join(ROOT, 'lang', langs.at(-1), f)))), `${page}: the languages do not load the same files`);
+  same(langs.map(l => files.filter(f => f.startsWith(`lang/${l}/`)).map(f => path.basename(f)).filter(f => !page.startsWith('grown-ups') || !['words.js', 'syllables.js'].includes(f))), `${page}: the languages do not load the same files`);
   none(files.filter(f => !langs.includes(f.split('/')[1])), `${page}: files of a language that this page does not have`);
 
-  const own = src.filter(f => !f.startsWith('lang/')), html_keys = [...html.matchAll(/data-t(?:-label)?="([^"]+)"/g)].map(m => m[1]);
+  const own = src.filter(f => !f.startsWith('lang/'));
+  // a part with data-lang is only for that language: a <section> or an <li> without others inside
+  const html_keys = l => [...html.replace(/<(section|li)\b[^>]*data-lang="(\w+)"[\s\S]*?<\/\1>/g, (part, _, only) => only === l ? part : '').matchAll(/data-t(?:-label)?="([^"]+)"/g)].map(m => m[1]);
   const code = own.map(f => asked(read(f), PREFIX[f] ?? null)); code.push(asked([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n'), null));
-  const keys = [...html_keys, ...code.flatMap(c => c.keys)], starts = code.flatMap(c => c.starts).filter(s => s);
+  const asks = code.flatMap(c => c.keys), starts = code.flatMap(c => c.starts).filter(s => s);
   for (const l of langs) {
-    const L = load(l, files.filter(f => f.startsWith(`lang/${l}/`))), texts = L.get('texts'); Object.assign(everything[l], texts);
+    const L = load(l, files.filter(f => f.startsWith(`lang/${l}/`))), texts = L.get('texts'), keys = [...html_keys(l), ...asks.filter(k => l === 'it' || !ITALIAN.has(k))]; Object.assign(everything[l], texts);
     none(keys.filter(k => !L.has(k)), `${page}, ${l}: missing texts`);
     none(starts.filter(s => !Object.keys(texts).some(k => k.startsWith(s))), `${page}, ${l}: no text begins like this`);
     (used[l] ||= []).push(...keys, ...Object.keys(texts).filter(k => starts.some(s => k.startsWith(s))), ...keys.map(k => `${k}.syllables`));
@@ -82,13 +88,24 @@ for (const f of ['shared', 'games', 'grown-ups'].flatMap(walk).filter(f => f.end
 
 // the same texts in every language, with the same values and the same tags inside. Only the letters and syllables are Italian
 if (LANGS.length > 1) {
-  const only = new Set(Object.keys(load('it', ['lang/it/syllables.js']).get('texts'))), base = load('it', walk('lang/it').filter(f => !f.endsWith('syllables.js'))).get('texts');
+  const base = load('it', walk('lang/it').filter(f => !f.endsWith('syllables.js'))).get('texts');
   const holes = s => [...new Set([...s.matchAll(/\{(\w+)|<(\w+)/g)].map(m => m[1] || `<${m[2]}>`))].sort().join();
   for (const l of LANGS.filter(l => l !== 'it')) {
     const t = load(l, walk(`lang/${l}`)).get('texts');
-    none(Object.keys(base).filter(k => !(k in t)), `${l}: texts that exist only in Italian`); none(Object.keys(t).filter(k => !(k in base)), `${l}: texts that do not exist in Italian`);
+    none(Object.keys(base).filter(k => !(k in t) && !ITALIAN.has(k)), `${l}: texts that exist only in Italian`); none(Object.keys(t).filter(k => !(k in base)), `${l}: texts that do not exist in Italian`);
     none(Object.keys(t).filter(k => k in base && holes(t[k]) !== holes(base[k])), `${l}: other values or tags than in Italian`);
   }
+}
+// the English words: the levels as they are described in lang/en/words.js, and the words that sound the same
+{
+  const L = load('en', ['lang/en/words.js', 'lang/en/rules.js']), words = Object.values(L.get('words')).flatMap(c => Object.entries(c)).flatMap(([level, list]) => list.trim().split(/\s+/).map(w => ({ w, plain: w.replaceAll('-', ''), level: +level })));
+  const { syllables, sameSound } = L.get('rules'), names = l => l.map(x => x.w), plain = new Set(words.map(x => x.plain));
+  none(names(words.filter(x => !/^[A-Z]{2,10}$/.test(x.plain) || !/^[A-Z]+(-[A-Z]+)*$/.test(x.w))), 'en: words with other signs, or too long');
+  none(words.map(x => x.plain).filter((w, i, all) => all.indexOf(w) !== i), 'en: words that are there twice');
+  none(names(words.filter(({ w, plain, level }) => (level === 1) !== (plain.length === 3) || level === 2 && w.includes('-'))), 'en: words on the wrong level');
+  none(names(words.filter(x => syllables(x.plain).join('-') !== x.w)), 'en: words with other syllables');
+  none(words.filter(x => sameSound(x.plain).some(s => !/^[A-Z]+$/.test(s) || s === x.plain)).map(x => x.w), 'en: wrong entries in the words that sound the same');
+  none([...read('lang/en/rules.js').match(/TWINS = `([^`]*)`/)[1].matchAll(/(?:^|[|\n]) *([A-Z]+)/g)].map(m => m[1]).filter(w => !plain.has(w)), 'en: words that sound the same as a word that is not in the list');
 }
 console.log(`Languages (${LANGS.join(', ')}): ${passed} checks passed, ${fails.length} failed.`);
 fails.forEach(f => console.log(' -', f.slice(0, 900)));

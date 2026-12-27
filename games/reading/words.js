@@ -1,10 +1,11 @@
-/* The word bank of the reading game, shared by the four themes. The words themselves are in lang/<language>/words.js. */
+/* The word bank of the reading game, shared by the four themes. The words themselves are in lang/<language>/words.js.
+   Some languages write them with hyphens between the syllables (RAB-BIT): the player never sees those. */
 'use strict';
 
-const WORDS = Lang.get('words');
+const WORDS = Lang.get('words'), { sameSound = () => [] } = Lang.get('rules');
 
 const BANK = Object.entries(WORDS).flatMap(([cat, levels]) =>
-  Object.entries(levels).flatMap(([diff, list]) => list.split(/\s+/).map(w => ({ w, cat, diff: Number(diff) }))));
+  Object.entries(levels).flatMap(([diff, list]) => list.split(/\s+/).map(w => ({ w: w.replaceAll('-', ''), cat, diff: Number(diff) }))));
 
 // The category is on the screen while the player answers: it must not give the word away (CASA in the category CASA)
 function categoryLabel({ w, cat }){
@@ -21,10 +22,10 @@ const GAME = {
   keys: () => ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'],
   heard(word, guesses){
     const words = text => stripAccents(text.toUpperCase()).replace(/[^A-Z\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
-    const target = stripAccents(word.toUpperCase()), lists = guesses.map(words).filter(ws => ws.length);
+    const target = stripAccents(word.toUpperCase()), fits = [target, ...sameSound(target)], lists = guesses.map(words).filter(ws => ws.length);
     if(!lists.length) return null;
     // the recognizer offers several guesses: if any of them is the target word, that's what the player said
-    const hit = lists.some(ws => ws.includes(target) || ws.join('') === target);
+    const hit = lists.some(ws => ws.some(w => fits.includes(w)) || fits.includes(ws.join('')));
     return { hit, text: hit ? target : lists[0].reduce((a, b) => b.length > a.length ? b : a) };
   },
 };

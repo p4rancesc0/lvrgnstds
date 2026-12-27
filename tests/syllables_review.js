@@ -4,6 +4,7 @@
 // Exit code 1 if a check fails. A fake microphone listens: only a real iPad shows what is really understood.
 
 const { chromium, webkit, devices } = require('playwright');
+const { speaking } = require('./site_language');
 const fs = require('fs'), http = require('http'), path = require('path');
 const { FAKE_MIC } = require('./fake_mic');
 
@@ -130,7 +131,7 @@ async function layout(browser) {
 
 (async () => {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok)); base = `http://127.0.0.1:${server.address().port}/`;
-  const browser = process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch();
+  const browser = speaking(process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch());
   await Promise.all([sounds, way, closed, pace, silence, layout].map(f => f(browser).catch(e => fails.push(`${f.name}: ${String(e.stack).split('\n').slice(0, 5).join(' ')}`))));
   await browser.close(); server.close();
   console.log(`Letters and syllables: ${passed} checks passed, ${fails.length} failed.`);
