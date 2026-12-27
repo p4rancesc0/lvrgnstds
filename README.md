@@ -18,7 +18,7 @@ They are stored only in the browser (`shared/player.js`). There are no accounts 
 
 ## The page for grown-ups
 
-`grown-ups/` shows how the reading goes: the words that go wrong most often and what was written instead, the kinds of mistakes,
+`grown-ups/` shows how the reading game and the syllables go, one at a time: the words that go wrong most often and what was written instead, the kinds of mistakes, which syllables are mixed up,
 keyboard and microphone apart, right answers by exposure time and by syllables per second. It opens from the landing page with a press of 3 seconds.
 
 - The reading game shows a word for exactly the chosen time and measures it (`games/reading/flash.js`). Every answer is written to a database inside the browser (`shared/results.js`).
