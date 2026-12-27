@@ -5,7 +5,7 @@
   const { html, percent } = Charts, el = id => document.getElementById(id);
   const READING = 'reading/flash';                                  // the only exercise this page knows today
   const SIDES = [{ by: 'keyboard', name: 'Tastiera' }, { by: 'mic', name: 'Microfono' }];
-  const LEVELS = { 1: 'Facile', 2: 'Medio', 3: 'Difficile' }, THEMES = { original: 'Spazio', 'neon-arcade': 'Neon', gameboy: 'Tascabile', snes: 'Caramelle' };
+  const LEVELS = { 1: 'Facile', 2: 'Medio', 3: 'Difficile' }, THEMES = { original: 'Cosmo', 'neon-arcade': 'Arcade', gameboy: 'Gameboy', snes: 'SNES' };
   const BY = { keyboard: 'tastiera', screen: 'tastiera disegnata', mic: 'microfono' };
   const TIMES = [0, .15, .25, .35, .45, .55, .75, 1.05, 1.55, 2.05, 3.05, Infinity], TIME_NAMES = ['0–0,1', '0,2', '0,3', '0,4', '0,5', '0,6–0,7', '0,8–1', '1,1–1,5', '1,6–2', '2,1–3', '3+'];
   const SPEED_NAMES = ['0–1', '1–2', '2–3', '3–4', '4–5', '5–6', '6–8', '8–10', '10–15', '15–20', '20+'];
