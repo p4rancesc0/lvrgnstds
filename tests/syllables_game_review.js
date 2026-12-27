@@ -2,11 +2,12 @@
 // The rest is the code of the reading game, which has its own checks in reading_review.js.
 //
 // Usage: node tests/syllables_game_review.js [output_folder]     BROWSER=webkit uses the engine of the iPad
+//        SITE_LANG=en node tests/syllables_game_review.js       only the layouts, in English (the rest is in english_review.js)
 //        PART=1/2 node tests/syllables_game_review.js           half of the checks: run PART=2/2 at the same time to finish sooner
 // Exit code 1 if a check fails.
 
 const { chromium, webkit, devices } = require('playwright');
-const { speaking } = require('./site_language');
+const { speaking, LANG } = require('./site_language');
 const { spawnSync } = require('child_process'), fs = require('fs'), http = require('http'), path = require('path');
 const { FAKE_MIC } = require('./fake_mic');
 
@@ -115,7 +116,7 @@ async function layout(browser, t, v) {
   const cut = await page.evaluate(() => [...document.querySelectorAll('#screen-settings :is(.diff-pill,.cat-pill,.set-lbl)')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)); same(cut, [], `${t} ${v}: texts that do not fit`);
   const box = await page.evaluate(() => { const b = document.querySelector('.settings-inner'); return b.scrollHeight - b.clientHeight; }); check(await wide() <= 0 && (v === 'phone' || box <= 1), `${t} ${v}: the settings scroll (${box})`);
   await page.screenshot({ path: path.join(SHOTS, `${t}_${v}_settings.png`) });
-  await start(page, ['STRA', 'SCHI']); await page.waitForTimeout(400);
+  await start(page, LANG === 'en' ? ['STRETCH', 'THICK'] : ['STRA', 'SCHI']); await page.waitForTimeout(400);
   const r = await page.evaluate(() => { const at = s => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect()), k = at('.kb-key'), all = [...k, ...at('.l-box'), ...at('#btn-confirm'), ...at('#btn-back'), ...at('.hud-cat')];
     return { rows: new Set(k.map(b => Math.round(b.top))).size, w: Math.min(...k.map(b => b.width)), h: Math.min(...k.map(b => b.height)), gap: Math.min(...k.slice(1).map((b, i) => b.left - k[i].right)), out: all.filter(b => b.left < 0 || b.right > innerWidth || b.top < 0 || b.bottom > innerHeight).length, clear: at('#btn-confirm')[0].top - k[0].bottom, boxes: k[0].top - at('.l-box')[0].bottom }; });
   check(r.rows === 1 && r.w >= 46 && r.h >= 60 && r.gap >= 5 && r.out === 0 && r.clear >= 6 && r.boxes >= 6 && await wide() <= 0, `${t} ${v}: the mini keyboard ${JSON.stringify(r)}`);
@@ -126,12 +127,12 @@ async function layout(browser, t, v) {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok)); base = `http://127.0.0.1:${server.address().port}/`;
   const browser = speaking(process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch());
   const part = (process.env.PART || '1/1').split('/').map(Number), mine = l => l.filter((_, i) => i % part[1] === part[0] - 1);
-  const jobs = mine([...THEMES.flatMap(t => [['writing', () => writing(browser, t)], ['saying', () => saying(browser, t)]]), ['list', () => list(browser)], ['apart', () => apart(browser)], ...THEMES.flatMap(t => Object.keys(VIEWS).map(v => ['layout', () => layout(browser, t, v)]))]);
+  const jobs = mine([...LANG === 'en' ? [] : [...THEMES.flatMap(t => [['writing', () => writing(browser, t)], ['saying', () => saying(browser, t)]]), ['list', () => list(browser)], ['apart', () => apart(browser)]], ...THEMES.flatMap(t => Object.keys(VIEWS).map(v => ['layout', () => layout(browser, t, v)]))]);
   await Promise.all(Array.from({ length: Math.ceil(6 / part[1]) }, async () => { while (jobs.length) { const [name, f] = jobs.shift(); await f().catch(e => fails.push(`${name}: ${String(e.stack).split('\n').slice(0, 6).join(' ')}`)); } }));
   // the time can only be measured on a computer that is not too busy: last, one at a time
-  for (const t of mine(THEMES)) await exactTime(browser, t).catch(e => fails.push(`time: ${e.message}`));
+  for (const t of LANG === 'en' ? [] : mine(THEMES)) await exactTime(browser, t).catch(e => fails.push(`time: ${e.message}`));
   await browser.close(); server.close();
-  console.log(`Game with letters and syllables${part[1] > 1 ? ' part ' + part.join('/') : ''}: ${passed} checks passed, ${fails.length} failed.`);
+  console.log(`Game with letters and syllables${LANG === 'en' ? ' in en' : ''}${part[1] > 1 ? ' part ' + part.join('/') : ''}: ${passed} checks passed, ${fails.length} failed.`);
   fails.forEach(f => console.log(' -', f.slice(0, 700)));
   process.exit(fails.length ? 1 : 0);
 })();

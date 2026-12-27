@@ -52,7 +52,7 @@ async function sounds(browser) {
   }));
   same(r, { yes: [], no: [], second: 2, none: 0 }, 'the same sound');
   // every syllable of the test can be told apart from all the others of its group
-  const lists = [...fs.readFileSync(path.join(ROOT, 'games/syllables/mic-test.js'), 'utf8').matchAll(/list: '([^']+)'/g)].map(m => m[1].split(' '));
+  const lists = [...fs.readFileSync(path.join(ROOT, 'lang/it/mic-test.js'), 'utf8').matchAll(/list: '([^']+)'/g)].map(m => m[1].split(' '));
   same(await page.evaluate(l => l.flat().filter((s, i, all) => all.findIndex(x => Hear.sound(x) === Hear.sound(s)) !== i), lists), [], 'syllables with the same sound');
   check(lists.length === 5 && lists[0].join('') === 'AEIOU', `groups: ${lists.map(l => l.length)}`);
   await page.context().close();
@@ -77,7 +77,7 @@ async function way(browser) {
   await page.evaluate(() => { window.sent = []; navigator.canShare = () => true; navigator.share = async d => { sent.push([d.files[0].name, await d.files[0].text()]); }; }); await page.click('#send'); await page.waitForFunction(() => sent.length);
   const [name, text] = await page.evaluate(() => sent[0]);
   check(name === 'prova-microfono.txt' && /^Prova del microfono v\d/.test(text) && text.includes('VOCALI, chi gioca: capite 2 su 4\nA: ha / a [sì]\nE: i [no]\nI: non ha sentito, poi non ha sentito [no]\nO: – [saltata]\nU: ho / hu [sì, 2ª proposta]'), `sent: ${text}`);
-  check(/DETTAGLI TECNICI[^]*\nA: [^\n]*tap 0, audiostart#1 \d+, speechstart#1 \d+, result#1 \d+/.test(text) && /\nI \(2\): [^\n]*phrase-end -?\d+,[^\n]*error#4 no-speech \d+/.test(text), `times in the text: ${text.split('DETTAGLI')[1]}`);
+  check(/DETTAGLI TECNICI[^]*\nA: [^\n]*tap 0,(?: phrase-end \d+,)? audiostart#1 \d+, speechstart#1 \d+, result#1 \d+/.test(text) && /\nI \(2\): [^\n]*phrase-end -?\d+,[^\n]*error#4 no-speech \d+/.test(text), `times in the text: ${text.split('DETTAGLI')[1]}`);
   await page.evaluate(() => { navigator.canShare = () => false; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.copied = t; } } }); }); await page.click('#send'); await page.waitForFunction(() => window.copied); check((await page.evaluate(() => copied)).includes('A: ha / a [sì]'), 'the copied text');
   page.once('dialog', d => d.accept()); await page.click('#clear'); check(await page.isVisible('#start') && !await page.isVisible('#see'), 'the answers are still there');
   const m = await page.evaluate(() => ({ loud: fakeMic.loud, cuts: fakeMic.cuts })); same(m, { loud: 0, cuts: 0 }, 'the device talks, or a session was cut');

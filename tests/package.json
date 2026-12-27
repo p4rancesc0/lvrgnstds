@@ -13,7 +13,7 @@
     "test:grown-ups": "node grown_ups_review.js",
     "test:syllables": "node syllables_review.js && node syllables_game_review.js",
     "test:times-tables": "node times_tables_review.js",
-    "test:english": "node english_review.js && SITE_LANG=en node reading_review.js",
+    "test:english": "node english_review.js && SITE_LANG=en node reading_review.js && SITE_LANG=en node syllables_game_review.js",
     "test": "npm run test:versions && npm run test:static && npm run test:lang && npm run test:landing && npm run test:reading && npm run test:grown-ups && npm run test:syllables && npm run test:times-tables && npm run test:english && npm run test:live"
   },
   "devDependencies": {
