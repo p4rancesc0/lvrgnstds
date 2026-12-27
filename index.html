@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="Sala Giochi">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#06071a">
-<meta name="description" content="Giochi per allenare lettura e tabelline.">
+<meta name="description" content="Giochi per allenare lettura, sillabe e tabelline.">
 <title>Sala Giochi</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕹️</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
-<script src="shared/player.js?v=1.2.1"></script>
+<script src="shared/player.js?v=1.3.0"></script>
 <style>
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 [hidden] { display:none !important; }
@@ -93,6 +93,8 @@ header p { margin-top:8px; font-size:20px; color:var(--soft); }
 .art-read span { width:48px; height:56px; display:grid; place-items:center; font-size:28px; font-weight:900; border:3px solid var(--gold); border-radius:6px; background:var(--panel); }
 .art-read span:last-child { border-color:var(--teal); animation:blink 1.2s step-end infinite; }
 @keyframes blink { 50% { border-color:transparent; } }
+.art-syll span { width:52px; height:52px; display:grid; place-items:center; font-size:28px; font-weight:900; color:#06221f; background:var(--teal); border-radius:10px; box-shadow:0 5px 0 #24857e; }
+.art-syll { background:#0f3a4a; }
 .art-dice { background:#dcebce; font-size:54px; gap:14px; }
 
 .pick { font-size:16px; color:var(--soft); }
@@ -113,6 +115,8 @@ header p { margin-top:8px; font-size:20px; color:var(--soft); }
 .grown.held::before { transform:scaleX(1); transition:transform 3s linear; }
 .rename { display:block; margin:28px auto 0; min-height:48px; padding:10px 20px; font:inherit; font-size:16px; color:var(--soft); background:none; border:2px solid var(--line); border-radius:24px; cursor:pointer; }
 
+/* the third game goes below the other two, as wide as both */
+@media (min-width:701px) { .wide { grid-column:1 / -1; } }
 @media (max-width:700px) { .games { grid-template-columns:1fr; } }
 @media (prefers-reduced-motion:reduce) { * { animation:none !important; } }
 </style>
@@ -155,6 +159,19 @@ header p { margin-top:8px; font-size:20px; color:var(--soft); }
       </section>
 
       <section class="game">
+        <div class="art art-syll" aria-hidden="true"><span>C</span><span>G</span><span>H</span><span>I</span></div>
+        <h2>LETTERE E SILLABE</h2>
+        <p>CHI o CI? Guarda bene: sparisce! Poi la dici o la scrivi tu.</p>
+        <p class="pick">Scegli il tuo mondo:</p>
+        <div class="themes">
+          <a class="t-space" href="games/syllables/original.html">COSMO</a>
+          <a class="t-neon"  href="games/syllables/neon-arcade.html">ARCADE</a>
+          <a class="t-lcd"   href="games/syllables/gameboy.html">GAMEBOY</a>
+          <a class="t-candy" href="games/syllables/snes.html">SNES</a>
+        </div>
+      </section>
+
+      <section class="game wide">
         <div class="art art-dice" aria-hidden="true"><span>🦊</span><span>🎲</span><span>🏰</span></div>
         <h2>IL GIRO DELLE TABELLINE</h2>
         <p>Tira il dado, rispondi e corri fino al castello. Si gioca in 1 o in 2.</p>
@@ -166,7 +183,7 @@ header p { margin-top:8px; font-size:20px; color:var(--soft); }
     <button class="grown" id="grown" type="button">Per i grandi</button>
   </div>
 
-  <p class="app-version">v1.2.1</p>
+  <p class="app-version">v1.3.0</p>
 
 </main>
 <script>
