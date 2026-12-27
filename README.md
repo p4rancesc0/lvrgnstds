@@ -11,7 +11,7 @@ The games are in Italian. They target iPad, Android Chrome and Windows Chrome.
 |---|---|---|
 | Reading (4 visual themes) | `games/reading/` | A word appears, disappears, and the player writes or says it |
 | Letters and syllables | `games/syllables/` | Vowels and syllables that look or sound alike (CHI, CI, GHI, GI). They flash and disappear, then the player says them or writes them with a mini keyboard of six letters. Same four worlds and same code as the reading game: `tools/syllable_pages.py` makes the pages. `mic-test.html` shows what the microphone of a device understands |
-| Il Giro delle Tabelline | `games/times-tables/` | Times tables on a dice-and-castle board, 1 or 2 players. A mistake never sends a player back |
+| Il Giro delle Tabelline | `games/times-tables/` | Times tables on a dice-and-castle board, 1 or 2 players |
 
 The landing page asks for the player's name and favourite cheer, and the games use both.
 They are stored only in the browser (`shared/player.js`). There are no accounts and no tracking.

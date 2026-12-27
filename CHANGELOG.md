@@ -2,6 +2,10 @@
 
 Each part has its own version. The git tag is `<part>-v<version>`.
 
+## times-tables 2.0.1 (2026-12-27)
+- The rule after a mistake is the old one again, the same for the player and the computer: back to the square before. The right result is shown for 3 seconds first.
+- Fixed: a wrong answer after a golden square goes back to the golden square, not somewhere else.
+
 ## times-tables 2.0.0 (2026-12-27)
 - Works without internet once the page is open, and starts at once: no libraries and no font from other sites any more.
 - After a mistake nobody goes back. The right result is shown, the player writes it and stays on the square. Only the computer still goes back.
