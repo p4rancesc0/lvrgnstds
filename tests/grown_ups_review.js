@@ -1,6 +1,6 @@
 // Checks the page for grown-ups: syllables and mistakes, numbers, charts, files, and that nobody opens it by accident.
 //
-// Usage: node tests/grown_ups_review.js [output_folder]     BROWSER=webkit uses the engine of the iPad
+// Usage: node tests/grown_ups_review.js [output_folder]     BROWSER=webkit uses the engine of the iPad, ONLY=example,files runs some groups
 // Exit code 1 if a check fails. All the games in here are invented.
 
 const { chromium, webkit, devices } = require('playwright');
@@ -179,8 +179,8 @@ async function honest(browser) {
 async function layout(browser) {
   const words = 'SOLE LUNA CASA PANE CANE TOPO NAVE MELA GATTO PESCE CHIAVE FOGLIA FARFALLA CASTELLO MONTAGNA CONCHIGLIA'.split(' ');
   const many = Array.from({ length: 26 }, (_, k) => game(Array.from({ length: 10 }, (_, i) => { const w = words[(k * 7 + i * 3) % words.length]; return answer(w, (k + i) % 4 ? w : w.slice(0, -1) + 'X', k % 3 ? 'keyboard' : 'mic', [100, 200, 300, 500, 700, 1000, 1500, 2000, 4000][(k + i) % 9]); }), { days: k, player: k === 25 ? 'Nina' : 'Anna Prova', ...(k % 2 && { device: { kind: 'Windows', browser: 'Chrome', screen: '2560x1440' } }) }));
-  await Promise.all([['ipad', { ...devices['iPad Pro 11'] }], ['ipad_dark', { ...devices['iPad Pro 11 landscape'], colorScheme: 'dark' }], ['phone', { ...devices['Pixel 7'] }], ['desktop', { viewport: { width: 1600, height: 900 } }]].map(async ([n, opts]) => {
-    delete opts.defaultBrowserType; const page = await open(browser, opts, many); await page.locator('.game summary').first().click(); await page.waitForTimeout(200);
+  await Promise.all([['ipad', { ...devices['iPad Pro 11'] }], ['ipad_dark', { ...devices['iPad Pro 11 landscape'], colorScheme: 'dark' }], ['phone', { ...devices['Pixel 7'] }], ['desktop', { viewport: { width: 1600, height: 900 } }], ['example', { ...devices['iPad Mini'] }], ['example_phone', { ...devices['Pixel 7'], colorScheme: 'dark' }]].map(async ([n, opts]) => {
+    delete opts.defaultBrowserType; const page = await open(browser, opts, n.startsWith('example') ? null : many); if (n.startsWith('example')) { await page.click('#to-example'); await page.waitForSelector('.tile'); } await page.locator('.game summary').first().click(); await page.waitForTimeout(200);
     const r = await page.evaluate(() => {
       const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
       const back = e => { for (; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!/, 0\)$|transparent/.test(c)) return c; } return 'rgb(255,255,255)'; };
@@ -194,6 +194,33 @@ async function layout(browser) {
     await page.screenshot({ path: path.join(SHOTS, `${n}.png`), fullPage: true });
     await page.context().close();
   }));
+}
+
+// "?example": invented games on the screen, the real ones untouched
+async function example(browser) {
+  const page = await open(browser), stored = () => page.evaluate(() => new Promise(ok => { const r = indexedDB.open('lvrgnstds', 1); r.onsuccess = () => { const q = r.result.transaction('games').objectStore('games').getAll(); q.onsuccess = () => { r.result.close(); ok(JSON.stringify(q.result)); }; }; }));
+  const before = await stored(), real = await tiles(page); check(!await page.isVisible('#example'), 'the real page says that it is an example');
+  await page.click('#to-example'); await page.waitForURL(/\?example$/); await page.waitForSelector('.tile');
+  check(/esempio.*inventati/i.test(await page.innerText('#example')) && !await page.isVisible('#to-example'), 'nothing says that the numbers are invented');
+  same(await page.$$eval('#f-player option', l => l.map(o => o.textContent)), ['ESEMPIO'], 'players of the example');
+  same(await page.$$eval('#files button', l => l.filter(b => b.checkVisibility() && !b.disabled).map(b => b.id)), ['csv'], 'buttons that work in the example');
+  const bank = fs.readFileSync(path.join(ROOT, 'games/reading/words.js'), 'utf8'), r = await page.evaluate(bank => {
+    const words = new Function('stripAccents', 'document', `${bank}; return BANK;`)(s => s, { createElement: () => ({ dataset: {} }), getElementById: () => ({ appendChild() {} }) }), g = Example.games(), all = g.flatMap(x => x.answers);
+    return { again: JSON.stringify(g) === JSON.stringify(Example.games()), valid: g.length === 60 && g.every(Results.valid) && new Set(g.map(x => x.id)).size === 60, future: g.some(x => Date.parse(x.start) > Date.now()), order: g.every((x, i) => !i || Date.parse(x.start) > Date.parse(g[i - 1].start)),
+      unknown: Example.WORDS.filter(w => !words.some(b => b.w === w.word && b.cat === w.cat && b.diff === w.level)).map(w => w.word), odd: Example.WORDS.filter(w => !w.wrong.length || w.wrong.some(x => !Analysis.mistakes(w.word, x).length)).map(w => w.word),
+      twice: g.some(x => new Set(x.answers.map(a => a.word)).size !== x.answers.length), sum: all.every(a => a.ok === (a.got === a.word) && a.total >= (a.first || 0) && (!a.keys || [...a.keys].reduce((t, c) => c === '<' ? t.slice(0, -1) : t + c, '') === a.got)), empty: all.some(a => a.got === '') };
+  }, bank);
+  same(r, { again: true, valid: true, future: false, order: true, unknown: [], odd: [], twice: false, sum: true, empty: true }, 'invented games');
+  for (const days of ['7', '30', '90', '0']) {                       // every part of the page has something to show
+    await page.selectOption('#f-days', days); const t = await tiles(page), hidden = await page.$$eval('#results .card', l => l.filter(c => !c.checkVisibility()).map(c => c.querySelector('h2').textContent));
+    same(hidden, [], `empty parts in the last ${days} days`); for (const s of ['tastiera', 'microfono']) { const p = parseInt(t[`Giuste, ${s}`], 10); check(p >= 50 && p <= 90, `${s}, ${days} days: ${p}% right`); check(days === '7' || !t[`Velocità, ${s}`].startsWith('–'), `no speed for ${s} in ${days} days`); }
+  }
+  const first = page.locator('.game').first(); await first.locator('summary').click(); await first.locator('table').waitFor(); check(!await first.locator('.danger').count(), 'a game of the example can be deleted');
+  check((await load(page, file(GAMES))).startsWith('Questo è un esempio.'), 'a file is merged into the example'); same(await page.$$eval('#f-player option', l => l.length), 1, 'players after a file');
+  const [d] = await Promise.all([page.waitForEvent('download'), page.click('#csv')]); check(/^lettura-esempio-/.test(d.suggestedFilename()) && fs.readFileSync(await d.path(), 'utf8').includes(';ESEMPIO;Windows;esempio;'), 'the table does not say that it is an example');
+  await page.click('#from-example'); await page.waitForURL(/index\.html$/); await page.waitForSelector('.tile'); same([await tiles(page), await stored() === before], [real, true], 'the real games after the example');
+  await page.context().close();
+  const empty = await open(browser, {}, null); await empty.waitForSelector('#empty'); check((await empty.innerText('#empty')).includes('Guarda un esempio'), 'the empty page does not speak of the example'); await empty.context().close();
 }
 
 // From the landing page to a real game and back: the way a family uses it
@@ -218,7 +245,8 @@ async function family(browser) {
 (async () => {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok)); base = `http://127.0.0.1:${server.address().port}/`;
   const browser = process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch();
-  await Promise.all([rules, numbers, files, merge, honest, layout, family].map(f => f(browser).catch(e => fails.push(`${f.name}: ${String(e.stack).split('\n').slice(0, 6).join(' ')}`))));
+  const groups = [rules, numbers, files, merge, honest, example, layout, family].filter(f => !process.env.ONLY || process.env.ONLY.split(',').includes(f.name));
+  await Promise.all(groups.map(f => f(browser).catch(e => fails.push(`${f.name}: ${String(e.stack).split('\n').slice(0, 6).join(' ')}`))));
   await browser.close(); server.close();
   console.log(`Page for grown-ups: ${passed} checks passed, ${fails.length} failed.`);
   fails.forEach(f => console.log(' -', f.slice(0, 1200)));
