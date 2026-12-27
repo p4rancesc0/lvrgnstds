@@ -8,137 +8,142 @@
 <title>Per i grandi</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📈</text></svg>">
 <link rel="stylesheet" href="page.css?v=1.6.0">
+<script src="../shared/lang.js?v=1.6.0"></script>
+<script src="../lang/it/shared.js?v=1.6.0"></script>
+<script src="../lang/it/grown-ups.js?v=1.6.0"></script>
+<script src="../lang/it/syllables.js?v=1.6.0"></script>
+<script src="../lang/it/rules.js?v=1.6.0"></script>
+<script src="../lang/it/example.js?v=1.6.0"></script>
 </head>
 <body>
 <header class="top">
-  <nav><a class="back" href="../index.html">← Sala giochi</a> <a class="back" id="to-example" href="?example">👀 Guarda un esempio</a></nav>
-  <h1>Per i grandi</h1>
-  <p>Come va la lettura, parola per parola e sillaba per sillaba. I dati sono solo in questo browser.</p>
+  <nav><a class="back" href="../index.html" data-t="grown.home"></a> <a class="back" id="to-example" href="?example" data-t="grown.example"></a></nav>
+  <h1 data-t="grown.title"></h1>
+  <p data-t="grown.intro"></p>
 </header>
 <main>
-  <p class="message" id="example" hidden><span><b>👀 Questo è un esempio.</b> Chi gioca e tutti i numeri sono inventati. Le partite vere non cambiano e qui non si salva niente.</span> <a class="back" id="from-example" href="index.html">Torna alle partite vere</a></p>
+  <p class="message" id="example" hidden><span data-t="grown.example.note"></span> <a class="back" id="from-example" href="index.html" data-t="grown.example.back"></a></p>
 
-  <section class="filters" id="filters" aria-label="Che cosa mostrare" hidden>
-    <label id="w-game" hidden>Gioco <select id="f-game"></select></label>
-    <label>Periodo <select id="f-days"><option value="7">Ultimi 7 giorni</option><option value="30" selected>Ultimi 30 giorni</option><option value="90">Ultimi 90 giorni</option><option value="0">Tutto</option></select></label>
-    <label>Chi gioca <select id="f-player"></select></label>
-    <label id="w-device">Dispositivo <select id="f-device"></select></label>
-    <label>Risposte <select id="f-by"><option value="">Tastiera e microfono</option><option value="keyboard">Solo tastiera</option><option value="mic">Solo microfono</option></select></label>
+  <section class="filters" id="filters" data-t-label="grown.filters" hidden>
+    <label id="w-game" hidden><span data-t="grown.game"></span> <select id="f-game"></select></label>
+    <label><span data-t="grown.days"></span> <select id="f-days"><option value="7" data-t="grown.days.7"></option><option value="30" selected data-t="grown.days.30"></option><option value="90" data-t="grown.days.90"></option><option value="0" data-t="grown.days.0"></option></select></label>
+    <label><span data-t="grown.player"></span> <select id="f-player"></select></label>
+    <label id="w-device"><span data-t="grown.device"></span> <select id="f-device"></select></label>
+    <label><span data-t="grown.answers"></span> <select id="f-by"><option value="" data-t="grown.answers.all"></option><option value="keyboard" data-t="grown.answers.keyboard"></option><option value="mic" data-t="grown.answers.mic"></option></select></label>
   </section>
 
   <p class="message" id="message" role="status" hidden></p>
 
   <section class="card" id="empty" hidden>
-    <h2>Ancora niente da vedere</h2>
+    <h2 data-t="grown.empty"></h2>
     <p id="empty-why"></p>
   </section>
 
   <div id="results" hidden>
-    <section class="tiles" id="tiles" aria-label="In breve"></section>
+    <section class="tiles" id="tiles" data-t-label="grown.short"></section>
 
     <section class="card">
-      <h2 data-syllables="Sillabe da ripassare">Parole da ripassare</h2>
-      <p class="hint">Le più sbagliate per prime, con quello che è stato scritto o sentito (🎤) al loro posto.</p>
+      <h2 data-t="grown.practise"></h2>
+      <p class="hint" data-t="grown.practise.hint"></p>
       <div class="scroll"><table id="words"></table></div>
       <button type="button" class="more" id="words-more" hidden></button>
     </section>
 
     <section class="card" data-only="syllables" hidden>
-      <h2>Che cosa si scambia</h2>
-      <p class="hint">Prima quello che c'era, poi quello che è stato messo al suo posto. CH → C vuol dire che CHI è diventato CI, o CHE è diventato CE.</p>
+      <h2 data-t="grown.mixed"></h2>
+      <p class="hint" data-t="grown.mixed.hint"></p>
       <div class="scroll"><table id="mixed"></table></div>
       <button type="button" class="more" id="mixed-more" hidden></button>
       <p class="hint" id="mixed-others"></p>
     </section>
 
     <section class="card">
-      <h2 data-syllables="Sillabe conquistate">Parole conquistate</h2>
-      <p class="hint">Prima sbagliate, poi giuste due volte di seguito. Dirla e scriverla sono due conquiste diverse.</p>
+      <h2 data-t="grown.won"></h2>
+      <p class="hint" data-t="grown.won.hint"></p>
       <div id="wins"></div>
     </section>
 
     <section class="card" data-only="words">
-      <h2>Che tipo di errori</h2>
+      <h2 data-t="grown.kinds"></h2>
       <p class="hint" id="kinds-hint"></p>
       <div id="kinds"></div>
     </section>
 
     <section class="card">
-      <h2 data-syllables="Sillabe giuste, giorno per giorno">Parole giuste, giorno per giorno</h2>
-      <p class="hint" data-syllables="Ci sono tutte le sillabe. Quando va bene il gioco ne propone di più difficili, quindi la percentuale può scendere anche se la lettura migliora.">Ci sono tutte le parole. Quando va bene il gioco ne propone di più difficili, quindi la percentuale può scendere anche se la lettura migliora.</p>
+      <h2 data-t="grown.by-day"></h2>
+      <p class="hint" data-t="grown.by-day.hint"></p>
       <div id="days"></div>
     </section>
 
     <p class="message" id="fair" hidden></p>
 
     <section class="card" data-only="words">
-      <h2>Parole giuste e velocità</h2>
-      <p class="hint">Sillabe al secondo: CA-SA per 0,7 secondi fa 2 : 0,7 = 2,9. Più a destra, più veloce. “3–4” vuol dire da 3 fino a meno di 4.</p>
+      <h2 data-t="grown.by-speed"></h2>
+      <p class="hint" data-t="grown.by-speed.hint"></p>
       <div id="speeds"></div>
       <p id="speed-says"></p>
     </section>
 
     <section class="card">
-      <h2 data-syllables="Sillabe giuste e tempo sullo schermo">Parole giuste e tempo sullo schermo</h2>
-      <p class="hint">Il tempo è quello misurato davvero, non solo quello scelto.</p>
+      <h2 data-t="grown.by-time"></h2>
+      <p class="hint" data-t="grown.by-time.hint"></p>
       <div id="times"></div>
     </section>
 
     <section class="card" data-only="words">
-      <h2>Suoni e gruppi di lettere</h2>
-      <p class="hint">I più difficili per primi. Il gioco propone anche parole nuove con i suoni che vanno peggio, le più semplici per prime.</p>
+      <h2 data-t="grown.by-sound"></h2>
+      <p class="hint" data-t="grown.by-sound.hint"></p>
       <div id="sounds"></div>
     </section>
 
     <section class="card">
-      <h2 data-syllables="Per categoria e per difficoltà">Per lunghezza e per difficoltà</h2>
+      <h2 data-t="grown.by-length"></h2>
       <div class="pair"><div id="lengths"></div><div id="levels"></div></div>
     </section>
 
     <section class="card">
-      <h2>Come leggere questi numeri</h2>
+      <h2 data-t="grown.notes"></h2>
       <ul class="notes">
-        <li data-only="syllables" hidden><b>Non è un test clinico.</b> Dice solo che cosa succede in questo gioco.</li>
-        <li data-only="syllables" hidden><b>Con il microfono conta il suono.</b> Se il dispositivo scrive “c'è”, per il gioco è CE. Può anche confondersi da solo tra suoni vicini, come DA e TA: per gli scambi la tastiera è più sicura.</li>
-        <li data-only="words"><b>Non è un test clinico.</b> Le sillabe al secondo dicono quanto in fretta è passata la parola, non quanto in fretta viene letto un testo ad alta voce. Non vanno confrontate con i valori di una visita.</li>
-        <li><b>Poche risposte dicono poco.</b> La riga sottile sopra ogni colonna mostra dove sta probabilmente il valore vero: più è lunga, meno ci si può fidare.</li>
-        <li><b>Tastiera e microfono sono due cose diverse.</b> Con la tastiera si vede se la parola è stata letta e scritta bene: un errore può essere anche solo di dita. Con il microfono si vede se è stata detta in modo che il dispositivo la capisca, ed è un traguardo a sé. Se non la capisce, può essere stata letta bene lo stesso.</li>
-        <li><b>Che cosa vuol dire “incerta”.</b> Il microfono propone fino a 5 parole. Se una è quella giusta, la parola è stata capita e vale. “Incerta” dice solo che non era la sua prima proposta.</li>
-        <li><b>Qualche aiuto c'è.</b> La categoria e il numero delle caselle si vedono mentre si risponde.</li>
-        <li><b>Come sceglie le parole il gioco.</b> Le prime 30 sono a caso. Poi, su 10 parole, da 1 a 4 sono difficili (sbagliate spesso), di più quando va bene e di meno quando va male. Almeno 3 sono sempre a caso. Le altre sono facili. Per la voce e per la tastiera guarda due storie separate: una parola scritta bene può essere ancora difficile da dire.</li>
-        <li><b>Il tempo è preciso a un aggiornamento dello schermo</b>, circa 0,017 secondi.</li>
+        <li data-t="grown.notes.test"></li>
+        <li data-only="syllables" hidden data-t="grown.notes.sound"></li>
+        <li data-t="grown.notes.few"></li>
+        <li data-t="grown.notes.sides"></li>
+        <li data-t="grown.notes.unsure"></li>
+        <li data-t="grown.notes.help"></li>
+        <li data-t="grown.notes.choice"></li>
+        <li data-t="grown.notes.exact"></li>
       </ul>
     </section>
 
     <section class="card">
-      <h2>Le partite</h2>
+      <h2 data-t="grown.games"></h2>
       <div id="games"></div>
       <button type="button" class="more" id="games-more" hidden></button>
     </section>
   </div>
 
   <section class="card" id="files">
-    <h2>Unire i dati di più dispositivi</h2>
+    <h2 data-t="grown.files"></h2>
     <p id="sources" hidden></p>
     <ol class="notes">
-      <li>Sul dispositivo dove si è giocato apri questa pagina, tocca <b>Invia</b> e scegli la mail.</li>
-      <li>Sull'altro dispositivo apri questa stessa pagina e tocca <b>Unisci un file</b>.</li>
-      <li>Le partite si aggiungono a quelle che ci sono già. Nessuna viene contata due volte, anche se apri lo stesso file più volte.</li>
+      <li data-t="grown.files.1"></li>
+      <li data-t="grown.files.2"></li>
+      <li data-t="grown.files.3"></li>
     </ol>
-    <p class="hint">Per avere gli stessi dati su tutti e due, fai lo stesso anche al contrario.</p>
-    <p class="hint">Nel file ci sono il nome usato nel gioco e tutte le risposte, senza password: mandalo solo a te o a chi ti fidi.</p>
-    <p class="hint"><b>Salva il file ogni tanto.</b> Un browser può cancellare i dati di un sito che non si apre da tempo. Con Safari possono bastare 7 giorni senza giocare.</p>
+    <p class="hint" data-t="grown.files.both"></p>
+    <p class="hint" data-t="grown.files.inside"></p>
+    <p class="hint" data-t="grown.files.keep"></p>
     <div class="buttons">
-      <button type="button" id="send" class="main">📤 Invia</button>
-      <button type="button" id="save">💾 Salva il file</button>
-      <button type="button" id="open">📥 Unisci un file</button>
-      <button type="button" id="csv">📊 Tabella per Excel</button>
-      <button type="button" id="wipe" class="danger">🗑 Cancella tutto</button>
+      <button type="button" id="send" class="main" data-t="grown.send"></button>
+      <button type="button" id="save" data-t="grown.save"></button>
+      <button type="button" id="open" data-t="grown.open"></button>
+      <button type="button" id="csv" data-t="grown.csv"></button>
+      <button type="button" id="wipe" class="danger" data-t="grown.wipe"></button>
     </div>
     <div class="same" id="same" hidden>
-      <h3>La stessa persona ha usato due nomi?</h3>
-      <p class="hint">Unire due nomi non cambia le partite: si possono separare quando vuoi.</p>
-      <div class="buttons" id="same-join"><label>Anche <select id="same-who"></select></label> <button type="button" id="same-do"></button></div>
+      <h3 data-t="grown.same"></h3>
+      <p class="hint" data-t="grown.same.hint"></p>
+      <div class="buttons" id="same-join"><label><span data-t="grown.same.also"></span> <select id="same-who"></select></label> <button type="button" id="same-do"></button></div>
       <div class="buttons" id="same-list"></div>
     </div>
     <input type="file" id="file" accept=".txt,.json,text/plain,application/json" multiple hidden>
@@ -146,6 +151,7 @@
   <p class="app-version">v1.6.0</p>
 </main>
 <div id="tip" role="tooltip" hidden></div>
+<script>Lang.apply(); document.title = Lang.t('grown.title');</script>
 <script src="../shared/results.js?v=1.6.0"></script>
 <script src="../shared/sounds.js?v=1.6.0"></script>
 <script src="../games/syllables/hear.js?v=1.6.0"></script>

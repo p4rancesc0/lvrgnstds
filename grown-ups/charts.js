@@ -50,7 +50,7 @@ const Charts = (() => {
     const d = html('details'), t = html('table'), h = html('tr');
     head.forEach((x, i) => h.append(html('th', i ? 'num' : '', x))); t.append(h);
     for (const r of rows) { const tr = html('tr'); r.forEach((x, i) => tr.append(html('td', i ? 'num' : '', x))); t.append(tr); }
-    const s = html('div', 'scroll'); s.append(t); d.append(html('summary', '', 'Vedi i numeri'), s);
+    const s = html('div', 'scroll'); s.append(t); d.append(html('summary', '', Lang.t('grown.numbers')), s);
     return d;
   }
 
@@ -59,7 +59,7 @@ const Charts = (() => {
   function frame(width, label, goal) {
     const s = svg('svg', { viewBox: `0 0 ${width} ${H + BOTTOM}`, role: 'group', 'aria-label': label });
     for (const p of [0, .5, 1]) { s.append(svg('line', { class: 'grid', x1: LEFT, x2: width, y1: y(p), y2: y(p) }), svg('text', { x: LEFT - 8, y: y(p) + 4, 'text-anchor': 'end' }, percent(p))); }
-    return { s, goal: () => { if (!goal) return; s.append(svg('line', { class: 'goal', x1: LEFT, x2: width, y1: y(goal), y2: y(goal) }), svg('text', { x: width, y: y(goal) - 6, 'text-anchor': 'end' }, `8 su 10`)); } };
+    return { s, goal: () => { if (!goal) return; s.append(svg('line', { class: 'goal', x1: LEFT, x2: width, y1: y(goal), y2: y(goal) }), svg('text', { x: width, y: y(goal) - 6, 'text-anchor': 'end' }, Lang.t('grown.goal'))); } };
   }
 
   /* Columns: the percentage of right answers in every group. The thin line shows where the real value probably is.
@@ -80,13 +80,13 @@ const Charts = (() => {
         s.append(svg('path', { class: 'err', fill: 'none', d: `M${c},${y(lo)}V${y(hi)}M${c - 3},${y(lo)}h6M${c - 3},${y(hi)}h6` }));
       });
       const hit = svg('rect', { class: 'hit', x: mid - slot / 2, y: 0, width: slot, height: H });
-      withTip(hit, `${g} ${unit}`, full.map(x => ({ by: x.by, value: percent(x.b.right / x.b.n), label: `${x.name}: ${x.b.right} giuste su ${x.b.n}` })));
+      withTip(hit, `${g} ${unit}`, full.map(x => ({ by: x.by, value: percent(x.b.right / x.b.n), label: Lang.t('grown.right-of', { side: x.name, right: x.b.right, n: x.b.n }) })));
       s.append(hit);
     });
     s.append(svg('text', { x: LEFT + room / 2, y: H + 40, 'text-anchor': 'middle' }, unit));
     drawGoal();
     box.replaceChildren(legend(series), s, numbers([unit, ...series.flatMap(x => [x.name, 'giuste'])],
-      groups.map((g, i) => [g, ...series.flatMap(x => x.bins[i].n ? [percent(x.bins[i].right / x.bins[i].n), `${x.bins[i].right} su ${x.bins[i].n}`] : ['–', '–'])])));
+      groups.map((g, i) => [g, ...series.flatMap(x => x.bins[i].n ? [percent(x.bins[i].right / x.bins[i].n), Lang.t('grown.of', x.bins[i])] : ['–', '–'])])));
   }
 
   /* Lines over the days. series: [{ by, name, points: [{ day: '2026-12-25', n, right }] }] */
@@ -103,11 +103,11 @@ const Charts = (() => {
     }
     days.forEach((d, i) => {
       const from = i ? (x(days[i - 1]) + x(d)) / 2 : LEFT, to = i < days.length - 1 ? (x(d) + x(days[i + 1])) / 2 : width, hit = svg('rect', { class: 'hit', x: from, y: 0, width: to - from, height: H });
-      withTip(hit, dayName(d, true), series.flatMap(l => l.points.filter(p => p.day === d).map(p => ({ by: l.by, value: percent(p.right / p.n), label: `${l.name}: ${p.right} giuste su ${p.n}` }))));
+      withTip(hit, dayName(d, true), series.flatMap(l => l.points.filter(p => p.day === d).map(p => ({ by: l.by, value: percent(p.right / p.n), label: Lang.t('grown.right-of', { side: l.name, right: p.right, n: p.n }) }))));
       s.append(hit);
     });
-    box.replaceChildren(legend(series), s, numbers(['Giorno', ...series.flatMap(l => [l.name, 'giuste'])],
-      days.map(d => [dayName(d, true), ...series.flatMap(l => { const p = l.points.find(q => q.day === d); return p ? [percent(p.right / p.n), `${p.right} su ${p.n}`] : ['–', '–']; })])));
+    box.replaceChildren(legend(series), s, numbers([Lang.t('grown.day'), ...series.flatMap(l => [l.name, Lang.t('grown.right')])],
+      days.map(d => [dayName(d, true), ...series.flatMap(l => { const p = l.points.find(q => q.day === d); return p ? [percent(p.right / p.n), Lang.t('grown.of', p)] : ['–', '–']; })])));
   }
 
   /* Horizontal bars. rows: [{ name, values: [{ by, size (0-1), text, title }] }] */
