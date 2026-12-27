@@ -41,10 +41,10 @@ a:focus-visible, button:focus-visible, .who input:focus-visible + span { outline
 #say { text-align:center; }
 .top { display:flex; justify-content:space-between; align-items:center; gap:10px; color:var(--soft); white-space:nowrap; } .top .btn { padding:12px 14px; }
 #syllable { font-size:clamp(96px,26vw,210px); font-weight:900; line-height:1.15; letter-spacing:.04em; margin:6px 0; user-select:none; -webkit-user-select:none; }
-#mic { position:relative; width:150px; height:150px; border-radius:50%; border:6px solid var(--gold); background:var(--panel); color:var(--gold); display:inline-grid; place-items:center; cursor:pointer; margin:8px 0 22px; touch-action:manipulation; }
-#mic svg { width:52%; height:52%; pointer-events:none; }
-#mic.opening { opacity:.45; border-style:dashed; }
-#mic.listening { background:var(--green); border-color:var(--green); color:#06221f; box-shadow:0 0 0 7px var(--bg), 0 0 0 12px var(--green); }
+#mic-btn { position:relative; width:150px; height:150px; border-radius:50%; border:6px solid var(--gold); background:var(--panel); color:var(--gold); display:inline-grid; place-items:center; cursor:pointer; margin:8px 0 22px; touch-action:manipulation; }
+#mic-btn svg { width:52%; height:52%; pointer-events:none; }
+#mic-btn.opening, #mic-btn:disabled { opacity:.45; border-style:dashed; cursor:default; }
+#mic-btn.listening { background:var(--green); border-color:var(--green); color:#06221f; box-shadow:0 0 0 7px var(--bg), 0 0 0 12px var(--green); }
 #status { min-height:1.45em; font-size:22px; } #more { min-height:1.45em; color:var(--soft); font-size:17px; }
 
 .panel { background:var(--panel); border:3px solid var(--line); border-radius:12px; padding:16px 18px; margin-top:18px; }
@@ -71,7 +71,7 @@ th:not(:nth-child(2)), .syl { white-space:nowrap; } .syl { font-weight:900; } .y
   <section id="say" hidden>
     <div class="top"><button type="button" class="btn home">✕ Basta così</button><span id="count"></span><button type="button" class="btn" id="skip">Salta ▸</button></div>
     <div id="syllable"></div>
-    <button type="button" id="mic" aria-label="Microfono: tocca e leggi">
+    <button type="button" id="mic-btn" aria-label="Microfono: tocca e leggi">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zM6 11a1 1 0 1 0-2 0 8 8 0 0 0 7 7.93V21H8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-2.07A8 8 0 0 0 20 11a1 1 0 1 0-2 0 6 6 0 0 1-12 0z"/></svg>
     </button>
     <p id="status" role="status"></p>
@@ -86,10 +86,12 @@ th:not(:nth-child(2)), .syl { white-space:nowrap; } .syl { font-weight:900; } .y
     <textarea id="plain" readonly hidden aria-label="Risultati"></textarea>
     <div id="tables"></div>
   </section>
-  <p class="app-version">v0.1.0</p>
+  <p class="app-version">v0.1.1</p>
 </main>
-<script src="../../shared/mic.js?v=0.1.0"></script>
-<script src="hear.js?v=0.1.0"></script>
-<script src="mic-test.js?v=0.1.0"></script>
+<script src="mic-watch.js?v=0.1.1"></script>
+<script src="../../shared/mic.js?v=0.1.1"></script>
+<script src="../reading/sound.js?v=0.1.1"></script>
+<script src="hear.js?v=0.1.1"></script>
+<script src="mic-test.js?v=0.1.1"></script>
 </body>
 </html>
