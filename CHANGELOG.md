@@ -2,6 +2,21 @@
 
 Each part has its own version. The git tag is `<part>-v<version>`.
 
+## times-tables 2.0.0 (2026-12-27)
+- Works without internet once the page is open, and starts at once: no libraries and no font from other sites any more.
+- After a mistake nobody goes back. The right result is shown, the player writes it and stays on the square. Only the computer still goes back.
+- Fits on the screen without scrolling. On an iPad the whole board, the question and the keys are visible together. On a phone the board follows the pawn.
+- Answers with a real keyboard too: digits, Backspace and Enter. Enter or the space bar rolls the die.
+- Drawn players (fox, frog, robot) and die, the same on every device. The pawns have the colours of their players and walk square by square.
+- Fixed: the squares that take you 3 forward were not the golden ones, except number 39. Now they are the golden ones: 8, 22, 39 and 51.
+- An icon in the browser tab.
+
+## reading 1.9.2 (2026-12-27)
+- An icon in the browser tab.
+
+## syllables 1.0.1 (2026-12-27)
+- An icon in the browser tab.
+
 ## landing 1.3.0 (2026-12-27)
 - A card for the new game with letters and syllables.
 
