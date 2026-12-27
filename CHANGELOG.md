@@ -14,6 +14,10 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 ## landing 1.0.0 (2026-12-23)
 - First version: asks the player's name and opens the games.
 
+## grown-ups 1.5.0 (2026-12-27)
+- "Guarda un esempio" shows the page full of invented games, also with `?example` at the end of the address. The real games are neither read nor changed.
+- Buttons that cannot be used now look switched off.
+
 ## grown-ups 1.4.0 (2026-12-25)
 - An answer confirmed with empty boxes has a kind of its own, "Nessuna risposta": the word was not seen, or the player did not know what to say.
 
