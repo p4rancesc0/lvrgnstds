@@ -3,15 +3,15 @@
 Playful learning tools for kids who learn their own way.
 
 Small browser games that turn reading and maths practice into something closer to an old-school arcade.
-The games are in Italian. They target iPad, Android Chrome and Windows Chrome.
+The site is in Italian and in English. It targets iPad, Android Chrome and Windows Chrome.
 
 ## Games
 
 | Game | Folder | What it trains |
 |---|---|---|
 | Reading (4 visual themes) | `games/reading/` | A word appears, disappears, and the player writes or says it |
-| Letters and syllables | `games/syllables/` | Vowels and syllables that look or sound alike (CHI, CI, GHI, GI). They flash and disappear, then the player says them or writes them with a mini keyboard of six letters. Same four worlds and same code as the reading game: `tools/syllable_pages.py` makes the pages. `mic-test.html` shows what the microphone of a device understands |
-| Il Giro delle Tabelline | `games/times-tables/` | Times tables on a dice-and-castle board, 1 or 2 players |
+| Letters and syllables | `games/syllables/` | Vowels and syllables that look or sound alike (CHI, CI, GHI, GI). They flash and disappear, then the player says them or writes them with a mini keyboard of six letters. Same four worlds and same code as the reading game: `tools/syllable_pages.py` makes the pages. `mic-test.html` shows what the microphone of a device understands. Only in Italian |
+| Il Giro delle Tabelline (Times Table Trail) | `games/times-tables/` | Times tables on a dice-and-castle board, 1 or 2 players |
 
 The landing page asks for the player's name and favourite cheer, and the games use both.
 They are stored only in the browser (`shared/player.js`). There are no accounts and no tracking.
@@ -39,20 +39,26 @@ sending, merging and deleting are switched off. "Torna alle partite vere" goes b
 
 ## Languages
 
-Everything that depends on the language is in one folder per language. `lang/it/` is Italian, the only one so far.
+The language is chosen on the landing page, for the whole site: an English page always comes with English words and an English microphone.
+The first visit takes the language of the browser. Every saved game says its language, and the results of two languages are never mixed.
 
-| File in `lang/it/` | What it holds |
+Everything that depends on the language is in one folder per language: `lang/it/` is Italian, `lang/en/` English.
+
+| File in the folder | What it holds |
 |---|---|
 | `shared.js`, `microphone.js` | Cheers, and what the pages say about the microphone |
 | `landing.js`, `reading.js`, `times-tables.js`, `grown-ups.js` | The texts of each part |
 | `words.js` | The words of the reading game, by category and level |
-| `syllables.js` | The letters and syllables, and the texts that differ from the reading game. They make sense only in Italian |
+| `syllables.js` | The letters and syllables, and the texts that differ from the reading game. Only in Italian: the pairs that are easily confused are Italian ones |
 | `rules.js` | How words are divided into syllables, which sounds are hard, and which letters are easily mixed up |
 | `example.js` | The words and mistakes of the invented player |
 
 `shared/lang.js` explains how a page asks for a text. `node tests/lang_review.js` finds texts that are missing, that nobody uses, or that were written into a page or a script.
 
 A new language gets its own words, not translated ones: a word that is easy to read in one language can be hard in another.
+The English levels are three letters (CAT), one syllable (SHIP), and longer words or silent letters (RABBIT, KNIGHT).
+
+To add a language: copy `lang/en/`, translate the texts, choose the words, write the rules, and load the new files next to the English ones in the pages.
 
 ## Without internet
 
@@ -132,4 +138,5 @@ iPad browsers all use WebKit. To run the reading checks in that engine too:
 ```bash
 npx playwright install webkit
 BROWSER=webkit npm run test:reading
+SITE_LANG=en npm run test:reading      # layout and word lists in English
 ```
