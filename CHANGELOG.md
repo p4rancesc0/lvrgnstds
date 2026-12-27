@@ -133,6 +133,9 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 ## reading 1.0.0 (2026-12-23)
 - First version: four themes that greet the player by name.
 
+## syllables 0.1.0 (2026-12-27)
+- A test page for the microphone, before the game itself: it shows vowels and syllables one by one and writes down everything the speech recognition makes of them.
+
 ## times-tables 1.1.1 (2026-12-23)
 - Show the version number on the title screen.
 
