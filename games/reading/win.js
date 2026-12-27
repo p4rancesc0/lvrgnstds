@@ -15,7 +15,7 @@ const Win = (() => {
     const area = el('fb-word-area'), big = document.createElement('div'), label = document.createElement('div');
     big.className = 'fb-word-big win-word'; big.style.fontSize = `min(clamp(60px, 12vw, 104px), ${Math.floor(118 / word.length)}vw)`;
     const letters = [...word].map(l => { const s = document.createElement('span'); s.textContent = l; big.append(s); return s; });
-    label.className = 'fb-text win-label'; label.textContent = 'PAROLA CONQUISTATA!'; label.style.color = el('fb-text').style.color;
+    label.className = 'fb-text win-label'; label.textContent = `${GAME.noun(word)} CONQUISTATA!`; label.style.color = el('fb-text').style.color;
     area.replaceChildren(big, label);
 
     letters.forEach((s, i) => setTimeout(() => { s.className = 'lit'; note(NOTES[Math.min(i, NOTES.length - 1)], .16); }, START + i * STEP));

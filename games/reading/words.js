@@ -91,6 +91,24 @@ function categoryLabel({ w, cat }){
   return start(w) === start(cat) ? '???' : cat.toUpperCase();
 }
 
+/* What the shared code must know about this game. The letters and syllables have their own in games/syllables/list.js.
+     exercise   its name in the archive of results     noun, many, prompt   words for the texts on the screen
+     keys       rows of the drawn keyboard             heard                what the microphone understood, or null for nothing */
+const GAME = {
+  exercise: 'reading/flash',
+  noun: () => 'PAROLA', many: 'parole',
+  prompt: "Tocca il microfono e di' la parola",
+  keys: () => ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'],
+  heard(word, guesses){
+    const words = text => stripAccents(text.toUpperCase()).replace(/[^A-Z\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
+    const target = stripAccents(word.toUpperCase()), lists = guesses.map(words).filter(ws => ws.length);
+    if(!lists.length) return null;
+    // the recognizer offers several guesses: if any of them is the target word, that's what the player said
+    const hit = lists.some(ws => ws.includes(target) || ws.join('') === target);
+    return { hit, text: hit ? target : lists[0].reduce((a, b) => b.length > a.length ? b : a) };
+  },
+};
+
 // One button per category in the settings
 Object.keys(WORDS).forEach(cat => {
   const pill = document.createElement('div');

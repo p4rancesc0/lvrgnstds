@@ -9,7 +9,7 @@
   const EMOJI = new RegExp(Object.keys(NAMES).join('|'), 'u');
   const theme = document.documentElement.dataset.theme;
   const type = theme === 'neon-arcade' || theme === 'gameboy' ? 'png' : 'webp';
-  const version = new URL(document.currentScript.src).search;
+  const here = new URL(document.currentScript.src), version = here.search;     // the pictures are next to this file, not to the page
 
   // loaded now, so that nothing pops in late during the game
   const pictures = {};
@@ -17,7 +17,7 @@
     const img = new Image();
     img.className = 'icon'; img.alt = emoji; img.decoding = 'sync'; img.draggable = false;
     img.onerror = () => { delete pictures[emoji]; document.querySelectorAll(`img.icon[alt="${emoji}"]`).forEach(i => i.replaceWith(emoji)); };
-    img.src = `icons/${name}_${theme}.${type}${version}`;
+    img.src = new URL(`icons/${name}_${theme}.${type}${version}`, here).href;
     pictures[emoji] = img;
   }
 

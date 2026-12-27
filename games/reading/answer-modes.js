@@ -1,6 +1,6 @@
 /* Answer modes, chosen in the settings. Same code for all four themes, loaded after the theme's own script.
      'native' = device keyboard (default)
-     'drawn'  = full QWERTY keyboard drawn in the game
+     'drawn'  = keyboard drawn in the game: QWERTY, or a few letters for the syllables (GAME.keys)
      'mic'    = microphone only (Italian speech recognition, see shared/mic.js) */
 'use strict';
 
@@ -32,12 +32,14 @@ if(!Mic.supported){
   el('im-note').textContent = '🎤 Il microfono non è supportato da questo browser';
   el('im-note').style.display = '';
 }
-setInputMode('native');
+setInputMode(qs('.im-pill').dataset.im);       // the first one: the syllables have no keyboard of the device
 
-/* ── drawn keyboard (full QWERTY) ── */
-(function buildKeyboard(){
-  const kb = el('kb');
-  ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].forEach(r => {
+/* ── drawn keyboard ── */
+let keysNow = '';
+function drawKeys(rows){
+  if(rows.join() === keysNow) return;
+  keysNow = rows.join();
+  el('kb').replaceChildren(...rows.map(r => {
     const row = document.createElement('div'); row.className = 'kb-row';
     [...r].forEach(ch => {
       const b = document.createElement('button');
@@ -45,8 +47,12 @@ setInputMode('native');
       b.setAttribute('aria-label', ch);
       row.appendChild(b);
     });
-    kb.appendChild(row);
-  });
+    return row;
+  }));
+}
+(function buildKeyboard(){
+  const kb = el('kb');
+  drawKeys(GAME.keys(''));
   kb.addEventListener('pointerdown', e => {
     const b = e.target.closest('.kb-key'); if(!b) return;
     e.preventDefault();
@@ -87,7 +93,7 @@ const EMPTY_AFTER_MS = 1000;
 const emptyCounts = () => !Mic.listening() && !!G.shown && performance.now() - G.shown.gone > EMPTY_AFTER_MS;
 
 /* ── microphone during the game ── */
-const MIC_PROMPT = "Tocca il microfono e di' la parola";
+const MIC_PROMPT = GAME.prompt;
 
 function micStatus(msg, kind){
   el('mic-status').textContent = msg || '';
@@ -104,23 +110,18 @@ function micAbort(){ Mic.cancel(); micLight(''); }
 // called every time the input phase of a word begins
 function imPrepareInput(){
   micAbort();
+  drawKeys(GAME.keys(G.cword));
   if(G.im === 'mic'){ micStatus(MIC_PROMPT); Mic.prepare(); }
 }
-
-const words = text => stripAccents(text.toUpperCase()).replace(/[^A-Z\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
 
 function micHeard(guesses){
   micLight('');
   Record.heard(guesses);
   if(G.phase !== 'input' || G.im !== 'mic') return;
-  const target = stripAccents(G.cword.toUpperCase());
-  const lists = guesses.map(words).filter(ws => ws.length);
-  if(!lists.length){ micStatus('Non ho capito. Tocca il microfono e riprova!', 'err'); return; }
-  // the recognizer offers several guesses: if any of them is the target word, that's what the player said
-  const hit   = lists.some(ws => ws.includes(target) || ws.join('') === target);
-  const heard = hit ? target : lists[0].reduce((a, b) => b.length > a.length ? b : a);
-  G.typed = heard;
-  updateBoxes(heard.length > target.length ? '' : heard);   // a longer word would look cut, and right
+  const understood = GAME.heard(G.cword, guesses);
+  if(!understood){ micStatus('Non ho capito. Tocca il microfono e riprova!', 'err'); return; }
+  const heard = G.typed = understood.text;
+  updateBoxes(heard.length > G.cword.length ? '' : heard);   // a longer word would look cut, and right
   SFX.key();
   micStatus('Ho sentito: ' + heard + '. Tocca CONFERMA ✓ oppure riprova 🎤');
 }

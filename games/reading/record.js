@@ -1,4 +1,4 @@
-/* Writes down every answer of the reading game, for the page for grown-ups. The player never sees it.
+/* Writes down every answer of the reading game and of the syllables game, for the page for grown-ups. The player never sees it.
 
    All times are in milliseconds and start when the word disappears from the screen. In "answers":
      word, cat, level     the word and where it comes from
@@ -23,7 +23,7 @@ const Record = (() => {
 
   function start(){
     t0 = performance.now(); now = null;
-    game = Results.create('reading/flash', document.querySelector('.app-version').textContent.slice(1), Player.name(), {
+    game = Results.create(GAME.exercise, document.querySelector('.app-version').textContent.slice(1), Player.name(), {
       theme: document.documentElement.dataset.theme, level: G.diff, category: G.cat, words: G.words.length, time: Math.round(G.dt * 1000), input: BY[G.im],
     });
   }

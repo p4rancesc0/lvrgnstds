@@ -12,9 +12,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
-<script src="../../shared/player.js?v=1.9.0"></script>
-<script src="../../shared/results.js?v=1.9.0"></script>
-<script src="../../shared/sounds.js?v=1.9.0"></script>
+<script src="../../shared/player.js?v=1.9.1"></script>
+<script src="../../shared/results.js?v=1.9.1"></script>
+<script src="../../shared/sounds.js?v=1.9.1"></script>
 <style>
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 
@@ -233,7 +233,7 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
 .mic-status { font-family:var(--arc); font-size:clamp(9px,1.8vw,12px); line-height:1.9; text-align:center; color:var(--dim); min-height:3.8em; max-width:540px; }
 .mic-status.err { color:var(--coral); }
 </style>
-<link rel="stylesheet" href="common.css?v=1.9.0">
+<link rel="stylesheet" href="common.css?v=1.9.1">
 </head>
 <body>
 
@@ -241,7 +241,7 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
 <div id="effects-layer"></div>
 
 <a class="home-link" href="../../index.html" aria-label="Torna alla sala giochi">🏠</a>
-<div class="app-version">v1.9.0</div>
+<div class="app-version">v1.9.1</div>
 
 <!-- ══ COIN ══════════════════════════════════ -->
 <div id="screen-coin" class="screen active">
@@ -395,10 +395,10 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
   </div>
 </div>
 
-<script src="words.js?v=1.9.0"></script>
-<script src="sound.js?v=1.9.0"></script>
-<script src="music.js?v=1.9.0"></script>
-<script src="icons.js?v=1.9.0"></script>
+<script src="words.js?v=1.9.1"></script>
+<script src="sound.js?v=1.9.1"></script>
+<script src="music.js?v=1.9.1"></script>
+<script src="icons.js?v=1.9.1"></script>
 <script>
 'use strict';
 
@@ -519,7 +519,7 @@ function updatePool(){
   });
   document.querySelectorAll('.cat-pill').forEach(p => p.classList.toggle('active', p.dataset.cat === G.cat));
   const n = poolFor(G.cat).length;
-  el('pool-note').textContent = n < G.wc ? `Qui ci sono solo ${n} parole: partita corta!` : '';
+  el('pool-note').textContent = n < G.wc ? `Qui ci sono solo ${n} ${GAME.many}: partita corta!` : '';
 }
 updatePool();
 
@@ -606,7 +606,7 @@ const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
 function showInput(word){
   G.phase = 'input';
   el('word-stage').classList.add('collapsed'); // word is gone — reclaim its space
-  setPhaseLbl(G.im==='mic' ? "🎤 DI' LA PAROLA CHE HAI VISTO!" : '✏️ SCRIVI LA PAROLA CHE HAI VISTO!','input');
+  setPhaseLbl(`${G.im==='mic' ? "🎤 DI'" : '✏️ SCRIVI'} LA ${GAME.noun(word)} CHE HAI VISTO!`,'input');
 
   const br = el('boxes-row');
   br.innerHTML = '';
@@ -1120,14 +1120,14 @@ function musicClose(){
 }
 
 </script>
-<script src="../../shared/mic.js?v=1.9.0"></script>
-<script src="effects.js?v=1.9.0"></script>
-<script src="settings.js?v=1.9.0"></script>
-<script src="choose.js?v=1.9.0"></script>
-<script src="win.js?v=1.9.0"></script>
-<script src="record.js?v=1.9.0"></script>
-<script src="flash.js?v=1.9.0"></script>
-<script src="ready.js?v=1.9.0"></script>
-<script src="answer-modes.js?v=1.9.0"></script>
+<script src="../../shared/mic.js?v=1.9.1"></script>
+<script src="effects.js?v=1.9.1"></script>
+<script src="settings.js?v=1.9.1"></script>
+<script src="choose.js?v=1.9.1"></script>
+<script src="win.js?v=1.9.1"></script>
+<script src="record.js?v=1.9.1"></script>
+<script src="flash.js?v=1.9.1"></script>
+<script src="ready.js?v=1.9.1"></script>
+<script src="answer-modes.js?v=1.9.1"></script>
 </body>
 </html>

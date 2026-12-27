@@ -73,7 +73,7 @@ function nextWord(){
   el('hud-cat').textContent  = categoryLabel(wd);
   el('boxes-area').style.display = 'none';
   openStage();
-  setPhaseLbl('👀 GUARDA LA PAROLA!', 'show');
+  setPhaseLbl(`👀 GUARDA LA ${GAME.noun(wd.w)}!`, 'show');
 
   word.className      = '';
   word.style.fontSize = len <= 4 ? 'clamp(70px,13vw,108px)' :

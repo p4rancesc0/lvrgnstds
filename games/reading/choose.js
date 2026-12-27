@@ -117,7 +117,7 @@ const Choose = (() => {
   async function load() {
     try {
       const me = Results.person(Player.name());
-      answers = (await Results.all()).filter(g => g.exercise === 'reading/flash' && Results.person(g.player) === me)
+      answers = (await Results.all()).filter(g => g.exercise === GAME.exercise && Results.person(g.player) === me)
         .flatMap(g => g.answers).filter(a => typeof a.word === 'string' && typeof a.ok === 'boolean' && a.shown > 0).flatMap(both);
     } catch { answers = []; }                                        // without memory the words are random, as in the first games
   }
