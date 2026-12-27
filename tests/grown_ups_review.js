@@ -215,6 +215,9 @@ async function example(browser) {
     await page.selectOption('#f-days', days); const t = await tiles(page), hidden = await page.$$eval('#results .card', l => l.filter(c => !c.checkVisibility()).map(c => c.querySelector('h2').textContent));
     same(hidden, [], `empty parts in the last ${days} days`); for (const s of ['tastiera', 'microfono']) { const p = parseInt(t[`Giuste, ${s}`], 10); check(p >= 50 && p <= 90, `${s}, ${days} days: ${p}% right`); check(days === '7' || !t[`Velocità, ${s}`].startsWith('–'), `no speed for ${s} in ${days} days`); }
   }
+  // the four worlds have the same names here and on the buttons of the landing page
+  const buttons = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/href="games\/reading\/[\w-]+\.html">([^<]+)</g)].map(m => m[1]).sort(); await page.click('#games-more');
+  same(await page.$$eval('.game .meta', l => [...new Set(l.map(m => m.textContent.split(' · ')[0].toUpperCase()))].sort()), buttons, 'names of the worlds'); check(buttons.length === 4, `${buttons.length} worlds on the landing page`);
   const first = page.locator('.game').first(); await first.locator('summary').click(); await first.locator('table').waitFor(); check(!await first.locator('.danger').count(), 'a game of the example can be deleted');
   check((await load(page, file(GAMES))).startsWith('Questo è un esempio.'), 'a file is merged into the example'); same(await page.$$eval('#f-player option', l => l.length), 1, 'players after a file');
   const [d] = await Promise.all([page.waitForEvent('download'), page.click('#csv')]); check(/^lettura-esempio-/.test(d.suggestedFilename()) && fs.readFileSync(await d.path(), 'utf8').includes(';ESEMPIO;Windows;esempio;'), 'the table does not say that it is an example');
