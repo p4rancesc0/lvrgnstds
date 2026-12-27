@@ -133,6 +133,11 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 ## reading 1.0.0 (2026-12-23)
 - First version: four themes that greet the player by name.
 
+## syllables 0.1.1 (2026-12-27)
+- The microphone test leaves the same pause between two syllables as the reading game, with 3, 2, 1, and uses the same sound engine. On an iPad the microphone fell asleep after every letter.
+- "It heard a voice but wrote nothing" is now told apart from "the microphone was asleep". Both are written down, and after two times the test goes on.
+- The text to send has the times of everything the browser did.
+
 ## syllables 0.1.0 (2026-12-27)
 - A test page for the microphone, before the game itself: it shows vowels and syllables one by one and writes down everything the speech recognition makes of them.
 
