@@ -567,7 +567,10 @@ async function wordWon(browser, t) {
   await waitInput(page); await page.waitForTimeout(150); await page.keyboard.type('RAGNO'); await page.keyboard.press('Enter'); r = await party();
   check(!r.won && r.icon === '⭐' && r.ms < 2900, `${t}: a word that was only said wrong is celebrated when it is written: ${JSON.stringify(r)}`);
 
-  await waitInput(page); await page.keyboard.press('Enter'); await page.click('#btn-confirm'); await page.waitForTimeout(80); check(await results() === 2, `${t}: a stray tap is an answer`);
+  // the clock of the empty answer stands still for the two taps: a busy computer may need more than a second for them. The limit itself is checked exactly
+  const limit = await (await page.waitForFunction(() => { if (G.phase !== 'input') return false; const real = G.shown.gone, after = ms => { G.shown.gone = performance.now() - ms; return emptyCounts(); }, r = [after(900), after(1100)]; window.realGone = real; G.shown.gone = Infinity; return r; }, null, { timeout: 12000 })).jsonValue();
+  await page.keyboard.press('Enter'); await page.click('#btn-confirm'); await page.waitForTimeout(80); check(await results() === 2 && limit.join() === 'false,true', `${t}: a stray tap is an answer (${await results()}, ${limit})`);
+  await page.evaluate(() => { G.shown.gone = realGone; });
   await page.waitForTimeout(1000); await page.click('#btn-confirm'); await page.waitForTimeout(150);
   check(await results() === 3 && (await page.innerText('#fb-layer')).includes('CANE'), `${t}: CONFERMA with empty boxes does not go on`);
   await page.waitForFunction(() => G.scr === 'final'); check((await page.innerText('#fin-recap')).includes('CANE') && (await page.innerText('#fin-recap')).includes('—'), `${t}: the empty answer is not in the list`);
