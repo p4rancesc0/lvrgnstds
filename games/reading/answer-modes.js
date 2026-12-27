@@ -1,7 +1,7 @@
 /* Answer modes, chosen in the settings. Same code for all four themes, loaded after the theme's own script.
      'native' = device keyboard (default)
      'drawn'  = keyboard drawn in the game: QWERTY, or a few letters for the syllables (GAME.keys)
-     'mic'    = microphone only (Italian speech recognition, see shared/mic.js) */
+     'mic'    = microphone only (speech recognition, see shared/mic.js) */
 'use strict';
 
 let chosenMode = 'native';          // picked in the settings; G.im can differ after a switch during the game
@@ -11,7 +11,7 @@ function useMode(m){
   document.body.dataset.im = m;
   // whoever chose the microphone can go to the keyboard and back at any time
   el('mode-switch').hidden = chosenMode !== 'mic';
-  el('mode-switch').textContent = m === 'mic' ? '🔤 USA LA TASTIERA' : '🎤 TORNA AL MICROFONO';
+  el('mode-switch').textContent = Lang.t(m === 'mic' ? 'game.to-keyboard' : 'game.to-mic');
 }
 function setInputMode(m){
   chosenMode = m;
@@ -29,7 +29,7 @@ document.querySelectorAll('.im-pill').forEach(p => {
 });
 if(!Mic.supported){
   el('im-mic').classList.add('unavailable');
-  el('im-note').textContent = '🎤 Il microfono non è supportato da questo browser';
+  el('im-note').textContent = Lang.t('game.mic.missing');
   el('im-note').style.display = '';
 }
 setInputMode(qs('.im-pill').dataset.im);       // the first one: the syllables have no keyboard of the device
@@ -93,7 +93,7 @@ const EMPTY_AFTER_MS = 1000;
 const emptyCounts = () => !Mic.listening() && !!G.shown && performance.now() - G.shown.gone > EMPTY_AFTER_MS;
 
 /* ── microphone during the game ── */
-const MIC_PROMPT = GAME.prompt;
+const MIC_PROMPT = Lang.t('game.mic.prompt');
 
 function micStatus(msg, kind){
   el('mic-status').textContent = msg || '';
@@ -119,11 +119,11 @@ function micHeard(guesses){
   Record.heard(guesses);
   if(G.phase !== 'input' || G.im !== 'mic') return;
   const understood = GAME.heard(G.cword, guesses);
-  if(!understood){ micStatus('Non ho capito. Tocca il microfono e riprova!', 'err'); return; }
+  if(!understood){ micStatus(Lang.t('game.mic.unclear'), 'err'); return; }
   const heard = G.typed = understood.text;
   updateBoxes(heard.length > G.cword.length ? '' : heard);   // a longer word would look cut, and right
   SFX.key();
-  micStatus('Ho sentito: ' + heard + '. Tocca CONFERMA ✓ oppure riprova 🎤');
+  micStatus(Lang.t('game.mic.heard', { word: heard }));
 }
 
 function micFailed(code){
@@ -137,10 +137,10 @@ el('mic-btn').addEventListener('click', () => {
   if(G.phase !== 'input' || G.im !== 'mic' || Mic.listening()) return;
   G.typed = ''; updateBoxes('');
   micLight('opening');
-  micStatus('Aspetta…');
+  micStatus(Lang.t('game.mic.wait'));
   Record.listen();
   Mic.listen({
-    onOpen: () => { Record.opened(); micLight('listening'); micStatus('PARLA!', 'on'); },
+    onOpen: () => { Record.opened(); micLight('listening'); micStatus(Lang.t('game.mic.speak'), 'on'); },
     onHeard: micHeard,
     onFail: micFailed,
   });
@@ -159,27 +159,27 @@ el('btn-start').addEventListener('click', () => useMode(chosenMode), true);
 /* ── microphone test in the settings: find permission problems before the game, not during it ── */
 (function micCheck(){
   const btn = el('mic-check-btn'), out = el('mic-check-out'), tech = el('mic-check-tech');
-  const TRY = '🎤 PROVA IL MICROFONO', ALLOW = '🔓 DAI IL PERMESSO';
+  const TRY = Lang.t('check.try'), ALLOW = Lang.t('check.allow');
   let next = 'try';
   const report = (msg, ok, detail) => { out.textContent = msg; out.classList.toggle('ok', !!ok); tech.textContent = detail || ''; };
 
   // the jingle proves that the sound survives the microphone
   async function heard(word){
-    report('✅ Ti sento! Hai detto: ' + word, true);
+    report(Lang.t('check.heard', { word }), true);
     await Mic.closed(); await Sound.wake();
-    SFX.ok(); tech.textContent = `(suono: ${Sound.state()})`;
+    SFX.ok(); tech.textContent = Lang.t('check.sound', { state: Sound.state() });
   }
   function tryIt(){
     btn.disabled = true;
-    report('Aspetta…');
+    report(Lang.t('game.mic.wait'));
     Mic.listen({
-      onOpen: () => { btn.classList.add('listening'); report("PARLA! Di': CIAO"); },
+      onOpen: () => { btn.classList.add('listening'); report(Lang.t('check.speak')); },
       onHeard: g => { btn.classList.remove('listening'); btn.disabled = false; btn.textContent = TRY; heard((g[0] || '…').toUpperCase()); },
       onFail: (code, detail) => {
         btn.classList.remove('listening');
         btn.disabled = false;
         const { kid, adult } = Mic.explain(code);
-        report(adult ? kid + '\n' + adult : kid.replace('Tocca il microfono e riprova!', 'Riprova!'), false, `(${code}${detail ? ': ' + detail : ''})`);
+        report(adult ? kid + '\n' + adult : code === 'no-speech' ? Lang.t('check.nothing') : kid, false, `(${code}${detail ? ': ' + detail : ''})`);
         next = Mic.needsPermission(code) ? 'allow' : 'try';
         btn.textContent = next === 'allow' ? ALLOW : TRY;
       },
@@ -190,7 +190,7 @@ el('btn-start').addEventListener('click', () => useMode(chosenMode), true);
     const answer = await Mic.askPermission();
     btn.disabled = false;
     next = 'try'; btn.textContent = TRY;
-    if(answer === 'granted') report('Permesso dato! Ora tocca di nuovo PROVA IL MICROFONO.', true);
+    if(answer === 'granted') report(Lang.t('check.allowed'), true);
     else report(Mic.explain(answer === 'missing' ? 'audio-capture' : 'not-allowed').adult, false, `(getUserMedia: ${answer})`);
   }
   btn.addEventListener('click', () => next === 'allow' ? allow() : tryIt());

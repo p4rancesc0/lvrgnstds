@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Makes the four pages of the syllables game from the four pages of the reading game.
 
-Both games must behave in exactly the same way, so they run the same code. Only the list, the mini keyboard and
-some texts are different: they are in games/syllables/. Run this after every change to a page of the reading game.
+Both games must behave in exactly the same way, so they run the same code. Only the mini keyboard is different (games/syllables/),
+the list and some texts (lang/it/syllables.js). Run this after every change to a page of the reading game.
 
   python3 tools/syllable_pages.py         write the pages
   python3 tools/syllable_pages.py check   exit code 1 if a page is not up to date
@@ -13,20 +13,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FROM, TO = ROOT / 'games/reading', ROOT / 'games/syllables'
 WORLDS = ('original', 'neon-arcade', 'gameboy', 'snes')
-TEXTS = [   # (in the reading game, in the syllables game), each exactly once in every page
-    ('<br>LEGGE!</div>', '<br>SILLABE!</div>'),
-    ("document.title = `${Player.name()} legge!`;", "document.title = `${Player.name()}: sillabe!`;"),
+CHANGES = [   # (in the reading game, in the syllables game), each exactly once in every page
     ('<title>Leggi!</title>', '<title>Sillabe!</title>'),
     ("font-size='90'>📖</text>", "font-size='90'>🔤</text>"),
     ('name="apple-mobile-web-app-title" content="Leggi!"', 'name="apple-mobile-web-app-title" content="Sillabe!"'),
-    ('NUMERO DI PAROLE', 'NUMERO DI SILLABE'),
-    ('PAROLA <span id="word-num">', 'SILLABA <span id="word-num">'),
-    ('GUARDA LA PAROLA!', 'GUARDA BENE!'),
-    ("tocca e di' la parola", "tocca e di' cosa hai visto"),
-    ('>disegnata</span>', '>con poche lettere</span>'),
-    ('>bisillabe piane</span>', '>vocali e simili</span>'),
-    ('>+ doppie e ponti</span>', '>+ CHI, SCI, GLI</span>'),
-    ('>+ trisillabe</span>', '>+ BRA, STRA</span>'),
+    ('lang/it/words.js', 'lang/it/syllables.js'),
     ('<script src="words.js', '<script src="hear.js?v=0"></script>\n<script src="list.js'),
 ]
 NATIVE = re.compile(r'\n *<div class="[^"]*im-pill active" data-im="native">.*</div>')
@@ -41,7 +32,7 @@ def once(html, old, new, page):
 
 def make(world, version):
     html = (FROM / f'{world}.html').read_text(encoding='utf-8')
-    for old, new in TEXTS:
+    for old, new in CHANGES:
         html = once(html, old, new, world)
     html, n = NATIVE.subn('', html)                       # no keyboard of the device: it has too many letters
     if n != 1:

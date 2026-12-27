@@ -14,6 +14,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+<script src="../../shared/lang.js?v=1.0.1"></script>
+<script src="../../lang/it/shared.js?v=1.0.1"></script>
+<script src="../../lang/it/microphone.js?v=1.0.1"></script>
+<script src="../../lang/it/reading.js?v=1.0.1"></script>
+<script src="../../lang/it/syllables.js?v=1.0.1"></script>
+<script src="../../lang/it/rules.js?v=1.0.1"></script>
 <script src="../../shared/player.js?v=1.0.1"></script>
 <script src="../../shared/results.js?v=1.0.1"></script>
 <script src="../../shared/sounds.js?v=1.0.1"></script>
@@ -243,84 +249,84 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
 <div id="starfield"></div>
 <div id="effects-layer"></div>
 
-<a class="home-link" href="../../index.html" aria-label="Torna alla sala giochi">🏠</a>
+<a class="home-link" href="../../index.html" data-t-label="game.home">🏠</a>
 <div class="app-version">v1.0.1</div>
 
 <!-- ══ COIN ══════════════════════════════════ -->
 <div id="screen-coin" class="screen active">
   <div class="coin-frame" role="button" tabindex="0">
     <div class="coin-spin">🪙</div>
-    <div class="coin-hello" id="coin-hello">CIAO! 👾</div>
-    <div class="coin-title"><span id="coin-name"></span><br>SILLABE!</div>
+    <div class="coin-hello" id="coin-hello"></div>
+    <div class="coin-title"><span id="coin-name"></span><br><span data-t="game.title"></span></div>
     <div class="coin-hr"></div>
-    <div class="coin-prompt">▸ TOCCA PER INIZIARE ◂</div>
+    <div class="coin-prompt" data-t="game.tap"></div>
   </div>
 </div>
 
 <!-- ══ SETTINGS ══════════════════════════════ -->
 <div id="screen-settings" class="screen">
-  <div class="set-title">⚙️ IMPOSTAZIONI</div>
+  <div class="set-title" data-t="game.settings"></div>
   <div class="settings-inner">
   <div class="set-card">
-    <div class="set-lbl">🎛 COME RISPONDERE</div>
+    <div class="set-lbl" data-t="game.how"></div>
     <div class="diff-row">
-      <div class="diff-pill wc-pill im-pill"        data-im="drawn"><i class="ico" style="font-style:normal">🔤</i>TASTIERA<br><span style="opacity:.6;font-size:.8em">con poche lettere</span></div>
-      <div class="diff-pill wc-pill im-pill"        data-im="mic" id="im-mic"><i class="ico" style="font-style:normal">🎤</i>MICROFONO<br><span style="opacity:.6;font-size:.8em">solo voce</span></div>
+      <div class="diff-pill wc-pill im-pill"        data-im="drawn"><i class="ico">🔤</i><span data-t="game.keyboard"></span><small data-t="game.keyboard.drawn"></small></div>
+      <div class="diff-pill wc-pill im-pill"        data-im="mic" id="im-mic"><i class="ico">🎤</i><span data-t="game.mic"></span><small data-t="game.mic.note"></small></div>
     </div>
     <div class="im-note" id="im-note" style="display:none"></div>
     <div class="mic-check" id="mic-check" hidden>
-      <button type="button" id="mic-check-btn">🎤 PROVA IL MICROFONO</button>
+      <button type="button" id="mic-check-btn" data-t="check.try"></button>
       <div class="mic-check-out" id="mic-check-out" role="status" aria-live="polite"></div>
       <div class="mic-check-tech" id="mic-check-tech"></div>
     </div>
   </div>
 
   <div class="set-card">
-    <div class="set-lbl">🔢 NUMERO DI SILLABE</div>
+    <div class="set-lbl" data-t="game.count"></div>
     <div class="diff-row">
-      <div class="diff-pill wc-pill active" data-wc="10">10<br><span style="opacity:.6;font-size:.8em">veloce</span></div>
-      <div class="diff-pill wc-pill"        data-wc="15">15<br><span style="opacity:.6;font-size:.8em">normale</span></div>
-      <div class="diff-pill wc-pill"        data-wc="20">20<br><span style="opacity:.6;font-size:.8em">lungo</span></div>
+      <div class="diff-pill wc-pill active" data-wc="10">10<small data-t="game.count.10"></small></div>
+      <div class="diff-pill wc-pill"        data-wc="15">15<small data-t="game.count.15"></small></div>
+      <div class="diff-pill wc-pill"        data-wc="20">20<small data-t="game.count.20"></small></div>
     </div>
   </div>
 
   <div class="set-card">
-    <div class="set-lbl">📚 DIFFICOLTÀ</div>
+    <div class="set-lbl" data-t="game.level"></div>
     <div class="diff-row">
-      <div class="diff-pill active" data-diff="1"><i class="ico" style="font-style:normal">🌱</i>FACILE<br><span style="opacity:.6;font-size:.8em">vocali e simili</span></div>
-      <div class="diff-pill"        data-diff="2"><i class="ico" style="font-style:normal">⚡</i>MEDIO<br><span style="opacity:.6;font-size:.8em">+ CHI, SCI, GLI</span></div>
-      <div class="diff-pill"        data-diff="3"><i class="ico" style="font-style:normal">🔥</i>DIFFICILE<br><span style="opacity:.6;font-size:.8em">+ BRA, STRA</span></div>
+      <div class="diff-pill active" data-diff="1"><i class="ico">🌱</i><span data-t="game.level.1"></span><small data-t="game.level.1.note"></small></div>
+      <div class="diff-pill"        data-diff="2"><i class="ico">⚡</i><span data-t="game.level.2"></span><small data-t="game.level.2.note"></small></div>
+      <div class="diff-pill"        data-diff="3"><i class="ico">🔥</i><span data-t="game.level.3"></span><small data-t="game.level.3.note"></small></div>
     </div>
   </div>
 
   <div class="set-card">
-    <div class="set-lbl">🗂 CATEGORIA (opzionale)</div>
+    <div class="set-lbl" data-t="game.category"></div>
     <div class="cat-row" id="cat-row">
-      <div class="cat-pill active" data-cat="all">TUTTE</div>
+      <div class="cat-pill active" data-cat="all" data-t="game.category.all"></div>
     </div>
   </div>
 
   <div class="set-card">
-    <div class="set-lbl">⏱ TEMPO DI VISUALIZZAZIONE</div>
+    <div class="set-lbl" data-t="game.time"></div>
     <div class="time-readout">
       <span class="time-big" id="time-big">2.0</span>
-      <span class="time-unit">sec</span>
-      <span class="speed-hint" id="speed-hint">🎯 Velocità normale</span>
+      <span class="time-unit" data-t="game.time.unit"></span>
+      <span class="speed-hint" id="speed-hint" data-t="game.time.normal"></span>
     </div>
     <input type="range" class="g-slider" id="time-slider" min="1" max="50" value="20">
-    <div class="slider-ends"><span>0.1s ⚡ FLASH</span><span>MEDIA</span><span>⏳ 5s LENTO</span></div>
+    <div class="slider-ends"><span data-t="game.time.min"></span><span data-t="game.time.middle"></span><span data-t="game.time.max"></span></div>
   </div>
 
   </div>
   <div class="settings-foot">
     <div class="pool-note" id="pool-note" role="status"></div>
-    <button class="btn btn-gold" id="btn-start">▶ INIZIA IL GIOCO!</button>
+    <button class="btn btn-gold" id="btn-start" data-t="game.start"></button>
   </div>
 </div>
 
 <!-- ══ COUNTDOWN ══════════════════════════════ -->
 <div id="screen-countdown" class="screen">
-  <div class="cd-label">SI PARTE!</div>
+  <div class="cd-label" data-t="game.go"></div>
   <div class="cd-num" id="cd-num">3</div>
 </div>
 
@@ -328,7 +334,7 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
 <div id="screen-game" class="screen">
   <div class="game-inner">
   <div class="g-hud">
-    <div class="hud-prog">SILLABA <span id="word-num">1</span>/<span id="word-tot">10</span></div>
+    <div class="hud-prog"><span data-t="game.word"></span> <span id="word-num">1</span>/<span id="word-tot">10</span></div>
     <div class="hud-cat" id="hud-cat"></div>
     <div class="hud-score" id="hud-score">⭐ 0</div>
   </div>
@@ -341,7 +347,7 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
     <div id="word-display"></div>
   </div>
 
-  <div class="phase-lbl" id="phase-lbl">👀 GUARDA BENE!</div>
+  <div class="phase-lbl" id="phase-lbl"></div>
 
   <div class="boxes-area" id="boxes-area" style="display:none">
     <div class="boxes-row" id="boxes-row"></div>
@@ -360,18 +366,18 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
         enterkeyhint="send"
         style="width:1px;height:1px;font-size:16px;border:none;outline:none;background:transparent;padding:0;color:transparent">
     </form>
-    <div id="kb" aria-label="Tastiera"></div>
+    <div id="kb" data-t-label="game.keys"></div>
     <div id="mic-zone">
-      <button type="button" class="mic-btn" id="mic-btn" aria-label="Microfono: tocca e di' cosa hai visto">
+      <button type="button" class="mic-btn" id="mic-btn" data-t-label="game.mic.label">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zM6 11a1 1 0 1 0-2 0 8 8 0 0 0 7 7.93V21H8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-2.07A8 8 0 0 0 20 11a1 1 0 1 0-2 0 6 6 0 0 1-12 0z"/></svg>
       </button>
       <div class="mic-status" id="mic-status" role="status" aria-live="polite"></div>
     </div>
     <div class="confirm-row">
       <button class="btn btn-coral" id="btn-back">⌫</button>
-      <button class="btn btn-teal" id="btn-confirm">CONFERMA ✓</button>
+      <button class="btn btn-teal" id="btn-confirm" data-t="game.confirm"></button>
     </div>
-    <div class="enter-hint" id="enter-hint">oppure premi INVIO</div>
+    <div class="enter-hint" id="enter-hint" data-t="game.enter"></div>
     <button type="button" class="mode-switch" id="mode-switch" hidden></button>
   </div>
   </div>
@@ -388,15 +394,16 @@ body[data-im="drawn"] #enter-hint, body[data-im="mic"] #enter-hint { display:non
 <div id="screen-final" class="screen">
   <div class="final-inner">
     <div class="fin-badge" id="fin-badge">🏆</div>
-    <div class="fin-title">FINE DEL GIOCO!</div>
+    <div class="fin-title" data-t="game.end"></div>
     <div class="fin-score"><span class="n" id="fin-num">0</span><span class="d">/<span id="fin-den">10</span></span></div>
     <div class="fin-stars" id="fin-stars"></div>
     <div class="fin-msg"   id="fin-msg"></div>
     <div class="fin-recap" id="fin-recap"></div>
-    <button class="btn btn-gold" id="btn-again">🔄 GIOCA ANCORA!</button>
+    <button class="btn btn-gold" id="btn-again" data-t="game.again"></button>
   </div>
 </div>
 
+<script>Lang.apply();</script>
 <script src="hear.js?v=1.0.1"></script>
 <script src="list.js?v=1.0.1"></script>
 <script src="../reading/sound.js?v=1.0.1"></script>
@@ -420,10 +427,10 @@ const qs   = s  => document.querySelector(s);
 const stripAccents = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 
 /* ════ PLAYER NAME (typed on the landing page, see shared/player.js) ════ */
-el('coin-hello').textContent = `CIAO ${Player.upper()}! 👾`;
+el('coin-hello').textContent = Lang.t('game.hello', { name:Player.upper() });
 el('coin-name').textContent = Player.upper();
 document.documentElement.style.setProperty('--name-fit', Player.fit());
-document.title = `${Player.name()}: sillabe!`;
+document.title = Lang.t('game.tab', { name:Player.name() });
 document.querySelector('meta[name="apple-mobile-web-app-title"]').content = document.title;
 
 /* ════ SCREEN ════ */
@@ -460,7 +467,7 @@ el('time-slider').addEventListener('input', function(){
   const v = this.value / 10;
   G.dt = v;
   el('time-big').textContent = v.toFixed(1);
-  el('speed-hint').textContent = v<=1 ? '⚡ Velocissimo — sfida!' : v<=2.5 ? '🎯 Velocità normale' : '🐢 Lento — tempo per leggere';
+  el('speed-hint').textContent = Lang.t(v<=1 ? 'game.time.fast' : v<=2.5 ? 'game.time.normal' : 'game.time.slow');
 });
 
 /* ════ WORD COUNT ════ */
@@ -522,7 +529,7 @@ function updatePool(){
   });
   document.querySelectorAll('.cat-pill').forEach(p => p.classList.toggle('active', p.dataset.cat === G.cat));
   const n = poolFor(G.cat).length;
-  el('pool-note').textContent = n < G.wc ? `Qui ci sono solo ${n} ${GAME.many}: partita corta!` : '';
+  el('pool-note').textContent = n < G.wc ? Lang.t('game.pool', { n }) : '';
 }
 updatePool();
 
@@ -556,7 +563,7 @@ function runCountdown(){
       SFX.tick(n); n--;
       setTimeout(tick,850);
     } else {
-      numEl.textContent='VIA!';
+      numEl.textContent=Lang.t('game.now');
       numEl.style.color='#55efc4';
       numEl.style.fontSize='clamp(32px,7vw,52px)';
       beep(Sound.step(0),.28);
@@ -609,7 +616,7 @@ const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
 function showInput(word){
   G.phase = 'input';
   el('word-stage').classList.add('collapsed'); // word is gone — reclaim its space
-  setPhaseLbl(`${G.im==='mic' ? "🎤 DI'" : '✏️ SCRIVI'} LA ${GAME.noun(word)} CHE HAI VISTO!`,'input');
+  setPhaseLbl(Lang.t(G.im==='mic' ? 'game.say' : 'game.write', { noun:GAME.noun(word) }),'input');
 
   const br = el('boxes-row');
   br.innerHTML = '';
@@ -740,15 +747,15 @@ function showFB(ok, word){
   if(ok){
     layer.className='show fb-ok';
     el('fb-icon').textContent='⭐';
-    el('fb-text').textContent=`${Player.cheer().word.toUpperCase()} ${Player.upper()}!`;
+    el('fb-text').textContent=Lang.t('game.right', { cheer:Player.cheer().word.toUpperCase(), name:Player.upper() });
     el('fb-text').style.color='#55efc4';
   } else {
     layer.className='show fb-err';
     el('fb-icon').textContent='💪';
-    el('fb-text').textContent='CI RIESCI!';
+    el('fb-text').textContent=Lang.t('game.wrong');
     el('fb-text').style.color='#ff6b6b';
 
-    const lbl=document.createElement('div'); lbl.className='fb-era-lbl'; lbl.textContent='ERA:';
+    const lbl=document.createElement('div'); lbl.className='fb-era-lbl'; lbl.textContent=Lang.t('game.was');
     const big=document.createElement('div'); big.className='fb-word-big'; big.textContent=word;
     area.appendChild(lbl); area.appendChild(big);
   }
@@ -800,19 +807,11 @@ function showFinal(){
   const stars=s===tot?5:s>=tot*.8?4:s>=tot*.6?3:s>=tot*.4?2:1;
   el('fin-stars').textContent='⭐'.repeat(stars);
   const pct=s/tot;
-  const msg = pct===1    ? `🏆 PERFETTO! ${Player.cheer().perfect}` :
-              pct>=0.9   ? '🎉 Quasi perfetto!' :
-              pct>=0.8   ? '🌟 Ottimo!' :
-              pct>=0.7   ? '👍 Molto bene!' :
-              pct>=0.6   ? `😄 ${Player.cheer().word} ${Player.name()}!` :
-              pct>=0.5   ? '💪 Bene!' :
-              pct>=0.4   ? '🙂 Quasi! Riprova!' :
-              pct>=0.3   ? '🌱 Stai crescendo!' :
-              pct>=0.2   ? '🤗 Non mollare!' : `💖 Riprova, ${Player.name()}!`;
-  el('fin-msg').textContent=msg;
+  const from=[100,90,80,70,60,50,40,30,20,0].find(p=>pct>=p/100);
+  el('fin-msg').textContent=Lang.t('game.end.'+from, { perfect:Player.cheer().perfect, cheer:Player.cheer().word, name:Player.name() });
   const errors=G.results.filter(r=>!r.ok);
   if(errors.length){
-    el('fin-recap').innerHTML='DA RIPASSARE:<br>'+errors.map(r=>`${r.w}  (hai ${r.im==='mic'?'detto':'scritto'}: ${r.typed||'—'})`).join('<br>');
+    el('fin-recap').innerHTML=[Lang.t('game.practise'), ...errors.map(r=>Lang.t(r.im==='mic'?'game.practise.said':'game.practise.wrote', { word:r.w, got:r.typed||'—' }))].join('<br>');
   } else {
     el('fin-recap').textContent='';
   }

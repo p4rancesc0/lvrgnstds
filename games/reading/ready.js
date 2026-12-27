@@ -19,7 +19,7 @@ function getReady(){
   el('hud-cat').textContent  = categoryLabel(next);
   el('boxes-area').style.display = 'none';
   openStage();
-  setPhaseLbl('👀 PRONTI…', 'show');
+  setPhaseLbl(Lang.t('game.ready'), 'show');
   el('timer-fill').style.transform = 'scaleX(0)';
 
   let n = 3;

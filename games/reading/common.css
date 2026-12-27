@@ -58,7 +58,8 @@ body[data-scr="countdown"] .app-version, body[data-scr="game"] .app-version { di
 
 /* the body font is easier to read than the pixel font at these sizes */
 .diff-pill { font-family:var(--body); font-weight:900; font-size:clamp(14px,1.9vw,17px); line-height:1.35; padding:10px 6px; display:grid; align-content:center; min-height:64px; }
-.diff-pill span { display:block; font-size:13px !important; opacity:1 !important; font-weight:800; }
+.diff-pill .ico { font-style:normal; }
+.diff-pill small { display:block; font-size:13px; font-weight:800; }
 .diff-pill br { display:none; }
 .diff-pill .ico { display:block; }
 .cat-pill  { font-family:var(--body); font-weight:900; font-size:15px; min-height:44px; padding:9px 14px; display:inline-flex; align-items:center; }
