@@ -173,6 +173,8 @@ async function settingsLayout(browser, t, view) {
   const [width, height] = VIEWS[view];
   const page = await open(browser, t, { viewport: { width, height } }, true); await toSettings(page);
   await page.click('#im-mic');
+  // a button that was just tapped pops for a moment: measure when it is at rest
+  await page.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running' && a.effect.target?.matches('.diff-pill, .cat-pill')));
   const r = await page.evaluate(() => {
     const box = s => document.querySelector(s).getBoundingClientRect();
     const start = box('#btn-start'), modes = box('.im-pill'), inner = document.querySelector('.settings-inner');
