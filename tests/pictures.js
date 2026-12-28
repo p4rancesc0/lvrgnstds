@@ -1,8 +1,8 @@
 // Takes the pictures of the landing page (lang/<language>/about/) and of the README (docs/) from the real pages.
-// Run it again when a game looks different:   node tests/pictures.js
+// Run it again when a game looks different:   node tests/pictures.js            only some of them:   node tests/pictures.js mic,syllables
 // The player is invented, and so are the results on the page for grown-ups.
 const { chromium } = require('playwright'), { FAKE_MIC } = require('./fake_mic'), fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..'), WORDS_OF = { it: { word: 'LUNA', syllable: 'CHI' }, en: { word: 'SUN', syllable: 'SHIP' } };
+const ROOT = path.join(__dirname, '..'), ONLY = process.argv[2]?.split(','), WORDS_OF = { it: { word: 'LUNA', syllable: 'CHI' }, en: { word: 'SUN', syllable: 'SHIP' } };
 
 (async () => {
   const browser = await chromium.launch(), encoder = await browser.newPage();
@@ -21,10 +21,10 @@ const ROOT = path.join(__dirname, '..'), WORDS_OF = { it: { word: 'LUNA', syllab
     await ctx.addInitScript(FAKE_MIC);
     await ctx.addInitScript(l => { localStorage.setItem('lvrgnstds.language', l); localStorage.setItem('lvrgnstds.player', 'Anna'); }, lang);
     const open = async file => { const p = await ctx.newPage(); await p.goto(`file://${ROOT}/${file}`); await p.evaluate(() => document.fonts.ready); return p; };
-    const start = async (page, text) => {
-      const p = await open(page); await p.click('.coin-frame'); await p.waitForTimeout(500); await p.click('.im-pill[data-im=drawn]');
+    const start = async (page, text, mode = 'drawn') => {
+      const p = await open(page); await p.click('.coin-frame'); await p.waitForTimeout(500); await p.click(`.im-pill[data-im=${mode}]`);
       await p.evaluate(() => { G.readyMs = 40; const s = document.getElementById('time-slider'); s.value = 20; s.dispatchEvent(new Event('input')); }); await p.addStyleTag({ content: '.app-version { visibility:hidden }' });
-      if (lang === 'en' && text === word) { await p.setViewportSize({ width: 1080, height: 810 }); await p.waitForTimeout(300); await save(await p.screenshot(), 'docs/1-choose.webp'); await p.setViewportSize({ width: 800, height: 600 }); }
+      if (lang === 'en' && text === word && mode === 'drawn') { await p.setViewportSize({ width: 1080, height: 810 }); await p.waitForTimeout(300); await save(await p.screenshot(), 'docs/1-choose.webp'); await p.setViewportSize({ width: 800, height: 600 }); }
       await p.click('#btn-start'); 
       // the first word is always the same one, with its own category
       await p.evaluate(t => { G.words[0] = BANK.find(x => x.w === t); }, text);
@@ -33,23 +33,30 @@ const ROOT = path.join(__dirname, '..'), WORDS_OF = { it: { word: 'LUNA', syllab
     const phase = (p, name) => p.waitForFunction(n => G.phase === n, name, { timeout: 15000 });
 
     // one after the other: a page that waits for its turn would miss the moment
-    for (const picture of [
-      async () => {
+    for (const [name, picture] of Object.entries({
+      reading: async () => {
         const p = await start('games/reading/original.html', word); await phase(p, 'showing'); await p.waitForTimeout(400);
         const look = await p.screenshot(); await save(look, about('reading')); if (lang !== 'en') return p.close();
-        await save(look, 'docs/2-look.webp'); await phase(p, 'input'); await p.waitForTimeout(500); for (const k of word.slice(0, -1)) await p.keyboard.press(k); await p.waitForTimeout(200); await save(await p.screenshot(), 'docs/3-answer.webp');
+        await save(look, 'docs/2-look.webp'); await phase(p, 'input'); await p.waitForTimeout(500); for (const k of word.slice(0, -1)) await p.keyboard.press(k); await p.waitForTimeout(200); await save(await p.screenshot(), 'docs/4-write.webp');
         await p.keyboard.press(word.at(-1)); await p.keyboard.press('Enter'); await p.evaluate(() => { G.dt = .1; });
         for (let i = 1; i < 10; i++) { await p.waitForFunction(i => G.idx === i && G.phase === 'input', i, { timeout: 15000 }); await p.keyboard.type(await p.evaluate(() => G.cword)); await p.keyboard.press('Enter'); }
-        await p.waitForFunction(() => G.scr === 'final', null, { timeout: 15000 }); await p.waitForTimeout(2500); await save(await p.screenshot(), 'docs/4-result.webp'); await p.close();
+        await p.waitForFunction(() => G.scr === 'final', null, { timeout: 15000 }); await p.waitForTimeout(2500); await save(await p.screenshot(), 'docs/5-result.webp'); await p.close();
       },
-      async () => { const p = await start('games/syllables/snes.html', syllable); await phase(p, 'input'); await p.waitForTimeout(600); await save(await p.screenshot(), about('syllables')); await p.close(); },
-      async () => { const p = await open('games/times-tables/index.html'); await p.setViewportSize({ width: 1024, height: 768 }); await p.click('#one'); await p.waitForTimeout(700); await p.click('#roll'); await p.waitForTimeout(3500); await save(await p.screenshot(), about('tables')); await p.close(); },
-      async () => {
+      // the microphone is not a real one: it hears, and says nothing until the picture is taken
+      mic: async () => {
+        const p = await start('games/reading/original.html', word, 'mic'); await p.setViewportSize({ width: 960, height: 720 }); await phase(p, 'input'); await p.evaluate(() => { fakeMic.mute = true; });
+        await p.click('#mic-btn'); await p.waitForSelector('#mic-btn.listening'); await p.waitForTimeout(300); const say = await p.screenshot(); await save(say, about('mic')); await p.close(); if (lang !== 'en') return;
+        await save(say, 'docs/3-say.webp'); const q = await start('games/reading/original.html', word, 'mic'); await q.setViewportSize({ width: 960, height: 720 }); await phase(q, 'input');
+        await q.click('#mic-btn'); await q.waitForFunction(() => G.typed); await q.waitForTimeout(300); await save(await q.screenshot(), 'docs/mic-heard.webp'); await q.close();
+      },
+      syllables: async () => { const p = await start('games/syllables/snes.html', syllable); await phase(p, 'input'); await p.waitForTimeout(600); await save(await p.screenshot(), about('syllables')); await p.close(); },
+      tables: async () => { const p = await open('games/times-tables/index.html'); await p.setViewportSize({ width: 1024, height: 768 }); await p.click('#one'); await p.waitForTimeout(700); await p.click('#roll'); await p.waitForTimeout(3500); await save(await p.screenshot(), about('tables')); await p.close(); },
+      grown: async () => {
         const p = await open('grown-ups/index.html?example'); await p.setViewportSize({ width: 1024, height: 768 }); await p.waitForTimeout(900);
         const y = await p.evaluate(() => Math.round([...document.querySelectorAll('h2')].find(h => /giorno per giorno|day by day/.test(h.textContent)).closest('section, .card, div').getBoundingClientRect().top + scrollY) - 14); await save(await p.screenshot({ fullPage: true, clip: { x: 0, y, width: 1024, height: 768 } }), about('grown')); await p.close();
       },
-    ]) await picture();
-    if (lang === 'en') { const p = await open('index.html'); await p.setViewportSize({ width: 1024, height: 768 }); await p.addStyleTag({ content: '.app-version { visibility:hidden }' }); await save(await p.screenshot({ fullPage: true }), 'docs/landing.webp'); }
+      landing: async () => { if (lang !== 'en') return; const p = await open('index.html'); await p.setViewportSize({ width: 1024, height: 768 }); await p.addStyleTag({ content: '.app-version { visibility:hidden }' }); await save(await p.screenshot({ fullPage: true }), 'docs/landing.webp'); await p.close(); },
+    })) if (!ONLY || ONLY.includes(name)) await picture();
   }));
   await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });

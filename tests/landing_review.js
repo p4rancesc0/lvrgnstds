@@ -57,7 +57,7 @@ async function siteCheck(browser, base) {
   await page.click('#down'); await page.waitForFunction(() => Math.abs(document.querySelector('#about').getBoundingClientRect().top) < 40);
   for (const card of await page.$$('#cards figure')) await card.scrollIntoViewIfNeeded();
   await page.waitForFunction(() => [...document.querySelectorAll('#cards img')].every(i => i.naturalWidth === 960)).catch(() => {});
-  check((await about()).loaded === 4 && await page.$$eval('#cards img', l => l.every(i => i.alt.length > 10)), `${base}: a picture is missing, or its description`);
+  check((await about()).loaded === 5 && await page.$$eval('#cards img', l => l.every(i => i.alt.length > 10)), `${base}: a picture is missing, or its description`);
   check((await page.request.get(new URL(await page.getAttribute('#cards a', 'href'), url).href)).ok(), `${base}: the example does not open`);
   // many adults are afraid of that word: the explanation says what the player does instead
   check(!/video ?g(io|am)/i.test(await page.innerText('#about')) && await page.$$eval('.facts li', l => l.length === 5 && l.every(x => x.innerText.length > 20)), `${base}: the facts for adults are not complete, or speak of video games`);

@@ -11,10 +11,10 @@ The site is in Italian and in English. It targets iPad, Android Chrome and Windo
 
 The player writes a name and picks a game and one of four worlds. In the reading game a word flashes, disappears, and the player says it or writes it:
 
-| 1. Choose | 2. Look | 3. Say it or write it | 4. See how it went |
-|---|---|---|---|
-| <img src="docs/1-choose.webp" width="210" alt="The settings: how to answer, how many words, level, category and time on the screen"> | <img src="docs/2-look.webp" width="210" alt="The word SUN on the screen, with a bar that shows the time left"> | <img src="docs/3-answer.webp" width="210" alt="Three boxes, two of them filled with S and U, and a drawn keyboard"> | <img src="docs/4-result.webp" width="210" alt="The final screen: 10 out of 10, a trophy and five stars"> |
-| Keyboard or voice, level, and a time from 5 seconds to a tenth of a second | The word is there for exactly that time | With the microphone, or letter by letter | Score, stars and a song that fits the result |
+| 1. Choose | 2. Look | 3. Say it | or write it | 4. See how it went |
+|---|---|---|---|---|
+| <img src="docs/1-choose.webp" width="180" alt="The settings: how to answer, how many words, level, category and time on the screen"> | <img src="docs/2-look.webp" width="180" alt="The word SUN on the screen, with a bar that shows the time left"> | <img src="docs/3-say.webp" width="180" alt="Three empty boxes, and a green microphone that listens"> | <img src="docs/4-write.webp" width="180" alt="Three boxes, two of them filled with S and U, and a drawn keyboard"> | <img src="docs/5-result.webp" width="180" alt="The final screen: 10 out of 10, a trophy and five stars"> |
+| Voice or keyboard, level, and a time from 5 seconds to a tenth of a second | The word is there for exactly that time | The microphone listens, the game shows what it understood | Letter by letter, on the screen or on a real keyboard | Score, stars and a song that fits the result |
 
 The other games, and the page for grown-ups:
 
@@ -35,6 +35,22 @@ The other games, and the page for grown-ups:
 
 The landing page asks for the player's name and favourite cheer, and the games use both.
 They are stored only in the browser (`shared/player.js`). There are no accounts and no tracking.
+
+## The microphone
+
+The voice is the heart of the reading game and of the syllables: the player reads the word and says it, and the device has to understand it.
+
+| It listens | It shows what it understood |
+|---|---|
+| <img src="docs/3-say.webp" width="380" alt="Three empty boxes, a green microphone and the text: SPEAK!"> | <img src="docs/mic-heard.webp" width="380" alt="The boxes filled with S, U and N, and the text: I heard SUN, tap CONFIRM or try again"> |
+
+- The word disappears, the player taps the microphone and says it. The button turns green only when the browser says that it is really listening, never before.
+- Then the game shows the word it understood. The player confirms it or says it again. When nothing was understood, the player just tries again: that is not a mistake.
+- The recognition is the one of the browser, in the language of the site (`shared/mic.js`). It gives up to five guesses, and the answer is right when one of them is the word. Words that sound the same count too (SEE for SEA), and syllables are compared by their sound (`games/syllables/hear.js`).
+- "TRY THE MICROPHONE" in the settings finds problems before the game. When a permission is missing, it says where to switch it on.
+- While answering, a button switches between microphone and keyboard, for the same word. Without speech recognition in the browser, the keyboard is still there.
+- The device never talks to the player.
+- Where the voice may go: see [Privacy](#privacy). Known problem: Chrome on a computer misses some very short English words ([#70](https://github.com/p4rancesc0/lvrgnstds/issues/70)).
 
 ## The page for grown-ups
 
