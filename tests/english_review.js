@@ -26,7 +26,7 @@ const server = http.createServer((req, res) => {
 const said = lang => {
   const c = vm.createContext({ navigator: {}, all: { texts: {} } });
   vm.runInContext('var Lang = { add(l, parts) { for (const k in parts) k === "texts" ? Object.assign(all.texts, parts[k]) : all[k] = parts[k]; }, get: k => all[k] }', c);
-  for (const f of fs.readdirSync(path.join(ROOT, 'lang', lang))) vm.runInContext(fs.readFileSync(path.join(ROOT, 'lang', lang, f), 'utf8'), c);
+  for (const f of fs.readdirSync(path.join(ROOT, 'lang', lang)).filter(f => f.endsWith('.js'))) vm.runInContext(fs.readFileSync(path.join(ROOT, 'lang', lang, f), 'utf8'), c);
   return c.all;
 };
 const IT = said('it'), EN = said('en'), plain = s => s.replace(/<[^>]*>/g, ' ').replace(/[^\p{L}' ]+/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
