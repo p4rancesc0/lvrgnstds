@@ -66,7 +66,7 @@ To add a language: copy `lang/en/`, translate the texts, choose the words, write
 - No accounts, no cookies, no advertising, no statistics about visitors.
 - The player's name and the results are kept in the browser of the device, and nowhere else. They leave it only when a grown-up saves or sends the file on the page for grown-ups.
 - No page loads anything from another site. The fonts, Press Start 2P and Nunito, are in `shared/font/` and `games/times-tables/font/` with their licenses (SIL Open Font License 1.1).
-- The microphone opens only after a tap. The site does not record or keep the voice, but it needs the speech recognition of the browser (`shared/mic.js`),
+- The microphone opens only after a tap, and closes after every word. The site does not record or keep the voice (in Chrome on a computer it waits in the memory of the page for a few tenths of a second, see `shared/mic-start.js`), but it needs the speech recognition of the browser (`shared/mic.js`),
   and depending on the device the browser may send the voice to Apple or Google. The games say so in the settings, below the choice of the voice. With the keyboard nothing is sent.
 - The name is not in the titles of the pages, because a browser may copy its history to an account. Automatic translation is switched off: it would send the page to a translation service, and change the words of the games.
 - The site is on GitHub Pages. Like every web server, it sees the IP address of who opens a page, and GitHub keeps it for security.

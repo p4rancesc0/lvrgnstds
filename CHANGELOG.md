@@ -2,6 +2,13 @@
 
 Each part has its own version. The git tag is `<part>-v<version>`.
 
+## reading 1.10.2 (2026-12-28)
+- Chrome on a computer understands short words such as PAD and SAD much better. It closed the microphone too early when the player waited a moment before speaking: now every word reaches it at the right time.
+- Nothing changes on phones and on the iPad.
+
+## syllables 1.1.2 (2026-12-28)
+- The same change as in the reading game, also on the page to test the microphone.
+
 ## landing 1.4.2 (2026-12-28)
 - The first page says exactly what stays on this device: the name and the results.
 - The fonts are part of the site now: no page asks Google or any other site for something. It looks the same as before.
