@@ -139,7 +139,7 @@ async function syllableList(browser) {
   await page.context().close();
 }
 async function syllables(browser, world) {
-  const page = await open(browser, `games/syllables/${world}.html`, { store: ENGLISH, mic: true, ...devices['iPad Pro 11'] }); await seen(page, `syllables ${world}, first screen`); same(await page.title(), 'Sam: syllables!', `${world}: title`);
+  const page = await open(browser, `games/syllables/${world}.html`, { store: ENGLISH, mic: true, ...devices['iPad Pro 11'] }); await seen(page, `syllables ${world}, first screen`); same([await page.title(), await page.getAttribute('[name=apple-mobile-web-app-title]', 'content')], ['Syllables!', 'Sam: syllables!'], `${world}: title and icon`);
   await page.click('.coin-frame'); await page.waitForFunction(() => G.scr === 'settings'); await page.waitForTimeout(400); await seen(page, `syllables ${world}, settings`); await page.screenshot({ path: path.join(SHOTS, `${world}_syllables.png`) });
   same(await page.$$eval('.cat-pill', l => l.map(p => p.textContent)), ['ALL', 'VOWELS', 'SIMILAR LETTERS', 'VOWEL INSIDE', 'SH · CH · TH · CK', 'TWO CONSONANTS', 'THREE CONSONANTS'], `${world}: categories`);
   const go = async (list, mode) => { await page.click(`.im-pill[data-im=${mode}]`); await page.evaluate(l => { G.readyMs = 40; const s = document.getElementById('time-slider'); s.value = 1; s.dispatchEvent(new Event('input')); Choose.words = () => l.map(w => BANK.find(x => x.w === w)); }, list); await page.click('#btn-start'); };

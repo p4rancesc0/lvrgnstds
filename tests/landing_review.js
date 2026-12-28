@@ -64,7 +64,7 @@ async function siteCheck(browser, base) {
     await page.waitForLoadState();     // the name is written by a script at the end of the page
     check((await page.innerText('#coin-hello')).includes('CIAO ANNA!'), `${base} ${t}: start screen has no name`);
     check((await page.innerText('.coin-title')).replace(/\s+/g, ' ') === title, `${base} ${game} ${t}: title has no name`);
-    check((await page.title()) === name, `${base} ${game} ${t}: page title has no name`);
+    check((await page.getAttribute('[name=apple-mobile-web-app-title]', 'content')) === name && !/anna/i.test(await page.title()), `${base} ${game} ${t}: the name belongs to the icon, not to the title: ${await page.title()}`);
     await page.evaluate(() => showFB(true, 'LUNA'));
     check((await page.innerText('#fb-text')) === 'BRAVA ANNA!', `${base} ${t}: praise has no name`);
     await page.evaluate(() => { hideFB(); show('game'); });
