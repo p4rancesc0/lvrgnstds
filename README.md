@@ -2,7 +2,7 @@
 
 Playful learning tools for kids who learn their own way.
 
-Small browser games that turn reading and maths practice into something closer to an old-school arcade.
+Small browser games that make kids want to practise reading and maths.
 The site is in Italian and in English. It targets iPad, Android Chrome and Windows Chrome.
 
 **[▶ Play](https://p4rancesc0.github.io/lvrgnstds/)**: free, no ads, no accounts, nothing to install.

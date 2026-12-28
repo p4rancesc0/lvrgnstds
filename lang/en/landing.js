@@ -31,7 +31,7 @@ Lang.add('en', { texts: {
   // below the first screen, for parents and teachers. `picture` describes the picture to who cannot see it
   'landing.about.down': '▼ For parents and teachers',
   'landing.about': 'FOR PARENTS AND TEACHERS',
-  'landing.about.intro': 'Three games to practise reading, syllables and times tables, with the look of old video games. For anyone who is learning to read, also when it is hard.',
+  'landing.about.intro': 'Three games for reading, syllables and times tables, made so that kids want to practise. Nobody just sits and watches here: players read, speak and write. For anyone who is learning to read, also when it is hard.',
   'landing.about.reading': 'Reading',
   'landing.about.reading.how': 'A word appears for a moment and disappears. Then the player says it or writes it. You choose the time, from 5 seconds down to a tenth of a second. Specialists call it a tachistoscope.',
   'landing.about.reading.picture': 'The reading game: the word has just appeared',
@@ -46,6 +46,7 @@ Lang.add('en', { texts: {
   'landing.about.grown.picture': 'The page for grown-ups, with invented data',
   'landing.about.example': 'See an example ▸',
   'landing.about.free': 'Free, no ads and no accounts.',
+  'landing.about.end': 'Every game has an end: after 10, 15 or 20 words, or at the castle.',
   'landing.about.devices': 'It opens in the browser on iPad, Android tablets and phones, and computers with Chrome. Nothing to install.',
   'landing.about.privacy': 'Your name and results stay on this device. With the microphone, the browser may send the voice to Apple or Google.',
   'landing.about.practice': 'It is practice, not a clinical test.',

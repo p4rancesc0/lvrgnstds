@@ -31,7 +31,7 @@ Lang.add('it', { texts: {
   // below the first screen, for parents and teachers. `picture` describes the picture to who cannot see it
   'landing.about.down': '▼ Per genitori e insegnanti',
   'landing.about': 'PER GENITORI E INSEGNANTI',
-  'landing.about.intro': 'Tre giochi per allenare la lettura, le sillabe e le tabelline, con l\'aspetto dei vecchi videogiochi. Per chi sta imparando a leggere, anche quando fa fatica.',
+  'landing.about.intro': 'Tre giochi per la lettura, le sillabe e le tabelline, fatti per far venire voglia di allenarsi. Qui non si resta a guardare: si legge, si parla e si scrive. Per chi sta imparando a leggere, anche quando fa fatica.',
   'landing.about.reading': 'Leggere',
   'landing.about.reading.how': 'Una parola appare per un attimo e sparisce. Poi si dice al microfono o si scrive. Il tempo si sceglie, da 5 secondi a un decimo di secondo. Gli specialisti lo chiamano tachistoscopio.',
   'landing.about.reading.picture': 'Il gioco di lettura: la parola appena apparsa',
@@ -46,6 +46,7 @@ Lang.add('it', { texts: {
   'landing.about.grown.picture': 'La pagina per i grandi, con dati inventati',
   'landing.about.example': 'Guarda un esempio ▸',
   'landing.about.free': 'Gratis, senza pubblicità e senza registrazione.',
+  'landing.about.end': 'Ogni partita ha una fine: dopo 10, 15 o 20 parole, o all\'arrivo al castello.',
   'landing.about.devices': 'Si apre nel browser su iPad, tablet e telefoni Android, computer con Chrome. Non c\'è niente da installare.',
   'landing.about.privacy': 'Nome e risultati restano su questo dispositivo. Con il microfono, il browser può inviare la voce ad Apple o Google.',
   'landing.about.practice': 'È un allenamento, non un test clinico.',
