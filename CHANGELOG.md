@@ -5,13 +5,22 @@ Each part has its own version. The git tag is `<part>-v<version>`.
 ## landing 1.4.2 (2026-12-28)
 - The first page says exactly what stays on this device: the name and the results.
 - The fonts are part of the site now: no page asks Google or any other site for something. It looks the same as before.
+- The browser no longer offers to translate the page: that would send it to a translation service, and change the words of the games.
 
 ## reading 1.10.1 (2026-12-28)
 - Who chooses the voice reads in the settings that the browser may send it to Apple or Google to understand it.
+- The name of the player is no longer in the title of the browser tab, because a browser may copy its history to an account. It is still on the screen and below the icon on the home screen.
 - The fonts are part of the site now: no page asks Google or any other site for something. It looks the same as before.
+- The browser no longer offers to translate the page: that would send it to a translation service, and change the words of the games.
 
 ## syllables 1.1.1 (2026-12-28)
-- The same two changes as in the reading game, also on the page to test the microphone.
+- The same changes as in the reading game, also on the page to test the microphone.
+
+## grown-ups 1.7.2 (2026-12-28)
+- The browser no longer offers to translate the page: that would send it to a translation service, and change the words of the games.
+
+## times-tables 2.2.1 (2026-12-28)
+- The browser no longer offers to translate the page: that would send it to a translation service, and change the words of the games.
 
 ## landing 1.4.1 (2026-12-28)
 - Two worlds have a new name: GBOY and SNS. They are the same worlds as before.
