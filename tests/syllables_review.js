@@ -23,7 +23,7 @@ async function open(browser, opts = {}, fast = true) {
   const { defaultBrowserType, ...o } = opts, ctx = await browser.newContext(o); ctx.setDefaultTimeout(9000);
   const page = await ctx.newPage();
   page.on('pageerror', e => { if (!/start the audio device/.test(e.message)) fails.push(`JS error ${e.message}`); });      // a test machine may have no sound
-  page.on('request', r => { if (!r.url().startsWith(base) && !/^(blob|data):|^https:\/\/fonts\.g/.test(r.url())) fails.push(`the page contacts ${r.url()}`); });
+  page.on('request', r => { if (!r.url().startsWith(base) && !/^(blob|data):/.test(r.url())) fails.push(`the page contacts ${r.url()}`); });
   await page.addInitScript(FAKE_MIC); await page.goto(`${base}games/syllables/mic-test.html`); await page.evaluate(() => document.fonts.ready); if (fast) await hurry(page);
   return page;
 }

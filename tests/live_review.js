@@ -63,7 +63,7 @@ async function run(skin, view, fullGame) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|fonts\.(googleapis|gstatic)/.test(m.text())) errors.push(m.text()); });
+  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   const R = { skin, view, errors, contrast: [] };
   const shot = n => page.screenshot({ path: path.join(SHOTS, `${skin}_${view}_${n}.png`) });
   const C = async (sel, label) => R.contrast.push(await contrastOf(page, sel, label));

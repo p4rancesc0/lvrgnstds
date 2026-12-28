@@ -26,7 +26,7 @@ async function open(browser, theme, opts = {}, game = 'syllables') {
   const { defaultBrowserType, ...o } = opts, ctx = await browser.newContext(o); ctx.setDefaultTimeout(12000);
   const page = await ctx.newPage();
   page.on('pageerror', e => { if (!/start the audio device/.test(e.message)) fails.push(`${theme}: JS error ${e.message}`); });      // a test machine may have no sound
-  page.on('request', r => { if (!r.url().startsWith(base) && !/^(blob|data):|^https:\/\/fonts\.g/.test(r.url())) fails.push(`${theme}: the page contacts ${r.url()}`); });
+  page.on('request', r => { if (!r.url().startsWith(base) && !/^(blob|data):/.test(r.url())) fails.push(`${theme}: the page contacts ${r.url()}`); });
   page.on('response', r => { if (r.url().startsWith(base) && r.status() >= 400) fails.push(`${theme}: ${r.status()} ${r.url()}`); });
   await page.addInitScript(FAKE_MIC); await page.goto(`${base}games/${game}/${theme}.html`); await page.evaluate(() => document.fonts.ready);
   return page;
