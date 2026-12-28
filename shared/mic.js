@@ -16,7 +16,7 @@
 (() => {
   'use strict';
 
-  const API = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  const API = window.RecognitionFromTheStart || window.SpeechRecognition || window.webkitSpeechRecognition || null;     // the first: shared/mic-start.js
   const ua = navigator.userAgent;
   const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const app = /CriOS/.test(ua) ? 'Chrome' : /FxiOS/.test(ua) ? 'Firefox' : /EdgiOS/.test(ua) ? 'Edge' : 'Safari';

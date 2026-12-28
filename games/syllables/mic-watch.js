@@ -15,6 +15,7 @@ const Watch = (() => {
       for (const e of EVENTS) r.addEventListener(e, x => note(`${e}#${id}`, e === 'error' ? x.error : ''));
       return r;
     };
+    Watched.available = API.available;                              // or shared/mic-start.js would think that this is an old browser
     window.SpeechRecognition = window.webkitSpeechRecognition = Watched;
   }
   const synth = window.speechSynthesis;
