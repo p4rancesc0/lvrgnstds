@@ -27,7 +27,7 @@ def lang(*names):
 EVERY = ['shared/lang.js', 'shared/player.js', *lang('shared')]
 FONTS = ['shared/fonts.css', 'shared/font']
 PARTS = {   # name: (title, pages that show the version, everything the part is made of)
-    'landing': ('Landing page', ['index.html'], ['index.html', *EVERY, *FONTS, *lang('landing')]),
+    'landing': ('Landing page', ['index.html'], ['index.html', *EVERY, *FONTS, *lang('landing'), 'lang/*/about']),
     'reading': ('Reading game', READING, ['games/reading', *EVERY, *FONTS, 'shared/mic.js', 'shared/mic-start.js', 'shared/results.js', 'shared/sounds.js', *lang('microphone', 'reading', 'words', 'rules')]),
     'grown-ups': ('Page for grown-ups', ['grown-ups/index.html'],
                   ['grown-ups', 'games/syllables/hear.js', 'shared/lang.js', 'shared/results.js', 'shared/sounds.js', *lang('shared', 'grown-ups', 'syllables', 'words', 'rules', 'example')]),

@@ -12,13 +12,13 @@
 <meta name="description" content="Giochi per allenare lettura, sillabe e tabelline.">
 <title>Sala Giochi</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕹️</text></svg>">
-<link rel="stylesheet" href="shared/fonts.css?v=1.4.2">
-<script src="shared/lang.js?v=1.4.2"></script>
-<script src="lang/it/shared.js?v=1.4.2"></script>
-<script src="lang/it/landing.js?v=1.4.2"></script>
-<script src="lang/en/shared.js?v=1.4.2"></script>
-<script src="lang/en/landing.js?v=1.4.2"></script>
-<script src="shared/player.js?v=1.4.2"></script>
+<link rel="stylesheet" href="shared/fonts.css?v=1.5.0">
+<script src="shared/lang.js?v=1.5.0"></script>
+<script src="lang/it/shared.js?v=1.5.0"></script>
+<script src="lang/it/landing.js?v=1.5.0"></script>
+<script src="lang/en/shared.js?v=1.5.0"></script>
+<script src="lang/en/landing.js?v=1.5.0"></script>
+<script src="shared/player.js?v=1.5.0"></script>
 <style>
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 [hidden] { display:none !important; }
@@ -124,14 +124,34 @@ header p { margin-top:8px; font-size:20px; color:var(--soft); }
 .languages button { min-height:48px; padding:10px 20px; font:inherit; font-size:16px; color:var(--soft); background:none; border:2px solid transparent; border-radius:24px; cursor:pointer; }
 .languages [aria-pressed=true] { color:var(--ink); border-color:var(--line); cursor:default; }
 
+/* ── BELOW THE FIRST SCREEN, for adults. Who already has a name goes to the games and never comes here ── */
+html { scroll-behavior:smooth; scrollbar-width:none; }
+html::-webkit-scrollbar { display:none; }
+.asking .first { min-height:calc(100vh - 28px); min-height:calc(100dvh - 28px - env(safe-area-inset-top)); display:flex; flex-direction:column; }
+.down { align-self:center; display:inline-flex; align-items:center; min-height:48px; margin:14px 0 10px; padding:10px 20px; font-size:16px; color:var(--soft); text-decoration:none; border-radius:24px; }
+.about { padding:44px 0 12px; border-top:2px solid var(--line); }
+.about h2 { font-family:var(--arc); font-weight:400; font-size:clamp(17px,3.4vw,24px); line-height:1.6; color:var(--gold); text-align:center; }
+.about .intro { max-width:640px; margin:16px auto 30px; text-align:center; font-size:20px; }
+.cards { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+.cards figure { display:flex; flex-direction:column; gap:12px; padding:14px 14px 20px; background:var(--panel); border:3px solid var(--line); border-radius:14px; }
+.cards img { display:block; width:100%; height:auto; aspect-ratio:4/3; border-radius:8px; background:#141b4d; }
+.cards h3 { font-size:21px; font-weight:900; }
+.cards figcaption { font-size:17px; color:var(--soft); }
+.cards a { display:flex; align-items:center; width:max-content; min-height:48px; color:var(--gold); }
+.facts { list-style:none; max-width:680px; margin:32px auto 0; display:grid; gap:12px; }
+.facts li { position:relative; padding-left:32px; }
+.facts li::before { content:'✓'; position:absolute; left:4px; color:var(--teal); font-weight:900; }
+.about .btn { display:flex; width:max-content; max-width:100%; margin:34px auto 0; }
+
 /* the third game goes below the other two, as wide as both */
 @media (min-width:701px) { .wide { grid-column:1 / -1; } }
-@media (max-width:700px) { .games { grid-template-columns:1fr; } }
-@media (prefers-reduced-motion:reduce) { * { animation:none !important; } }
+@media (max-width:700px) { .games, .cards { grid-template-columns:1fr; } }
+@media (prefers-reduced-motion:reduce) { * { animation:none !important; } html { scroll-behavior:auto; } }
 </style>
 </head>
 <body>
 <main>
+<div class="first">
 
   <form id="ask" autocomplete="off" hidden>
     <div class="invader" aria-hidden="true">👾</div>
@@ -191,7 +211,22 @@ header p { margin-top:8px; font-size:20px; color:var(--soft); }
 
   <div class="languages" id="languages" role="group" data-t-label="landing.language"></div>
 
-  <p class="app-version">v1.4.2</p>
+  <p class="app-version">v1.5.0</p>
+  <a class="down" id="down" href="#about" data-t="landing.about.down" hidden></a>
+</div>
+
+  <section class="about" id="about" hidden>
+    <h2 data-t="landing.about"></h2>
+    <p class="intro" data-t="landing.about.intro"></p>
+    <div class="cards" id="cards"></div>
+    <ul class="facts">
+      <li data-t="landing.about.free"></li>
+      <li data-t="landing.about.devices"></li>
+      <li data-t="landing.about.privacy"></li>
+      <li data-t="landing.about.practice"></li>
+    </ul>
+    <a class="btn" href="#" data-t="landing.about.up"></a>
+  </section>
 
 </main>
 <script>
@@ -215,7 +250,18 @@ for (const [id, { word }] of Object.entries(Player.CHEERS)) {
 const letters = text => [...text].map(letter => { const s = document.createElement('span'); s.textContent = letter; return s; });
 el('reading-art').prepend(...letters(Lang.t('landing.reading.art'))); el('syllables-art').append(...letters(Lang.t('landing.syllables.art')));
 
+// the pictures come from tests/pictures.js. They load only when somebody scrolls down
+for (const name of ['reading', 'syllables', 'tables', 'grown']) {
+  const card = document.createElement('figure'), img = new Image(960, 720), title = document.createElement('h3'), text = document.createElement('figcaption');
+  img.loading = 'lazy'; img.alt = Lang.t(`landing.about.${name}.picture`); img.src = `lang/${Lang.id}/about/${name}.webp`;
+  title.textContent = Lang.t(`landing.about.${name}`); text.textContent = Lang.t(`landing.about.${name}.how`);
+  if (name === 'grown') { const a = document.createElement('a'); a.href = 'grown-ups/index.html?example'; a.textContent = Lang.t('landing.about.example'); text.append(a); }
+  card.append(img, title, text); el('cards').append(card);
+}
+const adults = on => { el('down').hidden = el('about').hidden = !on; document.body.classList.toggle('asking', on); };
+
 function showAsk() {
+  adults(true);
   el('hall').hidden = true;
   el('ask').hidden = false;
   el('name').value = typed || Player.get(); typed = '';
@@ -223,6 +269,7 @@ function showAsk() {
 }
 
 function showHall() {
+  adults(false);
   el('ask').hidden = true;
   el('hall').hidden = false;
   el('hall-title').textContent = Lang.t('landing.hello', { name: Player.upper() });
