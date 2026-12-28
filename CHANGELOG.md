@@ -2,6 +2,17 @@
 
 Each part has its own version. The git tag is `<part>-v<version>`.
 
+## landing 1.4.2 (2026-12-28)
+- The first page says exactly what stays on this device: the name and the results.
+- The fonts are part of the site now: no page asks Google or any other site for something. It looks the same as before.
+
+## reading 1.10.1 (2026-12-28)
+- Who chooses the voice reads in the settings that the browser may send it to Apple or Google to understand it.
+- The fonts are part of the site now: no page asks Google or any other site for something. It looks the same as before.
+
+## syllables 1.1.1 (2026-12-28)
+- The same two changes as in the reading game, also on the page to test the microphone.
+
 ## landing 1.4.1 (2026-12-28)
 - Two worlds have a new name: GBOY and SNS. They are the same worlds as before.
 

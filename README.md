@@ -63,13 +63,13 @@ To add a language: copy `lang/en/`, translate the texts, choose the words, write
 
 ## Without internet
 
-Il Giro delle Tabelline loads nothing from other sites. Its font, Nunito, is in `games/times-tables/font/` with its own license (SIL Open Font License 1.1).
-The reading and syllables games take their fonts from Google Fonts and use a normal font when it cannot be reached.
+No page loads anything from another site. The fonts, Press Start 2P and Nunito, are in `shared/font/` and `games/times-tables/font/` with their licenses (SIL Open Font License 1.1).
+Only the microphone may need the internet, see below.
 
 ## The microphone
 
 The microphone mode uses the browser's own speech recognition (`shared/mic.js`).
-Depending on the device, the browser may send the voice to Apple or Google to recognise it.
+Depending on the device, the browser may send the voice to Apple or Google to recognise it. The games say so in the settings, below the choice of the voice.
 
 ## Run it locally
 
