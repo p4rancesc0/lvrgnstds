@@ -124,7 +124,8 @@ Lang.add('en', { syllables: {
 
 // The texts of the reading game that are different here. This file is loaded after reading.js
 Lang.add('en', { texts: {
-  'game.tab': '{name}: syllables!',
+  'game.tab': 'Syllables!',
+  'game.icon': '{name}: syllables!',
   'game.title': 'SYLLABLES!',
   'game.keyboard.drawn': 'only a few letters',
   'game.count': '🔢 NUMBER OF SYLLABLES',

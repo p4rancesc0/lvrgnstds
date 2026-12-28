@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="it" data-theme="snes">
+<html lang="it" translate="no" data-theme="snes">
 <head>
 <meta charset="UTF-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -437,8 +438,8 @@ const stripAccents = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 el('coin-hello').textContent = Lang.t('game.hello', { name:Player.upper() });
 el('coin-name').textContent = Player.upper();
 document.documentElement.style.setProperty('--name-fit', Player.fit());
-document.title = Lang.t('game.tab', { name:Player.name() });
-document.querySelector('meta[name="apple-mobile-web-app-title"]').content = document.title;
+document.title = Lang.t('game.tab');       // without the name: the browser keeps titles in its history, and may copy them to an account
+document.querySelector('meta[name="apple-mobile-web-app-title"]').content = Lang.t('game.icon', { name:Player.name() });
 
 /* ════ SCREEN ════ */
 function show(id) {

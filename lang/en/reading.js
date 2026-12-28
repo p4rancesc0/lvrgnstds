@@ -1,6 +1,7 @@
 /* English: the reading game. */
 Lang.add('en', { texts: {
-  'game.tab': '{name} reads!',                    // name of the browser tab, and of the icon on the home screen
+  'game.tab': 'Read!',                            // name of the browser tab, without the player
+  'game.icon': '{name} reads!',                   // name of the icon on the home screen
   'game.home': 'Back to the arcade',
 
   // first screen

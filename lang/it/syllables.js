@@ -60,7 +60,8 @@ Lang.add('it', { syllables: {
 
 // The texts of the reading game that are different here. This file is loaded after reading.js
 Lang.add('it', { texts: {
-  'game.tab': '{name}: sillabe!',
+  'game.tab': 'Sillabe!',
+  'game.icon': '{name}: sillabe!',
   'game.title': 'SILLABE!',
   'game.keyboard.drawn': 'con poche lettere',
   'game.count': '🔢 NUMERO DI SILLABE',

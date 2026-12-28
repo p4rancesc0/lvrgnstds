@@ -1,6 +1,7 @@
 /* Italian: the reading game. The game with letters and syllables uses the same texts and changes some of them, see syllables.js. */
 Lang.add('it', { texts: {
-  'game.tab': '{name} legge!',                    // name of the browser tab, and of the icon on the home screen
+  'game.tab': 'Leggi!',                           // name of the browser tab, without the player
+  'game.icon': '{name} legge!',                   // name of the icon on the home screen
   'game.home': 'Torna alla sala giochi',
 
   // first screen
