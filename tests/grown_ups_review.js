@@ -154,7 +154,7 @@ async function syllables(browser) {
   const heads = () => page.$$eval('#results h2', l => l.filter(h => h.checkVisibility()).map(h => h.textContent)), mine = await heads(); check(!mine.some(h => /parol|velocità|lunghezza/i.test(h)) && mine.includes('Che cosa si scambia') && mine.includes('Per categoria e per difficoltà'), `titles: ${mine}`);
   check(!/sillabe al secondo|sill\/s/i.test(await page.innerText('#results')), 'syllables per second for one syllable');
   const first = page.locator('.game').first(); await first.locator('summary').click(); await first.locator('table').waitFor(); const text = (await first.innerText()).replace(/\s+/g, ' ');
-  check(/2 su 4 SNES/.test(text) && /sentito: c'è(?! \()/.test(text) && /sentito: sci \/ ski \(incerta\)/.test(text), `details: ${text}`);
+  check(/2 su 4 SNS/.test(text) && /sentito: c'è(?! \()/.test(text) && /sentito: sci \/ ski \(incerta\)/.test(text), `details: ${text}`);
   const [d] = await Promise.all([page.waitForEvent('download'), page.click('#csv')]), csv = fs.readFileSync(await d.path(), 'utf8').trim().split('\r\n');
   check(csv.filter(l => /;lettere e sillabe$/.test(l)).length === 12 && csv.filter(l => /;parole$/.test(l)).length === 9 && csv.some(l => /;CHI;CHI;1;C · G;2;.*;mini tastiera;CI;no;/.test(l)), `both games in the table for Excel: ${csv[1]}`);
   // the words are the same as without the syllables

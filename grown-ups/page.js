@@ -8,7 +8,7 @@
   // the two games this page knows. Their answers are never shown together
   const READING = 'reading/flash', SYLLABLES = 'syllables/flash', { categories: CATEGORIES } = Lang.get('syllables');
   const SIDES = [{ by: 'keyboard', name: T('keyboard') }, { by: 'mic', name: T('mic') }];
-  const LEVELS = { 1: T('level.1'), 2: T('level.2'), 3: T('level.3') }, THEMES = { original: 'Cosmo', 'neon-arcade': 'Arcade', gameboy: 'Gameboy', snes: 'SNES' };
+  const LEVELS = { 1: T('level.1'), 2: T('level.2'), 3: T('level.3') }, THEMES = { original: 'Cosmo', 'neon-arcade': 'Arcade', gameboy: 'GBOY', snes: 'SNS' };
   const BY = ['keyboard', 'screen', 'mic'];
   const TIMES = [0, .15, .25, .35, .45, .55, .75, 1.05, 1.55, 2.05, 3.05, Infinity], POINT = (.5).toLocaleString(Lang.locale)[1],
     TIME_NAMES = ['0–0.1', '0.2', '0.3', '0.4', '0.5', '0.6–0.7', '0.8–1', '1.1–1.5', '1.6–2', '2.1–3', '3+'].map(s => s.replaceAll('.', POINT));

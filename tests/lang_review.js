@@ -62,7 +62,7 @@ for (const page of PAGES) {
   }
 
   // no words in the page itself, except the names of the four worlds and what a search engine reads
-  const left = html.replace(/<head>[\s\S]*?<\/head>|<script[\s\S]*?<\/script>|<!--[\s\S]*?-->|<svg[\s\S]*?<\/svg>/g, '').replace(/\b(?:COSMO|ARCADE|GAMEBOY|SNES)\b|v\d+\.\d+\.\d+/g, '');
+  const left = html.replace(/<head>[\s\S]*?<\/head>|<script[\s\S]*?<\/script>|<!--[\s\S]*?-->|<svg[\s\S]*?<\/svg>/g, '').replace(/\b(?:COSMO|ARCADE|GBOY|SNS)\b|v\d+\.\d+\.\d+/g, '');
   none((left.replace(/<[^>]*>/g, ' ').match(/\p{L}{2,}[^\n]*/gu) || []).map(s => s.trim()), `${page}: texts that belong in lang/`);
   none([...left.matchAll(/ (?:aria-label|title|placeholder|alt)="([^"]*\p{L}[^"]*)"/gu)].map(m => m[1]), `${page}: labels that belong in lang/`);
 }

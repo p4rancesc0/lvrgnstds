@@ -2,6 +2,12 @@
 
 Each part has its own version. The git tag is `<part>-v<version>`.
 
+## landing 1.4.1 (2026-12-28)
+- Two worlds have a new name: GBOY and SNS. They are the same worlds as before.
+
+## grown-ups 1.7.1 (2026-12-28)
+- The new names of the two worlds, GBOY and SNS, also for the games of the past and in the table for Excel.
+
 ## landing 1.4.0 (2026-12-27)
 - The whole site in English too. Two buttons at the bottom, Italiano and English, change everything at once: texts, words and microphone. The choice is remembered.
 - The first visit takes the language of the browser. Who already plays stays in Italian.
