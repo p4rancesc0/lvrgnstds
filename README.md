@@ -5,6 +5,26 @@ Playful learning tools for kids who learn their own way.
 Small browser games that turn reading and maths practice into something closer to an old-school arcade.
 The site is in Italian and in English. It targets iPad, Android Chrome and Windows Chrome.
 
+**[▶ Play](https://p4rancesc0.github.io/lvrgnstds/)**: free, no ads, no accounts, nothing to install.
+
+## How it works
+
+The player writes a name and picks a game and one of four worlds. In the reading game a word flashes, disappears, and the player says it or writes it:
+
+| 1. Choose | 2. Look | 3. Say it or write it | 4. See how it went |
+|---|---|---|---|
+| <img src="docs/1-choose.webp" width="210" alt="The settings: how to answer, how many words, level, category and time on the screen"> | <img src="docs/2-look.webp" width="210" alt="The word SUN on the screen, with a bar that shows the time left"> | <img src="docs/3-answer.webp" width="210" alt="Three boxes, two of them filled with S and U, and a drawn keyboard"> | <img src="docs/4-result.webp" width="210" alt="The final screen: 10 out of 10, a trophy and five stars"> |
+| Keyboard or voice, level, and a time from 5 seconds to a tenth of a second | The word is there for exactly that time | With the microphone, or letter by letter | Score, stars and a song that fits the result |
+
+The other games, and the page for grown-ups:
+
+| Letters and syllables | Times Table Trail | The page for grown-ups |
+|---|---|---|
+| <img src="lang/en/about/syllables.webp" width="280" alt="Four empty boxes and a keyboard with six letters: C H I P S Z"> | <img src="lang/en/about/tables.webp" width="280" alt="A path of 64 squares up to a castle, and a multiplication to answer"> | <img src="lang/en/about/grown.webp" width="280" alt="Charts with the right words day by day, with invented data"> |
+| SHIP or CHIP? Letters and syllables that are easy to mix up | Roll the die, answer and race to the castle | Which words and sounds are hard, and how they go over time ([example](https://p4rancesc0.github.io/lvrgnstds/grown-ups/?example)) |
+
+<details><summary>The page where a player picks a game</summary><br><img src="docs/landing.webp" width="480" alt="The landing page with the three games and the four worlds"></details>
+
 ## Games
 
 | Game | Folder | What it trains |
@@ -72,6 +92,11 @@ To add a language: copy `lang/en/`, translate the texts, choose the words, write
 - The site is on GitHub Pages. Like every web server, it sees the IP address of who opens a page, and GitHub keeps it for security.
 
 `tests/privacy_review.js` checks these promises.
+
+## Pictures
+
+The pictures of this page (`docs/`) and of the landing page (`lang/<language>/about/`) are taken from the real pages, with an invented player:
+`node tests/pictures.js` takes them again when a game looks different. A new language gets its own ones.
 
 ## Run it locally
 

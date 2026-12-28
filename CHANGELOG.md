@@ -2,6 +2,10 @@
 
 Each part has its own version. The git tag is `<part>-v<version>`.
 
+## landing 1.5.0 (2026-12-28)
+- Parents and teachers find an explanation below the first screen: what the site is, the three games and the page for grown-ups with a picture of each, what it costs, where it works and what happens to the data. In Italian and in English.
+- Who already has a name still goes straight to the games.
+
 ## reading 1.10.2 (2026-12-28)
 - Chrome on a computer understands short words such as PAD and SAD much better. It closed the microphone too early when the player waited a moment before speaking: now every word reaches it at the right time.
 - Nothing changes on phones and on the iPad.
