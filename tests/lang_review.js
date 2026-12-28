@@ -82,10 +82,10 @@ for (const f of ['shared', 'games', 'grown-ups'].flatMap(walk).filter(f => f.end
 
 // the same texts in every language, with the same values and the same tags inside
 if (LANGS.length > 1) {
-  const base = load('it', walk('lang/it')).get('texts');
+  const base = load('it', walk('lang/it').filter(f => f.endsWith('.js'))).get('texts');
   const holes = s => [...new Set([...s.matchAll(/\{(\w+)|<(\w+)/g)].map(m => m[1] || `<${m[2]}>`))].sort().join();
   for (const l of LANGS.filter(l => l !== 'it')) {
-    const t = load(l, walk(`lang/${l}`)).get('texts');
+    const t = load(l, walk(`lang/${l}`).filter(f => f.endsWith('.js'))).get('texts');
     none(Object.keys(base).filter(k => !(k in t)), `${l}: texts that exist only in Italian`); none(Object.keys(t).filter(k => !(k in base)), `${l}: texts that do not exist in Italian`);
     none(Object.keys(t).filter(k => k in base && holes(t[k]) !== holes(base[k])), `${l}: other values or tags than in Italian`);
   }

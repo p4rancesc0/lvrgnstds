@@ -51,11 +51,21 @@ async function siteCheck(browser, base) {
 
   await page.goto(url);
   check(await page.isVisible('#ask') && !await page.isVisible('#hall'), `${base}: first visit must ask the name`);
+  // the explanation for adults: below the first screen, never next to the games
+  const about = () => page.evaluate(() => ({ from: Math.round(document.querySelector('#about').getBoundingClientRect().top + scrollY), loaded: [...document.querySelectorAll('#cards img')].filter(i => i.naturalWidth).length }));
+  check(await page.isVisible('#down') && (await about()).from >= 1180, `${base}: the explanation must begin below the first screen`);
+  await page.click('#down'); await page.waitForFunction(() => Math.abs(document.querySelector('#about').getBoundingClientRect().top) < 40);
+  for (const card of await page.$$('#cards figure')) await card.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => [...document.querySelectorAll('#cards img')].every(i => i.naturalWidth === 960)).catch(() => {});
+  check((await about()).loaded === 4 && await page.$$eval('#cards img', l => l.every(i => i.alt.length > 10)), `${base}: a picture is missing, or its description`);
+  check((await page.request.get(new URL(await page.getAttribute('#cards a', 'href'), url).href)).ok(), `${base}: the example does not open`);
+  await page.click('.about .btn'); await page.waitForFunction(() => scrollY === 0);
   await page.click('#ask .btn');
   check(await page.isVisible('#ask'), `${base}: an empty name must not pass`);
   check(await page.isChecked('[value=grande]'), `${base}: the neutral cheer must be the default`);
   await page.fill('#name', '  anna  '); await page.check('[value=brava]', { force: true }); await page.press('#name', 'Enter');
   check((await page.innerText('#hall-title')) === 'CIAO ANNA!', `${base}: greeting is wrong`);
+  check(!await page.isVisible('#about') && !await page.isVisible('#down'), `${base}: who has a name must not see the explanation`);
   await page.reload();
   check(await page.isVisible('#hall'), `${base}: the name must survive a reload`);
 
