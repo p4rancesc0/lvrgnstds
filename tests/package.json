@@ -14,8 +14,9 @@
     "test:syllables": "node syllables_review.js && node syllables_game_review.js",
     "test:times-tables": "node times_tables_review.js",
     "test:english": "node english_review.js && SITE_LANG=en node reading_review.js && SITE_LANG=en node syllables_game_review.js",
+    "test:mic-start": "node mic_start_review.js",
     "test:privacy": "node privacy_review.js",
-    "test": "npm run test:versions && npm run test:static && npm run test:lang && npm run test:landing && npm run test:reading && npm run test:grown-ups && npm run test:syllables && npm run test:times-tables && npm run test:english && npm run test:privacy && npm run test:live"
+    "test": "npm run test:versions && npm run test:static && npm run test:lang && npm run test:landing && npm run test:reading && npm run test:grown-ups && npm run test:syllables && npm run test:times-tables && npm run test:english && npm run test:mic-start && npm run test:privacy && npm run test:live"
   },
   "devDependencies": {
     "playwright": "^1.50.0"
