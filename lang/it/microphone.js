@@ -1,6 +1,7 @@
 /* Italian: what goes wrong with the microphone (see explain() in shared/mic.js).
    Each problem has a text for the player and, when somebody can do something about it, one for whoever holds the device. */
 Lang.add('it', { texts: {
+  'mic.privacy': '🔒 Per capire la voce, il browser può inviarla ad Apple o Google.',
   'mic.no-speech': 'Non ho sentito. Tocca il microfono e riprova!',
   'mic.deaf': 'Il microfono si è addormentato!',
   'mic.deaf.adult': 'Chiudi del tutto {app}, riaprilo e riprova. Può succedere con iPadOS 27.',

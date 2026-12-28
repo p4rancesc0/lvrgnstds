@@ -86,6 +86,11 @@ body[data-scr="countdown"] .app-version, body[data-scr="game"] .app-version { di
 .mic-check button.listening { opacity:1; background:var(--mic-on); border-color:var(--mic-on); color:var(--mic-on-ink); }
 .mic-check-out  { font-size:16px; font-weight:800; line-height:1.45; text-align:center; white-space:pre-line; color:var(--ink); }
 .mic-check-out.ok { color:var(--ok-ink); }
+/* nothing to say yet: no empty space. Not display:none, or a screen reader would miss the first result */
+:is(.mic-check-out,.mic-check-tech):empty { margin-bottom:-10px; }
+.mic-privacy    { width:100%; font-size:14px; font-weight:800; line-height:1.4; text-align:center; color:var(--soft-ink); }
+/* small iPads: the result of the test takes the place of this line, or the settings would not fit */
+@media (min-width:700px) and (max-height:1120px) { .mic-check-out:not(:empty) ~ .mic-privacy { display:none; } }
 .mic-check-tech { font-size:13px; text-align:center; color:var(--soft-ink); overflow-wrap:anywhere; }
 
 /* ── microphone button: grey while it opens, green with waves only while it really listens ── */

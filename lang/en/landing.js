@@ -7,7 +7,7 @@ Lang.add('en', { texts: {
   'landing.ask': 'HELLO!<br>WHAT IS YOUR NAME?',
   'landing.cheer': 'When you win, what do you want to hear?',
   'landing.enter': '▶ LET\'S GO!',
-  'landing.private': '🔒 Everything stays on this device.',
+  'landing.private': '🔒 Your name and results stay on this device.',
 
   // pick a game
   'landing.hello': 'HELLO {name}!',
