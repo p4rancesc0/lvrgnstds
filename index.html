@@ -92,6 +92,8 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline:4px solid v
 
 #ask .btn { width:100%; margin-top:20px; font-size:20px; }
 .app-version { margin-top:24px; text-align:center; font-size:14px; color:var(--soft); }
+.icon { width:1.3em; height:1.3em; margin:-.2em 0; vertical-align:-.1em; }                 /* drawn icons (games/reading/icons.js) */
+:is(.invader,.art-dice) .icon { width:1.1em; height:1.1em; margin:0 auto; display:block; }
 .note { margin-top:20px; font-size:16px; color:var(--soft); }
 
 /* ── STEP 2: PICK A GAME ── */
@@ -334,5 +336,6 @@ el('rename').addEventListener('click', () => { showAsk(); el('name').focus(); })
 let typed = ''; try { typed = sessionStorage.getItem(TYPED) || ''; sessionStorage.removeItem(TYPED); } catch { /* nothing was kept */ }
 Player.get() && !typed ? showHall() : showAsk();
 </script>
+<script src="games/reading/icons.js?v=1.6.0" data-places=".invader, .art-dice span, #ask .note, #rename" data-names="invader fox die castle lock pencil"></script>
 </body>
 </html>

@@ -26,7 +26,7 @@ body[data-scr="countdown"] .app-version, body[data-scr="game"] .app-version { di
 
 /* ── settings: cards scroll, the start button is always visible below them ── */
 #screen-settings { justify-content:flex-start; padding:16px 16px calc(14px + env(safe-area-inset-bottom)); }
-.set-title { flex:none; min-height:48px; display:grid; place-items:center; padding:0 56px; font-size:clamp(14px,2.4vw,20px); }
+.set-title { flex:none; min-height:48px; display:flex; align-items:center; justify-content:center; gap:.3em; padding:0 56px; font-size:clamp(14px,2.4vw,20px); }
 .settings-inner { flex:0 1 auto; min-height:0; margin:auto 0; padding:8px 6px; gap:12px; max-width:700px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; --above:0px; --below:0px; }
 .settings-inner::-webkit-scrollbar { display:none; }
 .settings-inner.more-above { --above:36px; }
@@ -116,6 +116,10 @@ body[data-scr="countdown"] .app-version, body[data-scr="game"] .app-version { di
 /* ── drawn icons (icons.js) ── */
 .icon { width:1.15em; height:1.15em; vertical-align:-.2em; display:inline-block; }
 :is(.coin-spin,#fb-icon,#fin-badge) .icon { vertical-align:middle; }
+/* next to small letters: larger than the text, but the line does not grow */
+:is(.set-title,.set-lbl,.slider-ends,.phase-lbl,.mic-privacy,.fin-msg,#btn-again) .icon { width:1.6em; height:1.6em; margin:-.4em .1em; vertical-align:-.05em; }
+:is(.set-lbl,.phase-lbl,#btn-again) .icon { vertical-align:.1em; }                                      /* the pixel letters stand higher */
+.im-pill .icon { width:1.7em; height:1.7em; margin:-.1em 0; }
 
 /* ── game ── */
 .hud-prog, .hud-score { font-size:clamp(12px,1.6vw,15px); }
