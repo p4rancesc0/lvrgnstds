@@ -2,6 +2,20 @@
 
 Each part has its own version. The git tag is `<part>-v<version>`.
 
+## landing 1.7.0 (2026-12-29)
+- Drawn icons instead of emoji: the little alien, the fox, the die, the castle, the lock and the pencil look the same on every device.
+
+## reading 1.11.0 (2026-12-29)
+- Drawn icons, in the look of each world, now also for the ways to answer, the titles of the settings, the time, the home button, the first screen, the messages of the game and of the final screen. Until now every device drew them differently.
+- The keyboard on the screen has a new icon: a finger that taps.
+- The game itself has not changed.
+
+## syllables 1.2.0 (2026-12-29)
+- The same drawn icons as in the reading game.
+
+## times-tables 2.3.0 (2026-12-29)
+- Drawn icons instead of emoji in the rules, the hints and the messages. The rules of the game have not changed.
+
 ## landing 1.6.0 (2026-12-29)
 - A link to the site shows a picture in a chat or an email: a word of the reading game and the green microphone.
 

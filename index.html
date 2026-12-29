@@ -24,13 +24,13 @@
 <meta property="og:image:alt" content="La parola LUNA sullo schermo e il microfono verde che ascolta">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕹️</text></svg>">
-<link rel="stylesheet" href="shared/fonts.css?v=1.6.0">
-<script src="shared/lang.js?v=1.6.0"></script>
-<script src="lang/it/shared.js?v=1.6.0"></script>
-<script src="lang/it/landing.js?v=1.6.0"></script>
-<script src="lang/en/shared.js?v=1.6.0"></script>
-<script src="lang/en/landing.js?v=1.6.0"></script>
-<script src="shared/player.js?v=1.6.0"></script>
+<link rel="stylesheet" href="shared/fonts.css?v=1.7.0">
+<script src="shared/lang.js?v=1.7.0"></script>
+<script src="lang/it/shared.js?v=1.7.0"></script>
+<script src="lang/it/landing.js?v=1.7.0"></script>
+<script src="lang/en/shared.js?v=1.7.0"></script>
+<script src="lang/en/landing.js?v=1.7.0"></script>
+<script src="shared/player.js?v=1.7.0"></script>
 <style>
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 [hidden] { display:none !important; }
@@ -231,7 +231,7 @@ html::-webkit-scrollbar { display:none; }
 
   <div class="languages" id="languages" role="group" data-t-label="landing.language"></div>
 
-  <p class="app-version">v1.6.0</p>
+  <p class="app-version">v1.7.0</p>
   <a class="down" id="down" href="#about" data-t="landing.about.down" hidden></a>
 </div>
 
@@ -336,6 +336,6 @@ el('rename').addEventListener('click', () => { showAsk(); el('name').focus(); })
 let typed = ''; try { typed = sessionStorage.getItem(TYPED) || ''; sessionStorage.removeItem(TYPED); } catch { /* nothing was kept */ }
 Player.get() && !typed ? showHall() : showAsk();
 </script>
-<script src="games/reading/icons.js?v=1.6.0" data-places=".invader, .art-dice span, #ask .note, #rename" data-names="invader fox die castle lock pencil"></script>
+<script src="games/reading/icons.js?v=1.7.0" data-places=".invader, .art-dice span, #ask .note, #rename" data-names="invader fox die castle lock pencil"></script>
 </body>
 </html>
