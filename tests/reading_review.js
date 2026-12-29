@@ -392,8 +392,13 @@ async function icons(browser, t) {
   const at = where => page.evaluate(q => [...document.querySelectorAll(q)].map(e => ({ alt: [...e.querySelectorAll('img.icon')].map(i => i.alt).join(''), drawn: [...e.querySelectorAll('img.icon')].every(i => i.complete && i.naturalWidth > 100 && i.getBoundingClientRect().width > 12),
     size: Math.round(e.querySelector('img.icon')?.getBoundingClientRect().height || 0), text: e.textContent.trim() })), where);
   const is = async (where, alt, text = '') => { const l = await at(where); check(l.map(x => x.alt).join('') === alt && l.every(x => x.drawn && x.text === text), `${t}: icons in ${where}: ${JSON.stringify(l)}`); };
-  await page.waitForLoadState('load'); await is('.coin-spin', '🪙');
-  await toSettings(page); await is('.diff-pill[data-diff] .ico', '🌱⚡🔥'); await fast(page);
+  await page.waitForLoadState('load'); await is('.coin-spin', '🪙'); await is('.home-link', '🏠'); check((await at('#coin-hello'))[0].alt === '👾', `${t}: no drawn alien on the first screen`);
+  await toSettings(page); await is('.diff-pill[data-diff] .ico', '🌱⚡🔥'); await is('.im-pill .ico', '⌨️🔤🎤');
+  // the words next to an icon stay, and no emoji is left in the settings
+  const left = JSON.stringify(await page.evaluate(() => ({ titles: [...document.querySelectorAll('.set-title,.set-lbl')].map(e => (e.querySelector('img.icon')?.alt || '-') + e.textContent.trim()), emoji: document.getElementById('screen-settings').textContent.replace('▶', '').match(/\p{Extended_Pictographic}/gu) })));
+  check(left === JSON.stringify({ titles: ['⚙️IMPOSTAZIONI', '🎛COME RISPONDERE', '🔢NUMERO DI PAROLE', '📚DIFFICOLTÀ', '🗂CATEGORIA (opzionale)', '⏱TEMPO DI VISUALIZZAZIONE'], emoji: null }), `${t}: icons of the settings: ${left}`);
+  for (const [v, alt] of [[5, '⚡'], [20, '🎯'], [40, '🐢']]) { await page.evaluate(v => { const s = document.getElementById('time-slider'); s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); }, v); check((await at('#speed-hint'))[0].alt === alt, `${t}: icon for the time ${v}`); }
+  await fast(page);
   await page.click('#btn-start'); await page.evaluate(() => { G.words.length = 2; });
   const words = await page.evaluate(() => ({ given: BANK.filter(x => categoryLabel(x) === '???').map(x => x.w).sort().join(' '), shown: categoryLabel(BANK.find(x => x.w === 'GATTO')), leaks: BANK.filter(x => categoryLabel(x).includes(x.w.slice(0, 4))).length }));
   check(words.given === 'ANIMALE CASA CIBO CORPO SCUOLA VIAGGIO' && words.shown === 'ANIMALI' && words.leaks === 0, `${t}: categories that give the word away: ${JSON.stringify(words)}`);
@@ -408,6 +413,10 @@ async function icons(browser, t) {
     await page.evaluate(s => { G.score = s; G.words = BANK.slice(0, 10); showFinal(); }, score); await is('#fin-badge', badge); await is('#fin-stars', '⭐'.repeat(stars));
     if (score === 8) await page.screenshot({ path: path.join(SHOTS, `${t}_final_icons.png`) });
   }
+  for (const [score, alt] of [[10, '🏆'], [9, '🎉'], [8, '🌟'], [7, '👍'], [6, '😄'], [5, '💪'], [4, '🙂'], [3, '🌱'], [2, '🤗'], [0, '💖']]) {
+    await page.evaluate(s => { G.score = s; G.words = BANK.slice(0, 10); showFinal(); }, score); const [m] = await at('#fin-msg'); check(m.alt === alt && m.drawn && m.text, `${t}: icon of the message for ${score}: ${JSON.stringify(m)}`);
+  }
+  check((await at('#btn-again'))[0].alt === '🔄', `${t}: icon of the button for a new game`);
   await page.context().close();
   const ctx = await browser.newContext(), bare = await ctx.newPage(); await bare.route(/\/icons\//, r => r.abort()); await bare.goto(url(t)); await bare.waitForTimeout(400);
   check(await bare.textContent('.coin-spin') === '🪙', `${t}: no emoji when the pictures cannot be loaded`); await ctx.close();

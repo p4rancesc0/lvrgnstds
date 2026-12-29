@@ -128,7 +128,8 @@ async function edgeCheck(browser) {
   check(await page.evaluate(() => Player.get()) === 'Bxb', 'markup must be stripped from the name');
   await page.evaluate(() => localStorage.setItem('lvrgnstds.player', '<img src=x onerror=alert(1)>'));
   await page.reload();
-  check(await page.locator('#hall img').count() === 0, 'a tampered stored name must not become markup');
+  check(await page.locator('#hall img:not(.icon), #hall [onerror]').count() === 0, 'a tampered stored name must not become markup');      // the drawn icons are pictures too
+  check(JSON.stringify(await page.$$eval('.art-dice .icon', l => l.map(i => i.alt + (i.naturalWidth > 100)))) === '["🦊true","🎲true","🏰true"]', 'the icons of the times tables are not drawn');
 
   await Promise.all(Object.keys(VIEWS).map(async view => {
     const p = await fresh(view);

@@ -32,7 +32,8 @@ async function open(browser, { size = [820, 1106], name = 'Anna', ...opts } = {}
   await page.clock.pauseAt(Date.now() + 60000);                       // from here on the time only moves with wait()
   return page;
 }
-const text = (page, sel) => page.$eval(sel, e => e.textContent.trim()), wait = (page, ms) => page.clock.runFor(ms);
+// the text as it was written: a drawn icon counts as its emoji
+const text = (page, sel) => page.$eval(sel, e => [...e.childNodes].map(n => n.alt || n.textContent).join('').trim()), wait = (page, ms) => page.clock.runFor(ms);
 const where = page => page.$$eval('.where', l => l.map(e => parseInt(e.textContent.replace(/\D*/, ''), 10)));
 const asking = page => page.$eval('#ask-part', e => !e.hidden), turn = page => page.$eval('.player.now', e => e.id);
 // a die that shows n. The same chance decides the computer: up to 4 it is right, from 5 on it is wrong
@@ -56,7 +57,7 @@ async function rules(browser) {
 
   // help: five for each player
   await roll(page, 2); const h = await result(page); await page.click('#hint'); same([await text(page, '#say'), await text(page, '#hint'), await page.isDisabled('#hint')], [`💡 Fa ${h}`, '💡 Aiuto (4 rimasti)', true], 'help');
-  await page.click('[data-k="✓"]'); check(await asking(page) && await text(page, '#say') === `💡 Fa ${h}`, 'an empty answer counts'); await write(page, h); await wait(page, 1700); same(await page.$$eval('.hints', l => l.map(e => e.textContent)), ['💡 ×4', '💡 ×5'], 'help left');
+  await page.click('[data-k="✓"]'); check(await asking(page) && await text(page, '#say') === `💡 Fa ${h}`, 'an empty answer counts'); await write(page, h); await wait(page, 1700); same(await page.$$eval('.hints', l => l.map(e => [...e.childNodes].map(n => n.alt || n.textContent).join(''))), ['💡 ×4', '💡 ×5'], 'help left');
 
   // a golden square: from 6 with a two to 8, then three more. After a mistake there, back to the golden one, without a new bonus
   await roll(page, 5); await write(page, await result(page)); await wait(page, 1700); same(await where(page), [6, 6], 'before the golden square'); await roll(page, 5); await write(page, await result(page)); await wait(page, 1700);
@@ -79,7 +80,7 @@ async function board(browser) {
   }
   same([await page.evaluate(() => document.body.dataset.scene), await text(page, '.won'), await text(page, '#win-hello')], ['win', '★ Ha vinto! ★', 'Complimenti!'], `the end after ${turns} turns`); same(last, 1, 'questions at the castle'); check(['Anna', 'P2'].includes(await text(page, '#win-name')) && seen.size > 20, `who has won, ${seen.size} questions`);
   await page.screenshot({ path: path.join(SHOTS, 'win.png') });
-  await page.click('#again'); same([await where(page), await turn(page), await page.$$eval('.hints', l => l.map(e => e.textContent))], [[1, 1], 'player-0', ['💡 ×5', '💡 ×5']], 'a new game');
+  await page.click('#again'); same([await where(page), await turn(page), await page.$$eval('.hints', l => l.map(e => [...e.childNodes].map(n => n.alt || n.textContent).join('')))], [[1, 1], 'player-0', ['💡 ×5', '💡 ×5']], 'a new game');
   await page.context().close();
 }
 
