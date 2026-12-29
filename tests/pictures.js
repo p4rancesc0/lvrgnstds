@@ -17,7 +17,7 @@ const ROOT = path.join(__dirname, '..'), ONLY = process.argv[2]?.split(','), WOR
   };
 
   await Promise.all(Object.entries(WORDS_OF).map(async ([lang, { word, syllable }]) => {
-    const ctx = await browser.newContext({ locale: lang === 'it' ? 'it-IT' : 'en-GB', viewport: { width: 800, height: 600 }, deviceScaleFactor: 1.5 }), about = name => `lang/${lang}/about/${name}.webp`;
+    const ctx = await browser.newContext({ locale: lang === 'it' ? 'it-IT' : 'en-GB', viewport: { width: 800, height: 600 }, deviceScaleFactor: 2 }), about = name => `lang/${lang}/about/${name}.webp`;
     await ctx.addInitScript(FAKE_MIC);
     await ctx.addInitScript(l => { localStorage.setItem('lvrgnstds.language', l); localStorage.setItem('lvrgnstds.player', 'Anna'); }, lang);
     const open = async file => { const p = await ctx.newPage(); await p.goto(`file://${ROOT}/${file}`); await p.evaluate(() => document.fonts.ready); return p; };
@@ -48,6 +48,17 @@ const ROOT = path.join(__dirname, '..'), ONLY = process.argv[2]?.split(','), WOR
         await p.click('#mic-btn'); await p.waitForSelector('#mic-btn.listening'); await p.waitForTimeout(300); const say = await p.screenshot(); await save(say, about('mic')); await p.close(); if (lang !== 'en') return;
         await save(say, 'docs/3-say.webp'); const q = await start('games/reading/original.html', word, 'mic'); await q.setViewportSize({ width: 960, height: 720 }); await phase(q, 'input');
         await q.click('#mic-btn'); await q.waitForFunction(() => G.typed); await q.waitForTimeout(300); await save(await q.screenshot(), 'docs/mic-heard.webp'); await q.close();
+      },
+      // for a shared link: the word and the microphone, big enough for a small square cut from the middle
+      share: async () => {
+        if (lang !== 'it') return; const uri = png => `data:image/png;base64,${png.toString('base64')}`, box = (p, s) => p.locator(s).boundingBox();
+        const p = await start('games/reading/original.html', word); await p.setViewportSize({ width: 960, height: 720 }); await phase(p, 'showing'); await p.waitForTimeout(300);
+        const bar = await box(p, '.timer-track'), w = await box(p, '#word-stage'), look = uri(await p.screenshot({ clip: { x: w.x - 6, y: bar.y - 6, width: w.width + 12, height: w.y + w.height - bar.y + 12 } })); await p.close();
+        const q = await start('games/reading/original.html', word, 'mic'); await q.setViewportSize({ width: 960, height: 720 }); await phase(q, 'input'); await q.evaluate(() => { fakeMic.mute = true; });
+        await q.click('#mic-btn'); await q.waitForSelector('#mic-btn.listening'); await q.addStyleTag({ content: '.mic-btn::after { display:none !important }' }); await q.waitForTimeout(300); const m = await box(q, '#mic-btn'), say = uri(await q.screenshot({ clip: { x: m.x - 16, y: m.y - 16, width: m.width + 32, height: m.height + 32 } })); await q.close();
+        const r = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+        await r.setContent(`<body style="margin:0;height:630px;background:#06071a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px"><img src="${look}" width="930"><img src="${say}" width="250">`);
+        await r.evaluate(() => Promise.all([...document.images].map(i => i.decode()))); await r.screenshot({ path: path.join(ROOT, about('share').replace('.webp', '.jpg')), type: 'jpeg', quality: 90 }); await r.close(); console.log('lang/it/about/share.jpg');
       },
       syllables: async () => { const p = await start('games/syllables/snes.html', syllable); await phase(p, 'input'); await p.waitForTimeout(600); await save(await p.screenshot(), about('syllables')); await p.close(); },
       tables: async () => { const p = await open('games/times-tables/index.html'); await p.setViewportSize({ width: 1024, height: 768 }); await p.click('#one'); await p.waitForTimeout(700); await p.click('#roll'); await p.waitForTimeout(3500); await save(await p.screenshot(), about('tables')); await p.close(); },

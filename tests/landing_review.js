@@ -31,6 +31,17 @@ function serve(base) {
 const fails = []; let passed = 0;
 const check = (cond, msg) => { cond ? passed++ : fails.push(msg); };
 
+// What a chat shows for a shared link. Full addresses, a picture that exists, 1200 x 630, below 300 KB (some apps drop bigger ones), the same words as the page
+(() => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), tag = name => (html.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)">`)) || [])[1];
+  const url = tag('og:url'), image = tag('og:image') || '', file = path.join(ROOT, image.slice((url || '').length));
+  check(/^https:\/\/.+\/$/.test(url) && image.startsWith(url) && /\.jpg$/.test(image) && fs.existsSync(file), 'shared link: the address of the site or of the picture is wrong');
+  check(tag('og:title') === (html.match(/<title>(.*)<\/title>/) || [])[1] && tag('og:description') === tag('description') && (tag('og:image:alt') || '').length > 20, 'shared link: title, text or description of the picture');
+  const jpg = fs.existsSync(file) ? fs.readFileSync(file) : Buffer.alloc(0); let i = 2;
+  while (i < jpg.length - 9 && !(jpg[i] === 0xff && jpg[i + 1] >= 0xc0 && jpg[i + 1] <= 0xc2)) i += 2 + jpg.readUInt16BE(i + 2);
+  check(jpg.length > 10000 && jpg.length < 300000 && jpg.readUInt16BE(i + 7) === +tag('og:image:width') && jpg.readUInt16BE(i + 5) === +tag('og:image:height') && tag('og:image:width') === '1200', 'shared link: size of the picture');
+})();
+
 async function enter(page, url, name) {
   await page.goto(url);
   await page.fill('#name', name); await page.click('#ask .btn');
