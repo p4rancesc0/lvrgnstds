@@ -65,7 +65,7 @@ async function list(browser) {
 async function writing(browser, t) {
   const page = await open(browser, t, { ...devices['iPad Pro 11'] }); await settings(page);
   same(await page.$$eval('.im-pill', l => l.map(p => p.dataset.im + p.classList.contains('active'))), ['drawntrue', 'micfalse'], `${t}: ways to answer`);
-  await page.evaluate(() => { window.told = []; new MutationObserver(() => told.push(document.getElementById('phase-lbl').textContent)).observe(document.getElementById('phase-lbl'), { childList: true }); });
+  await page.evaluate(() => { window.told = []; new MutationObserver(() => told.push(document.getElementById('phase-lbl').textContent.trim())).observe(document.getElementById('phase-lbl'), { childList: true }); });
   await start(page, ['CHI', 'A', 'STRA', 'GNI']);
   same([await keys(page), await page.innerText('#hud-cat'), await page.$$eval('.l-box', l => l.length)], ['CGHILN', 'C · G', 3], `${t}: CHI`);
   const size = await page.evaluate(() => ['.kb-key', '#btn-confirm', '#btn-back'].map(s => { const b = document.querySelector(s).getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; }));
@@ -75,7 +75,7 @@ async function writing(browser, t) {
   await page.waitForTimeout(500); check((await page.innerText('#fb-word-area')).replace(/\s+/g, ' ').trim() === 'ERA: A', `${t}: the right one after a mistake: ${await page.innerText('#fb-word-area')}`);
   await page.waitForFunction(() => G.idx === 2); await input(page); same(await keys(page), 'ABDRST', `${t}: STRA`); await page.keyboard.type('stra'); await page.keyboard.press('Enter');
   await page.waitForFunction(() => G.idx === 3); await input(page); await page.waitForTimeout(1000); await page.click('#btn-confirm'); await page.waitForFunction(() => G.scr === 'final');      // empty boxes are an answer
-  same(await page.evaluate(() => told.filter(x => /LA (LETTERA|SILLABA)/.test(x)).map(x => x.replace(/^\S+ /, '')).slice(0, 4)), ['GUARDA LA SILLABA!', 'SCRIVI LA SILLABA CHE HAI VISTO!', 'GUARDA LA LETTERA!', 'SCRIVI LA LETTERA CHE HAI VISTO!'], `${t}: texts`);
+  same(await page.evaluate(() => told.filter(x => /LA (LETTERA|SILLABA)/.test(x)).slice(0, 4)), ['GUARDA LA SILLABA!', 'SCRIVI LA SILLABA CHE HAI VISTO!', 'GUARDA LA LETTERA!', 'SCRIVI LA LETTERA CHE HAI VISTO!'], `${t}: texts`);
   check(await page.evaluate(() => !told.some(x => /PAROLA/.test(x)) && !/parol/i.test(document.body.innerText)), `${t}: a text still says "parola"`);
   const g = await page.evaluate(async () => { const l = await Results.all(); return { n: l.length, ...l[0], version: document.querySelector('.app-version').textContent }; }), a = g.answers || [];
   same([g.n, g.exercise, 'v' + g.app, g.settings?.input, !!g.end], [1, 'syllables/flash', g.version, 'screen', true], `${t}: the game in the archive`);
